@@ -303,45 +303,63 @@ void ApplyOrbital(const std::vector<Layer>& siblings, const Layer& parent, const
     float individualRotation = own->rotation - baseRotation;
     const SkPoint baseScale{child.scale.get(0, childTime, 1), child.scale.get(1, childTime, 1)};
     SkPoint individualScale{own->scale.fX - baseScale.fX, own->scale.fY - baseScale.fY};
-    const float marker = value("influenceAngle", 0) * kRadians;
-    const float influenceRadius = std::clamp(value("influenceScale", 180), 1.0f, 10000.0f);
-    const float falloff = std::clamp(value("influenceFalloff", 0.5f), 0.0f, 1.0f);
-    const float markerX = radiusX * std::cos(marker);
-    const float markerY = radiusY * std::sin(marker);
-    const float markerZ = -depth * std::sin(marker);
-    const float markerWorldX = markerX * cp - markerY * sp;
-    const float markerWorldY = markerX * sp + markerY * cp;
-    const float worldX = x * cp - y * sp;
-    const float worldY = x * sp + y * cp;
-    const float dx = worldX - markerWorldX;
-    const float dy = worldY - markerWorldY;
-    const float dz = -depth * s - markerZ;
-    const float influenceDistance = std::sqrt(dx * dx + dy * dy + dz * dz);
-    float influence = 0.0f;
-    if (influenceDistance < influenceRadius) {
-        const float edgeStart = influenceRadius * (1.0f - falloff);
-        const float u = std::clamp((influenceRadius - influenceDistance) /
-                                   std::max(influenceRadius - edgeStart, 1.0e-5f), 0.0f, 1.0f);
-        influence = u * u * (3.0f - 2.0f * u);
-    }
     own->location = {x * cp - y * sp + individualMove.fX,
                      x * sp + y * cp + individualMove.fY};
     own->z += -depth * s + individualDepth;
     own->rotation = baseRotation + individualRotation;
     own->scale = {baseScale.fX + individualScale.fX, baseScale.fY + individualScale.fY};
-    own->rotation += value("influenceRotation", 0) * influence;
-    const float influenceRotationX = value("influenceRotationX", 0) * influence;
-    const float influenceRotationY = value("influenceRotationY", 0) * influence;
-    if (influenceRotationX != 0 || influenceRotationY != 0) {
-        own->tilt = SkM44::Rotate({0, 1, 0}, -influenceRotationY * kRadians) *
-                    SkM44::Rotate({1, 0, 0}, -influenceRotationX * kRadians) * own->tilt;
+
+    std::set<int> influencePoints{1};
+    for (const Property& property : effect->props) {
+        const std::string& name = property.name;
+        if (name.size() <= 19 || name.compare(0, 14, "influencePoint") != 0 ||
+            name.compare(name.size() - 5, 5, "Angle") != 0) continue;
+        const std::string number = name.substr(14, name.size() - 19);
+        char* parsedEnd = nullptr;
+        const long point = std::strtol(number.c_str(), &parsedEnd, 10);
+        if (parsedEnd != number.c_str() && *parsedEnd == '\\0' && point >= 2 && point <= 1000000)
+            influencePoints.insert((int)point);
     }
-    own->location.fX += value("influencePositionX", 0) * influence;
-    own->location.fY += value("influencePositionY", 0) * influence;
-    own->z += value("influencePositionZ", 0) * influence;
-    const float targetScale = std::clamp(value("influenceLayerScale", 1), 0.0f, 5.0f);
-    const float scaleGain = 1.0f + (targetScale - 1.0f) * influence;
-    own->scale = {own->scale.fX * scaleGain, own->scale.fY * scaleGain};
+    const auto pointValue = [&](int point, const char* suffix, float fallback) {
+        std::string name;
+        if (point == 1) name = suffix == std::string("Angle") ? "influenceAngle" : std::string("influence") + suffix;
+        else name = "influencePoint" + std::to_string(point) + suffix;
+        return effect->value(name.c_str(), t, fallback);
+    };
+    for (const int point : influencePoints) {
+        const float marker = pointValue(point, "Angle", 0) * kRadians;
+        const float influenceRadius = std::clamp(pointValue(point, "Scale", 180), 1.0f, 10000.0f);
+        const float falloff = std::clamp(pointValue(point, "Falloff", 0.5f), 0.0f, 1.0f);
+        const float markerX = radiusX * std::cos(marker);
+        const float markerY = radiusY * std::sin(marker);
+        const float markerZ = -depth * std::sin(marker);
+        const float markerWorldX = markerX * cp - markerY * sp;
+        const float markerWorldY = markerX * sp + markerY * cp;
+        const float dx = worldX - markerWorldX;
+        const float dy = worldY - markerWorldY;
+        const float dz = -depth * s - markerZ;
+        const float influenceDistance = std::sqrt(dx * dx + dy * dy + dz * dz);
+        float influence = 0.0f;
+        if (influenceDistance < influenceRadius) {
+            const float edgeStart = influenceRadius * (1.0f - falloff);
+            const float u = std::clamp((influenceRadius - influenceDistance) /
+                                       std::max(influenceRadius - edgeStart, 1.0e-5f), 0.0f, 1.0f);
+            influence = u * u * (3.0f - 2.0f * u);
+        }
+        own->rotation += pointValue(point, "Rotation", 0) * influence;
+        const float rotationX = pointValue(point, "RotationX", 0) * influence;
+        const float rotationY = pointValue(point, "RotationY", 0) * influence;
+        if (rotationX != 0 || rotationY != 0) {
+            own->tilt = SkM44::Rotate({0, 1, 0}, -rotationY * kRadians) *
+                        SkM44::Rotate({1, 0, 0}, -rotationX * kRadians) * own->tilt;
+        }
+        own->location.fX += pointValue(point, "PositionX", 0) * influence;
+        own->location.fY += pointValue(point, "PositionY", 0) * influence;
+        own->z += pointValue(point, "PositionZ", 0) * influence;
+        const float targetScale = std::clamp(pointValue(point, "LayerScale", 1), 0.0f, 5.0f);
+        const float scaleGain = 1.0f + (targetScale - 1.0f) * influence;
+        own->scale = {own->scale.fX * scaleGain, own->scale.fY * scaleGain};
+    }
 
     if (value("autoRotate", 0) >= 0.5f) {
         const float dx = -radiusX * s, dy = radiusY * c;
