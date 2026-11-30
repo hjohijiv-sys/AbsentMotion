@@ -322,7 +322,7 @@ void ApplyOrbital(const std::vector<Layer>& siblings, const Layer& parent, const
     }
     const auto pointValue = [&](int point, const char* suffix, float fallback) {
         std::string name;
-        if (point == 1) name = suffix == std::string("Angle") ? "influenceAngle" : std::string("influence") + suffix;
+        if (point == 1) name = std::strcmp(suffix, "Angle") == 0 ? "influenceAngle" : std::string("influence") + suffix;
         else name = "influencePoint" + std::to_string(point) + suffix;
         return effect->value(name.c_str(), t, fallback);
     };
