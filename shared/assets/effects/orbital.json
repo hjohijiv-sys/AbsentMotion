@@ -104,7 +104,7 @@
   },
   {
    "id": "influenceRotation",
-   "label": "Rotation",
+   "label": "Rotation Z",
    "type": "angle",
    "default": 0,
    "min": -3600,
