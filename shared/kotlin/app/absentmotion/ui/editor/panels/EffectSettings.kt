@@ -90,6 +90,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import app.absentmotion.ui.theme.Am
@@ -132,13 +133,6 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
             current.withEffect(index) { it.withEffectProperty(param.id, param.type, text, current.t, current.snap) }
         }
     }
-    if (definition.key == "orbital") {
-        val marker = definition.params.first { it.id == "influenceAngle" }
-        OrbitalInfluenceRow(raw(marker).toFloatOrNull() ?: 0f, enabled) { angle ->
-            set(marker, angle.toString(), true)
-        }
-    }
-    if (definition.key == "orbital") OrbitalPhysicsPanel(state, layer, enabled)
     val visible = definition.params.filter {
         definition.shown(it, instance, layer.t) && !(definition.key == "orbital" && it.id == "influenceAngle")
     }
@@ -162,8 +156,18 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
                     if (open && active?.section == section) select(null)
                 }
             }
-            if (open) members.filterNot { it.header }.forEach { member ->
-                key(member.id) { EffectRow(state, layer, instance, definition, member, raw(member), enabled, active, select, ::set) }
+            if (open) {
+                members.filterNot { it.header }.forEach { member ->
+                    key(member.id) { EffectRow(state, layer, instance, definition, member, raw(member), enabled, active, select, ::set) }
+                }
+                if (definition.key == "orbital" && section == "motion") {
+                    val marker = definition.params.first { it.id == "influenceAngle" }
+                    val plane = definition.params.first { it.id == "planeRotation" }
+                    OrbitalInfluenceRow(raw(marker).toFloatOrNull() ?: 0f, raw(plane).toFloatOrNull() ?: 0f, enabled) { angle ->
+                        set(marker, angle.toString(), true)
+                    }
+                    OrbitalPhysicsPanel(state, layer, enabled)
+                }
             }
         }
     }
@@ -212,7 +216,7 @@ private fun OrbitalPhysicsPanel(state: EditorState, parent: Layer, enabled: Bool
 }
 
 @Composable
-private fun OrbitalInfluenceRow(angle: Float, enabled: Boolean, onAngle: (Float) -> Unit) {
+private fun OrbitalInfluenceRow(angle: Float, planeRotation: Float, enabled: Boolean, onAngle: (Float) -> Unit) {
     val description = stringResource(R.string.effect_orbital_influence)
     val density = LocalDensity.current
     val latest by rememberUpdatedState(onAngle)
@@ -223,8 +227,11 @@ private fun OrbitalInfluenceRow(angle: Float, enabled: Boolean, onAngle: (Float)
         val ry = heightPx * 0.34f
         fun update(position: Offset) {
             if (!enabled || rx <= 0f || ry <= 0f) return
-            val x = (position.x - widthPx / 2f) / rx
-            val y = (position.y - heightPx / 2f) / ry
+            val dx = position.x - widthPx / 2f
+            val dy = position.y - heightPx / 2f
+            val inverse = -planeRotation * (Math.PI / 180.0)
+            val x = (dx * cos(inverse) - dy * sin(inverse)) / rx
+            val y = (dx * sin(inverse) + dy * cos(inverse)) / ry
             latest(Math.toDegrees(atan2(y.toDouble(), x.toDouble())).toFloat())
         }
         Canvas(
@@ -242,14 +249,16 @@ private fun OrbitalInfluenceRow(angle: Float, enabled: Boolean, onAngle: (Float)
                 .semantics { contentDescription = description }
         ) {
             val center = Offset(size.width / 2f, size.height / 2f)
-            val orbitSize = Size(rx * 2f, ry * 2f)
-            drawOval(Am.Caption.copy(alpha = 0.75f), topLeft = Offset(center.x - rx, center.y - ry),
-                size = orbitSize, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()))
-            val radians = angle * (Math.PI / 180.0)
-            val point = Offset(center.x + rx * cos(radians).toFloat(), center.y + ry * sin(radians).toFloat())
-            drawCircle(Am.Accent.copy(alpha = 0.25f), radius = 12.dp.toPx(), center = point)
-            drawCircle(Am.Accent, radius = 7.dp.toPx(), center = point)
-            drawCircle(Color.White, radius = 2.dp.toPx(), center = point)
+            rotate(planeRotation, center) {
+                val orbitSize = Size(rx * 2f, ry * 2f)
+                drawOval(Am.Caption.copy(alpha = 0.75f), topLeft = Offset(center.x - rx, center.y - ry),
+                    size = orbitSize, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()))
+                val radians = angle * (Math.PI / 180.0)
+                val point = Offset(center.x + rx * cos(radians).toFloat(), center.y + ry * sin(radians).toFloat())
+                drawCircle(Am.Accent.copy(alpha = 0.25f), radius = 12.dp.toPx(), center = point)
+                drawCircle(Am.Accent, radius = 7.dp.toPx(), center = point)
+                drawCircle(Color.White, radius = 2.dp.toPx(), center = point)
+            }
         }
     }
 }

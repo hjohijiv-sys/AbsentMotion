@@ -371,24 +371,29 @@ class PivotEngineTest {
         assertEquals(-30f, places[11], 0.02f)
     }
 
-    @Test fun orbitalInfluenceAmplifiesChildMotionNearTheGlobalMarkerAndFallsOffSmoothly() {
-        fun scene(strength: String) = sceneOf(
-            layer(1, prop("location", 0f to "200,200,0"),
+    @Test fun orbitalInfluenceAmplifiesMotionWithASmoothAngularFalloff() {
+        fun scene(strength: String): Scene {
+            val parent = layer(1, prop("location", 0f to "200,200,0"),
                 effect("absent.orbital", "radiusX" to "40", "radiusY" to "20", "depth" to "0",
                     "phase" to "0", "speed" to "0", "influenceAngle" to "0",
-                    "influenceWidth" to "45", "influenceStrength" to strength), kind = "nullobj"),
-            layer(2, prop("location", 0f to "0,0,0"),
-                effect("absent.oscillate", "direction" to "0", "angle" to "0", "frequency" to "1",
-                    "magnitude" to "10", "phase" to "0"), parent = 1),
-            layer(3, prop("location", 0f to "0,0,0"),
-                effect("absent.oscillate", "direction" to "0", "angle" to "0", "frequency" to "1",
-                    "magnitude" to "10", "phase" to "0"), parent = 1),
-        )
-        val base = PivotEngine.nativePlaces(scene("0").toXml(), longArrayOf(2, 3), doubleArrayOf(250.0, 250.0))!!
-        val influenced = PivotEngine.nativePlaces(scene("2").toXml(), longArrayOf(2, 3), doubleArrayOf(250.0, 250.0))!!
+                    "influenceWidth" to "90", "influenceStrength" to strength), kind = "nullobj")
+            val children = (2L..9L).map { id ->
+                layer(id, prop("location", 0f to "0,0,0"),
+                    effect("absent.oscillate", "direction" to "0", "angle" to "0", "frequency" to "1",
+                        "magnitude" to "10", "phase" to "0"), parent = 1)
+            }
+            return sceneOf(parent, *children.toTypedArray())
+        }
+        val ids = (2L..9L).toList()
+        val times = List(ids.size) { 250.0 }.toDoubleArray()
+        val base = PivotEngine.nativePlaces(scene("0").toXml(), ids.toLongArray(), times)!!
+        val influenced = PivotEngine.nativePlaces(scene("2").toXml(), ids.toLongArray(), times)!!
         val nearGain = influenced[9] - base[9]
-        val farGain = influenced[42] - base[42]
-        assertTrue("the marked child should receive stronger motion", nearGain > 1f)
+        val middleGain = influenced[42] - base[42]
+        val farGain = influenced[141] - base[141]
+        assertTrue("the marked child should receive the strongest motion", nearGain > middleGain)
+        assertTrue("the midpoint should retain a partial smooth influence", middleGain > farGain)
+        assertEquals("the midpoint should receive about half the marked gain", nearGain / 2f, middleGain, 0.2f)
         assertEquals("the opposite side should retain its unamplified motion", 0f, farGain, 0.02f)
     }
 
