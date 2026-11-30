@@ -1,0 +1,86 @@
+name: Orbital Android build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - orbital-effect
+    paths:
+      - ".github/workflows/orbital.yml"
+      - "android/**"
+      - "shared/**"
+      - "tools/**"
+      - "third_party/**"
+      - "gradle/**"
+      - "gradlew"
+      - "build.gradle.kts"
+      - "settings.gradle.kts"
+      - "gradle.properties"
+      - "version.properties"
+
+permissions:
+  contents: read
+
+jobs:
+  compatible-debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    container: debian:trixie
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      ANDROID_HOME: /opt/android-sdk
+      ANDROID_NDK: /opt/android-sdk/ndk/30.0.16248370
+
+    steps:
+      - name: Install build dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            git ca-certificates curl unzip xz-utils bzip2 python3 \
+            build-essential clang lld ninja-build openjdk-21-jdk-headless
+
+      - name: Check out source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          submodules: recursive
+
+      - name: Install Android SDK, NDK and CMake
+        run: |
+          mkdir -p "$ANDROID_HOME/cmdline-tools"
+          curl -fsSL -o /tmp/cmdline-tools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          echo '2d2d50857e4eb553af5a6dc3ad507a17adf43d115264b1afc116f95c92e5e258  /tmp/cmdline-tools.zip' | sha256sum -c -
+          unzip -q /tmp/cmdline-tools.zip -d /tmp/cmdline-tools
+          mv /tmp/cmdline-tools/cmdline-tools "$ANDROID_HOME/cmdline-tools/latest"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platform-tools" "platforms;android-37.0" \
+            "build-tools;37.0.0" "cmake;3.31.6" "ndk;30.0.16248370"
+
+      - name: Prepare source
+        run: |
+          rm -rf third_party/whisper.cpp/models third_party/whisper.cpp/examples \
+            third_party/whisper.cpp/bindings third_party/ncnn/examples \
+            third_party/ncnn/benchmark third_party/ncnn/python third_party/ncnn/images
+          echo 'org.gradle.java.home=/usr/lib/jvm/java-21-openjdk-amd64' >> gradle.properties
+
+      - name: Build Skia for Android 8+
+        run: tools/build_skia.sh compat
+
+      - name: Build FFamp Xvid library
+        run: third_party/FFamp/third_party/build_android.sh build/ffamp-android
+
+      - name: Compile Compatible debug APK
+        run: ./gradlew :app:assembleCompatDebug --no-daemon
+
+      - name: Check APK package and Android compatibility
+        run: |
+          python3 tools/apk_check.py android/build/outputs/apk/compat/debug/*.apk
+          python3 tools/api_floor.py --min 26 android/build/outputs/apk/compat/debug/*.apk
+
+      - name: Upload Orbital APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Orbital-AbsentMotion-Android12
+          path: android/build/outputs/apk/compat/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
