@@ -28,7 +28,7 @@ android {
     ndkVersion = "30.0.16248370"
 
     defaultConfig {
-        applicationId = "app.absentmotion"
+        applicationId = "app.absentmotion.orbital"
         minSdk = 33
         targetSdk = 37
         versionCode = appVersion.getProperty("versionCode").toInt()
