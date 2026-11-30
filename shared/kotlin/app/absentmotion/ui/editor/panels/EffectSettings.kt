@@ -182,7 +182,7 @@ private fun OrbitalPhysicsPanel(state: EditorState, parent: Layer, enabled: Bool
     if (children.isEmpty()) return
     val parameters = listOf(
         EffectParam("overshoot", stringResource(R.string.effect_orbital_overshoot), "float", "0", 0f, 2f, 0.01f, unit = "x"),
-        EffectParam("swing", stringResource(R.string.effect_orbital_swing), "float", "0", 0f, 500f, 0.1f, unit = "px", slider = 0f to 500f),
+        EffectParam("swing", stringResource(R.string.effect_orbital_swing), "float", "0", 0f, 180f, 0.1f, unit = "°", slider = 0f to 180f),
         EffectParam("oscillation", stringResource(R.string.effect_orbital_oscillation), "float", "2", 0f, 20f, 0.01f, unit = "Hz"),
         EffectParam("damping", stringResource(R.string.effect_orbital_damping), "float", "2", 0f, 20f, 0.01f),
     )

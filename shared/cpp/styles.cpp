@@ -287,6 +287,10 @@ void ApplyOrbital(const std::vector<Layer>& siblings, const Layer& parent, const
     const float childTime = child.localTime(timeMs);
     SkVector individualMove = own->location - SkVector{child.location.get(0, childTime, 0), child.location.get(1, childTime, 0)};
     float individualDepth = own->z - child.location.get(2, childTime, 0);
+    const float baseRotation = child.rotation.get(0, childTime, 0);
+    float individualRotation = own->rotation - baseRotation;
+    const SkPoint baseScale{child.scale.get(0, childTime, 1), child.scale.get(1, childTime, 1)};
+    const SkPoint individualScale{own->scale.fX - baseScale.fX, own->scale.fY - baseScale.fY};
     if (const LayerEffect* physics = child.effect("absent.orbitalphysics")) {
         const auto physical = [&](const char* name, float fallback) { return physics->value(name, childTime, fallback); };
         const double elapsed = std::max(0.0, (child.steppedMs(timeMs) - child.startTime) / 1000.0);
@@ -305,15 +309,12 @@ void ApplyOrbital(const std::vector<Layer>& siblings, const Layer& parent, const
         const float damping = std::clamp(physical("damping", 2), 0.0f, 20.0f);
         const float decay = (float)std::exp(-damping * elapsed);
         const float overshoot = std::clamp(physical("overshoot", 0), 0.0f, 2.0f);
-        const float swing = std::clamp(physical("swing", 0), 0.0f, 500.0f);
+        const float swing = std::clamp(physical("swing", 0), 0.0f, 180.0f);
         const float frequency = std::clamp(physical("oscillation", 2), 0.0f, 20.0f);
         const float wave = frequency > 0 ? (float)std::sin(6.283185307179586 * frequency * elapsed + (double)(child.id % 997) * 0.013) : 0.0f;
-        const float tx = -radiusX * s * cp - radiusY * c * sp;
-        const float ty = -radiusX * s * sp + radiusY * c * cp;
-        const float tangentLength = std::max(std::sqrt(tx * tx + ty * ty), 1e-5f);
-        individualMove += velocity * (overshoot * 0.08f * decay) +
-            SkVector{tx / tangentLength, ty / tangentLength} * (swing * wave * decay);
+        individualMove += velocity * (overshoot * 0.08f * decay);
         individualDepth += velocityZ * overshoot * 0.08f * decay;
+        individualRotation += swing * wave * decay;
     }
     const float radiusX = std::clamp(value("radiusX", 420), 0.0f, 10000.0f);
     const float radiusY = std::clamp(value("radiusY", 180), 0.0f, 10000.0f);
@@ -337,6 +338,8 @@ void ApplyOrbital(const std::vector<Layer>& siblings, const Layer& parent, const
     own->location = {x * cp - y * sp + individualMove.fX * motionGain,
                      x * sp + y * cp + individualMove.fY * motionGain};
     own->z += -depth * s + individualDepth * motionGain;
+    own->rotation = baseRotation + individualRotation * motionGain;
+    own->scale = {baseScale.fX + individualScale.fX * motionGain, baseScale.fY + individualScale.fY * motionGain};
 
     if (value("autoRotate", 0) >= 0.5f) {
         const float dx = -radiusX * s, dy = radiusY * c;

@@ -409,8 +409,8 @@ class PivotEngineTest {
         )
         val plain = PivotEngine.nativePlaces(scene("0").toXml(), longArrayOf(2, 3), doubleArrayOf(250.0, 250.0))!!
         val moved = PivotEngine.nativePlaces(scene("10").toXml(), longArrayOf(2, 3), doubleArrayOf(250.0, 250.0))!!
-        assertTrue("the configured child should swing", abs(moved[10] - plain[10]) > 5f)
-        assertEquals("the unconfigured sibling should not move", plain[43], moved[43], 0.02f)
+        assertTrue("the configured child should swing in rotation", abs(moved[16] - plain[16]) > 5f)
+        assertEquals("the unconfigured sibling should not rotate", plain[49], moved[49], 0.02f)
     }
 
     @Test fun orbitalDepthProducesRealCameraPerspective() {
