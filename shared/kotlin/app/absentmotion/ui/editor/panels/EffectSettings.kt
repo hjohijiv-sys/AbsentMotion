@@ -185,8 +185,18 @@ private fun OrbitalInfluenceRow(angle: Float, planeRotation: Float, enabled: Boo
     BoxWithConstraints(Modifier.fillMaxWidth().height(88.dp).padding(horizontal = 8.dp).clipToBounds()) {
         val widthPx = with(density) { maxWidth.toPx() }
         val heightPx = with(density) { maxHeight.toPx() }
-        val rx = widthPx * 0.43f
-        val ry = heightPx * 0.34f
+        val baseRx = widthPx * 0.43f
+        val baseRy = heightPx * 0.34f
+        val rotation = planeRotation * (Math.PI / 180.0)
+        val cosine = cos(rotation).toFloat()
+        val sine = sin(rotation).toFloat()
+        val extentX = sqrt(baseRx * baseRx * cosine * cosine + baseRy * baseRy * sine * sine)
+        val extentY = sqrt(baseRx * baseRx * sine * sine + baseRy * baseRy * cosine * cosine)
+        val margin = with(density) { 14.dp.toPx() }
+        val fit = minOf(1f, (widthPx * 0.5f - margin) / extentX.coerceAtLeast(1f),
+            (heightPx * 0.5f - margin) / extentY.coerceAtLeast(1f)).coerceAtLeast(0f)
+        val rx = baseRx * fit
+        val ry = baseRy * fit
         fun update(position: Offset) {
             if (!enabled || rx <= 0f || ry <= 0f) return
             val dx = position.x - widthPx / 2f
