@@ -278,6 +278,7 @@ private fun OrbitalInfluenceRow(
     val density = LocalDensity.current
     val latest by rememberUpdatedState(onAngle)
     val latestEnd by rememberUpdatedState(onEnd)
+    val currentAngle by rememberUpdatedState(angle)
     BoxWithConstraints(Modifier.fillMaxWidth().height(112.dp).padding(horizontal = 8.dp).clipToBounds()) {
         val widthPx = with(density) { maxWidth.toPx() }
         val heightPx = with(density) { maxHeight.toPx() }
@@ -301,7 +302,7 @@ private fun OrbitalInfluenceRow(
                 heightPx / 2f + localX * sine + localY * cosine)
         }
         var previousPointerAngle by remember { mutableFloatStateOf(0f) }
-        var accumulatedAngle by remember(angle) { mutableFloatStateOf(angle) }
+        var accumulatedAngle by remember(selectedPoint) { mutableFloatStateOf(angle) }
         fun pointerAngle(position: Offset): Float? {
             if (rx <= 0f || ry <= 0f) return null
             val dx = position.x - widthPx / 2f
@@ -310,7 +311,7 @@ private fun OrbitalInfluenceRow(
             val y = (dx * sin(-rotation) + dy * cos(-rotation)) / ry
             return Math.toDegrees(atan2(y, x)).toFloat()
         }
-        fun nearestTurn(raw: Float): Float = raw + 360f * round((angle - raw) / 360f)
+        fun nearestTurn(raw: Float): Float = raw + 360f * round((currentAngle - raw) / 360f)
         fun beginDrag(position: Offset) {
             if (!enabled) return
             val raw = pointerAngle(position) ?: return
