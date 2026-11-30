@@ -163,9 +163,11 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
                 if (definition.key == "orbital" && section == "motion") {
                     val marker = definition.params.first { it.id == "influenceAngle" }
                     val plane = definition.params.first { it.id == "planeRotation" }
-                    OrbitalInfluenceRow(raw(marker).toFloatOrNull() ?: 0f, raw(plane).toFloatOrNull() ?: 0f, enabled) { angle ->
-                        set(marker, angle.toString(), true)
-                    }
+                    OrbitalInfluenceRow(
+                        raw(marker).toFloatOrNull() ?: 0f, raw(plane).toFloatOrNull() ?: 0f, enabled,
+                        onAngle = { angle -> set(marker, angle.toString(), true) },
+                        onEnd = { state.endGesture() },
+                    )
                     OrbitalPhysicsPanel(state, layer, enabled)
                 }
             }
@@ -216,10 +218,11 @@ private fun OrbitalPhysicsPanel(state: EditorState, parent: Layer, enabled: Bool
 }
 
 @Composable
-private fun OrbitalInfluenceRow(angle: Float, planeRotation: Float, enabled: Boolean, onAngle: (Float) -> Unit) {
+private fun OrbitalInfluenceRow(angle: Float, planeRotation: Float, enabled: Boolean, onAngle: (Float) -> Unit, onEnd: () -> Unit) {
     val description = stringResource(R.string.effect_orbital_influence)
     val density = LocalDensity.current
     val latest by rememberUpdatedState(onAngle)
+    val latestEnd by rememberUpdatedState(onEnd)
     BoxWithConstraints(Modifier.fillMaxWidth().height(88.dp).padding(horizontal = 8.dp)) {
         val widthPx = with(density) { maxWidth.toPx() }
         val heightPx = with(density) { maxHeight.toPx() }
@@ -240,10 +243,10 @@ private fun OrbitalInfluenceRow(angle: Float, planeRotation: Float, enabled: Boo
                     detectDragGestures(onDragStart = ::update, onDrag = { change, _ ->
                         update(change.position)
                         change.consume()
-                    })
+                    }, onDragEnd = { latestEnd() }, onDragCancel = { latestEnd() })
                 }
                 .pointerInput(enabled, widthPx, heightPx) {
-                    detectTapGestures { update(it) }
+                    detectTapGestures { update(it); latestEnd() }
                 }
                 .alpha(if (enabled) 1f else 0.35f)
                 .semantics { contentDescription = description }
