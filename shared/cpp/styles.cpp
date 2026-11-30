@@ -339,7 +339,7 @@ void ApplyOrbital(const std::vector<Layer>& siblings, const Layer& parent, const
     const float cp = std::cos(plane), sp = std::sin(plane);
     const float marker = value("influenceAngle", 0);
     const float halfWidth = std::clamp(value("influenceWidth", 45), 1.0f, 180.0f);
-    const float strength = std::clamp(value("influenceStrength", 1), 0.0f, 5.0f);
+    const float strength = std::clamp(value("influenceStrength", 0), 0.0f, 5.0f);
     const float distance = std::fabs(std::remainder((float)angleDegrees - marker, 360.0f));
     const float falloff = std::clamp(1.0f - distance / halfWidth, 0.0f, 1.0f);
     const float smooth = falloff * falloff * (3.0f - 2.0f * falloff);
