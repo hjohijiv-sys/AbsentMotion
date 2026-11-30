@@ -139,7 +139,8 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
     val selectedPointParams = definition.params.filter { it.id in orbitalPointIds }.map { param ->
         if (selectedPoint == 1) param else param.copy(id = "influencePoint$selectedPoint" + param.id.removePrefix("influence"))
     }
-    val pointAngleParam = selectedPointParams.firstOrNull { it.id == if (selectedPoint == 1) "influenceAngle" else "influencePoint${selectedPoint}Angle" }
+    val pointAngleId = if (selectedPoint == 1) "influenceAngle" else "influencePoint${selectedPoint}Angle"
+    val pointAngleParam = selectedPointParams.firstOrNull { it.id == pointAngleId }
     fun raw(param: EffectParam): String =
         displayed[PropRef.effect(index, param.id)]?.take(param.default.split(',').size)?.joinToString(",") ?: instance.effectProperty(param.id)?.valueAt(layer.t) ?: param.missingDefault
     fun set(param: EffectParam, text: String, gesture: Boolean = false) {
@@ -162,9 +163,11 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
         )
     } else emptyList()
     val visible = definition.params.map { param ->
-        if (definition.key == "orbital" && param.id in orbitalPointIds)
-            selectedPointParams.first { selected -> selected.id == if (selectedPoint == 1) param.id else "influencePoint${selectedPoint}" + param.id.removePrefix("influence") }
-        else param
+        if (definition.key == "orbital" && param.id in orbitalPointIds) {
+            val selectedId = if (selectedPoint == 1) param.id
+                else "influencePoint${selectedPoint}" + param.id.removePrefix("influence")
+            selectedPointParams.first { it.id == selectedId }
+        } else param
     }.filter { param ->
         val original = definition.params.firstOrNull { base ->
             base.id == param.id || (definition.key == "orbital" && param.id == "influencePoint${selectedPoint}" + base.id.removePrefix("influence"))
