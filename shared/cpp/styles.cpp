@@ -291,7 +291,72 @@ void ApplyOrbital(const std::vector<Layer>& siblings, const Layer& parent, const
     const float plane = value("planeRotation", 0) * kRadians;
     const double elapsed = std::max(0.0, (parent.steppedMs(timeMs) - parent.startTime) / 1000.0);
     const double travelled = std::clamp(MotionIntegral(*effect, "speed", parent, elapsed, 30), -720.0 * elapsed, 720.0 * elapsed);
-    const double angleDegrees = phase + travelled + 360.0 * index / count;
+    double angleDegrees = phase + travelled + 360.0 * index / count;
+    // Shared settling physics is driven by the Null's Orbital speed animation.
+    // Detect the most recent deceleration-to-stop once per parent/frame and reuse it
+    // for every child, so the response remains deterministic and phase-coherent.
+    thread_local int64_t cachedOrbitalParent = -1;
+    thread_local double cachedOrbitalFrame = -1.0;
+    thread_local double cachedOrbitalStopMs = -1.0;
+    thread_local float cachedOrbitalStopSpeed = 0.0f;
+    if (cachedOrbitalParent != parent.id || cachedOrbitalFrame != timeMs) {
+        cachedOrbitalParent = parent.id;
+        cachedOrbitalFrame = timeMs;
+        cachedOrbitalStopMs = -1.0;
+        cachedOrbitalStopSpeed = 0.0f;
+
+        const float currentSpeed = value("speed", 30);
+        if (std::fabs(currentSpeed) <= 0.5f) {
+            float peakSpeed = std::fabs(currentSpeed);
+            constexpr double kLookbackMs = 12000.0;
+            constexpr double kSampleMs = 50.0;
+            for (double back = kSampleMs; back <= kLookbackMs; back += kSampleMs) {
+                const double sampleMs = timeMs - back;
+                if (sampleMs < parent.startTime) break;
+                const float sampleSpeed = effect->value("speed", parent.localTime(sampleMs), 30);
+                peakSpeed = std::max(peakSpeed, std::fabs(sampleSpeed));
+            }
+            if (peakSpeed > 1.0f && std::fabs(currentSpeed) <= peakSpeed * 0.05f) {
+                for (double back = kSampleMs; back <= kLookbackMs; back += kSampleMs) {
+                    const double sampleMs = timeMs - back;
+                    if (sampleMs < parent.startTime) break;
+                    const float sampleSpeed = effect->value("speed", parent.localTime(sampleMs), 30);
+                    if (std::fabs(sampleSpeed) >= peakSpeed * 0.95f) {
+                        cachedOrbitalStopMs = sampleMs;
+                        cachedOrbitalStopSpeed = sampleSpeed;
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    const float phaseFraction = count > 0 ? (float)index / (float)count : 0.0f;
+    const float settleMode = value("settleMode", 0);
+    const float overshoot = std::clamp(value("overshoot", 0.35f), 0.0f, 2.0f);
+    const float swing = std::clamp(value("swing", 8.0f), 0.0f, 180.0f);
+    const float frequency = std::clamp(value("oscillation", 2.0f), 0.0f, 20.0f);
+    const float damping = std::clamp(value("damping", 2.0f), 0.0f, 20.0f);
+    const float propagation = std::clamp(value("propagation", 1.5f), 0.1f, 12.0f);
+    double settleElapsed = -1.0;
+    if (cachedOrbitalStopMs >= 0.0) {
+        const double sinceStop = std::max(0.0, (timeMs - cachedOrbitalStopMs) / 1000.0);
+        if (settleMode < 0.5f) {
+            // Wave: each child receives the same response, delayed by its orbital phase.
+            settleElapsed = sinceStop - phaseFraction * propagation;
+        } else {
+            // Progressive: every child starts together, but settles at a different rate.
+            settleElapsed = sinceStop / (0.6 + 1.2 * phaseFraction);
+        }
+    }
+    if (settleElapsed >= 0.0) {
+        const float decay = (float)std::exp(-damping * settleElapsed);
+        const float oscillation = frequency > 0.0f
+            ? (float)std::sin(6.283185307179586 * frequency * settleElapsed)
+            : 0.0f;
+        const float lead = cachedOrbitalStopSpeed * 0.08f * overshoot * decay;
+        angleDegrees += lead + swing * oscillation * decay;
+    }
     const double angle = angleDegrees * kRadians;
     const float c = (float)std::cos(angle), s = (float)std::sin(angle);
     const float x = radiusX * c, y = radiusY * s;
@@ -303,40 +368,6 @@ void ApplyOrbital(const std::vector<Layer>& siblings, const Layer& parent, const
     float individualRotation = own->rotation - baseRotation;
     const SkPoint baseScale{child.scale.get(0, childTime, 1), child.scale.get(1, childTime, 1)};
     SkPoint individualScale{own->scale.fX - baseScale.fX, own->scale.fY - baseScale.fY};
-    if (const LayerEffect* physics = child.effect("absent.orbitalphysics")) {
-        const auto physical = [&](const char* name, float fallback) { return physics->value(name, childTime, fallback); };
-        const double elapsed = std::max(0.0, (child.steppedMs(timeMs) - child.startTime) / 1000.0);
-        const double sample = std::max((double)child.startTime, timeMs - 1000.0 / 120.0);
-        const float previousTime = child.localTime(sample);
-        Placement previous{};
-        previous.location = {child.location.get(0, previousTime, 0), child.location.get(1, previousTime, 0)};
-        previous.pivot = {child.pivot.get(0, previousTime, 0), child.pivot.get(1, previousTime, 0)};
-        previous.scale = {child.scale.get(0, previousTime, 1), child.scale.get(1, previousTime, 1)};
-        previous.rotation = child.rotation.get(0, previousTime, 0);
-        previous.z = child.location.get(2, previousTime, 0);
-        ApplyMotion(child, sample, &previous);
-        const SkVector previousMove = previous.location - SkVector{child.location.get(0, previousTime, 0), child.location.get(1, previousTime, 0)};
-        const SkVector velocity = (individualMove - previousMove) * 120.0f;
-        const float velocityZ = (individualDepth - (previous.z - child.location.get(2, previousTime, 0))) * 120.0f;
-        const float previousRotation = previous.rotation - child.rotation.get(0, previousTime, 0);
-        const float velocityRotation = (individualRotation - previousRotation) * 120.0f;
-        const SkPoint previousScale{previous.scale.fX - child.scale.get(0, previousTime, 1),
-                                    previous.scale.fY - child.scale.get(1, previousTime, 1)};
-        const SkPoint velocityScale{(individualScale.fX - previousScale.fX) * 120.0f,
-                                    (individualScale.fY - previousScale.fY) * 120.0f};
-        const float damping = std::clamp(physical("damping", 2), 0.0f, 20.0f);
-        const float decay = (float)std::exp(-damping * elapsed);
-        const float overshoot = std::clamp(physical("overshoot", 0), 0.0f, 2.0f);
-        const float swing = std::clamp(physical("swing", 0), 0.0f, 180.0f);
-        const float frequency = std::clamp(physical("oscillation", 2), 0.0f, 20.0f);
-        const float wave = frequency > 0 ? (float)std::sin(6.283185307179586 * frequency * elapsed + (double)(child.id % 997) * 0.013) : 0.0f;
-        const float lead = overshoot * 0.08f * decay;
-        individualMove += velocity * lead;
-        individualDepth += velocityZ * lead;
-        individualRotation += velocityRotation * lead + swing * wave * decay;
-        individualScale.fX += velocityScale.fX * lead;
-        individualScale.fY += velocityScale.fY * lead;
-    }
     const float marker = value("influenceAngle", 0);
     const float halfWidth = std::clamp(value("influenceWidth", 45), 1.0f, 180.0f);
     const float strength = std::clamp(value("influenceStrength", 0), 0.0f, 5.0f);

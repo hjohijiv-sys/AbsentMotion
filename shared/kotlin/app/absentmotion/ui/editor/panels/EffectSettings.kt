@@ -45,6 +45,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -168,7 +169,6 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
                         onAngle = { angle -> set(marker, angle.toString(), true) },
                         onEnd = { state.endGesture() },
                     )
-                    OrbitalPhysicsPanel(state, layer, enabled)
                 }
             }
         }
@@ -177,53 +177,12 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
 }
 
 @Composable
-private fun OrbitalPhysicsPanel(state: EditorState, parent: Layer, enabled: Boolean) {
-    val children = state.scene.layers.map { it.at(state.sampleMs, state.scene.fps) }.filter {
-        it.node["parent"]?.toLongOrNull() == parent.id && it.kind !in setOf("audio", "camera", "light")
-    }
-    if (children.isEmpty()) return
-    val parameters = listOf(
-        EffectParam("overshoot", stringResource(R.string.effect_orbital_overshoot), "float", "0", 0f, 2f, 0.01f, unit = "x"),
-        EffectParam("swing", stringResource(R.string.effect_orbital_swing), "float", "0", 0f, 180f, 0.1f, unit = "°", slider = 0f to 180f),
-        EffectParam("oscillation", stringResource(R.string.effect_orbital_oscillation), "float", "2", 0f, 20f, 0.01f, unit = "Hz"),
-        EffectParam("damping", stringResource(R.string.effect_orbital_damping), "float", "2", 0f, 20f, 0.01f),
-    )
-    Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 6.dp)) {
-        Text(stringResource(R.string.effect_orbital_physics), Modifier.padding(start = 10.dp, bottom = 4.dp), color = Am.OnDark, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
-        children.forEach { child ->
-            key(child.id) {
-            val current = child.node.children.firstOrNull { it.name == "effect" && it["id"] == "absent.orbitalphysics" }
-            Text(child.label.ifBlank { "Layer ${child.id}" }, Modifier.fillMaxWidth().padding(start = 10.dp, top = 6.dp, bottom = 2.dp),
-                color = Am.OnDarkDim, fontSize = 12.sp)
-            parameters.forEach { param ->
-                val raw = current?.effectProperty(param.id)?.valueAt(child.t) ?: param.default
-                EffectNumbers(state, param, raw, enabled, false, {}, false) { value, gesture ->
-                    state.edit(if (gesture) "orbital-child-${child.id}-${param.id}" else null) { scene ->
-                        scene.update(child.id, state.sampleMs) { target ->
-                            val old = target.node.children.firstOrNull { it.name == "effect" && it["id"] == "absent.orbitalphysics" }
-                            val next = if (old == null) {
-                                XmlNode("effect", mapOf("id" to "absent.orbitalphysics"), listOf(
-                                    XmlNode("property", mapOf("name" to param.id, "type" to "float", "value" to value)),
-                                ))
-                            } else old.withEffectProperty(param.id, "float", value, target.t, target.snap)
-                            val children = if (old == null) target.node.children + next else target.node.children.map { if (it === old) next else it }
-                            target.copy(node = target.node.copy(children = children))
-                        }
-                    }
-                }
-            }
-            }
-        }
-    }
-}
-
-@Composable
 private fun OrbitalInfluenceRow(angle: Float, planeRotation: Float, enabled: Boolean, onAngle: (Float) -> Unit, onEnd: () -> Unit) {
     val description = stringResource(R.string.effect_orbital_influence)
     val density = LocalDensity.current
     val latest by rememberUpdatedState(onAngle)
     val latestEnd by rememberUpdatedState(onEnd)
-    BoxWithConstraints(Modifier.fillMaxWidth().height(88.dp).padding(horizontal = 8.dp)) {
+    BoxWithConstraints(Modifier.fillMaxWidth().height(88.dp).padding(horizontal = 8.dp).clipToBounds()) {
         val widthPx = with(density) { maxWidth.toPx() }
         val heightPx = with(density) { maxHeight.toPx() }
         val rx = widthPx * 0.43f
@@ -238,7 +197,7 @@ private fun OrbitalInfluenceRow(angle: Float, planeRotation: Float, enabled: Boo
             latest(Math.toDegrees(atan2(y, x)).toFloat())
         }
         Canvas(
-            Modifier.fillMaxSize()
+            Modifier.fillMaxSize().clipToBounds()
                 .pointerInput(enabled, widthPx, heightPx) {
                     detectDragGestures(onDragStart = ::update, onDrag = { change, _ ->
                         update(change.position)
