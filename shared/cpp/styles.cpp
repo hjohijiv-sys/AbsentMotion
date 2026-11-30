@@ -330,6 +330,12 @@ void ApplyOrbital(const std::vector<Layer>& siblings, const Layer& parent, const
     own->rotation = baseRotation + individualRotation;
     own->scale = {baseScale.fX + individualScale.fX, baseScale.fY + individualScale.fY};
     own->rotation += value("influenceRotation", 0) * influence;
+    const float influenceRotationX = value("influenceRotationX", 0) * influence;
+    const float influenceRotationY = value("influenceRotationY", 0) * influence;
+    if (influenceRotationX != 0 || influenceRotationY != 0) {
+        own->tilt = SkM44::Rotate({0, 1, 0}, -influenceRotationY * kRadians) *
+                    SkM44::Rotate({1, 0, 0}, -influenceRotationX * kRadians) * own->tilt;
+    }
     own->location.fX += value("influencePositionX", 0) * influence;
     own->location.fY += value("influencePositionY", 0) * influence;
     own->z += value("influencePositionZ", 0) * influence;
