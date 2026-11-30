@@ -3057,7 +3057,7 @@
     <string name="send_help_linux">Make sure both devices are on the same Wi-Fi and no firewall blocks AbsentMotion.</string>
     <string name="send_open_mac">Open System Settings</string>
     <string name="send_open_windows">Open Windows Security</string>
-    <string name="effect_orbital_influence">Influence region</string>
+    <string name="effect_orbital_influence">Influence Point selector</string>
     <string name="effect_orbital_physics">Per-layer motion physics</string>
     <string name="effect_orbital_overshoot">Overshoot</string>
     <string name="effect_orbital_swing">Swing</string>
