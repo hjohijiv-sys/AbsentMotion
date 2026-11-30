@@ -83,9 +83,23 @@
    "label": "Influence Position",
    "type": "angle",
    "default": 0,
-   "min": -360,
-   "max": 360,
+   "min": -3600,
+   "max": 3600,
    "step": 0.1,
+   "section": "influence"
+  },
+  {
+   "id": "showPath",
+   "label": "Show Path",
+   "type": "switch",
+   "default": true,
+   "section": "influence"
+  },
+  {
+   "id": "showInfluencePoints",
+   "label": "Show Influence Points",
+   "type": "switch",
+   "default": true,
    "section": "influence"
   },
   {
@@ -95,6 +109,26 @@
    "default": 0,
    "min": -360,
    "max": 360,
+   "step": 0.1,
+   "section": "influence"
+  },
+  {
+   "id": "influenceRotationX",
+   "label": "Rotation X",
+   "type": "angle",
+   "default": 0,
+   "min": -3600,
+   "max": 3600,
+   "step": 0.1,
+   "section": "influence"
+  },
+  {
+   "id": "influenceRotationY",
+   "label": "Rotation Y",
+   "type": "angle",
+   "default": 0,
+   "min": -3600,
+   "max": 3600,
    "step": 0.1,
    "section": "influence"
   },
