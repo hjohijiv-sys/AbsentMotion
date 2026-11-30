@@ -317,7 +317,7 @@ void ApplyOrbital(const std::vector<Layer>& siblings, const Layer& parent, const
         const std::string number = name.substr(14, name.size() - 19);
         char* parsedEnd = nullptr;
         const long point = std::strtol(number.c_str(), &parsedEnd, 10);
-        if (parsedEnd != number.c_str() && *parsedEnd == '\\0' && point >= 2 && point <= 1000000)
+        if (parsedEnd != number.c_str() && *parsedEnd == '\0' && point >= 2 && point <= 2147483647L)
             influencePoints.insert((int)point);
     }
     const auto pointValue = [&](int point, const char* suffix, float fallback) {
