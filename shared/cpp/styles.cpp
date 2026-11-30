@@ -284,6 +284,18 @@ void ApplyOrbital(const std::vector<Layer>& siblings, const Layer& parent, const
 
     const float t = parent.localTime(timeMs);
     const auto value = [&](const char* name, float fallback) { return effect->value(name, t, fallback); };
+    const float radiusX = std::clamp(value("radiusX", 420), 0.0f, 10000.0f);
+    const float radiusY = std::clamp(value("radiusY", 180), 0.0f, 10000.0f);
+    const float depth = std::clamp(value("depth", 260), 0.0f, 10000.0f);
+    const float phase = value("phase", 0);
+    const float plane = value("planeRotation", 0) * kRadians;
+    const double elapsed = std::max(0.0, (parent.steppedMs(timeMs) - parent.startTime) / 1000.0);
+    const double travelled = std::clamp(MotionIntegral(*effect, "speed", parent, elapsed, 30), -720.0 * elapsed, 720.0 * elapsed);
+    const double angleDegrees = phase + travelled + 360.0 * index / count;
+    const double angle = angleDegrees * kRadians;
+    const float c = (float)std::cos(angle), s = (float)std::sin(angle);
+    const float x = radiusX * c, y = radiusY * s;
+    const float cp = std::cos(plane), sp = std::sin(plane);
     const float childTime = child.localTime(timeMs);
     SkVector individualMove = own->location - SkVector{child.location.get(0, childTime, 0), child.location.get(1, childTime, 0)};
     float individualDepth = own->z - child.location.get(2, childTime, 0);
@@ -325,18 +337,6 @@ void ApplyOrbital(const std::vector<Layer>& siblings, const Layer& parent, const
         individualScale.fX += velocityScale.fX * lead;
         individualScale.fY += velocityScale.fY * lead;
     }
-    const float radiusX = std::clamp(value("radiusX", 420), 0.0f, 10000.0f);
-    const float radiusY = std::clamp(value("radiusY", 180), 0.0f, 10000.0f);
-    const float depth = std::clamp(value("depth", 260), 0.0f, 10000.0f);
-    const float phase = value("phase", 0);
-    const float plane = value("planeRotation", 0) * kRadians;
-    const double elapsed = std::max(0.0, (parent.steppedMs(timeMs) - parent.startTime) / 1000.0);
-    const double travelled = std::clamp(MotionIntegral(*effect, "speed", parent, elapsed, 30), -720.0 * elapsed, 720.0 * elapsed);
-    const double angleDegrees = phase + travelled + 360.0 * index / count;
-    const double angle = angleDegrees * kRadians;
-    const float c = (float)std::cos(angle), s = (float)std::sin(angle);
-    const float x = radiusX * c, y = radiusY * s;
-    const float cp = std::cos(plane), sp = std::sin(plane);
     const float marker = value("influenceAngle", 0);
     const float halfWidth = std::clamp(value("influenceWidth", 45), 1.0f, 180.0f);
     const float strength = std::clamp(value("influenceStrength", 0), 0.0f, 5.0f);

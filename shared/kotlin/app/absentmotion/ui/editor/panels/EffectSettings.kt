@@ -235,7 +235,7 @@ private fun OrbitalInfluenceRow(angle: Float, planeRotation: Float, enabled: Boo
             val inverse = -planeRotation * (Math.PI / 180.0)
             val x = (dx * cos(inverse) - dy * sin(inverse)) / rx
             val y = (dx * sin(inverse) + dy * cos(inverse)) / ry
-            latest(Math.toDegrees(atan2(y.toDouble(), x.toDouble())).toFloat())
+            latest(Math.toDegrees(atan2(y, x)).toFloat())
         }
         Canvas(
             Modifier.fillMaxSize()
