@@ -86,28 +86,81 @@
    "min": -360,
    "max": 360,
    "step": 0.1,
-   "section": "motion"
+   "section": "influence"
   },
   {
-   "id": "influenceWidth",
-   "label": "Influence Width",
-   "type": "float",
-   "default": 45,
-   "min": 1,
-   "max": 180,
+   "id": "influenceRotation",
+   "label": "Rotation",
+   "type": "angle",
+   "default": 0,
+   "min": -360,
+   "max": 360,
    "step": 0.1,
-   "unit": "deg",
-   "section": "motion"
+   "section": "influence"
   },
   {
-   "id": "influenceStrength",
-   "label": "Influence Strength",
+   "id": "influencePositionX",
+   "label": "Position X",
    "type": "float",
    "default": 0,
+   "min": -10000,
+   "max": 10000,
+   "step": 1,
+   "pixels": true,
+   "section": "influence"
+  },
+  {
+   "id": "influencePositionY",
+   "label": "Position Y",
+   "type": "float",
+   "default": 0,
+   "min": -10000,
+   "max": 10000,
+   "step": 1,
+   "pixels": true,
+   "section": "influence"
+  },
+  {
+   "id": "influencePositionZ",
+   "label": "Position Z",
+   "type": "float",
+   "default": 0,
+   "min": -10000,
+   "max": 10000,
+   "step": 1,
+   "pixels": true,
+   "section": "influence"
+  },
+  {
+   "id": "influenceLayerScale",
+   "label": "Scale",
+   "type": "float",
+   "default": 1,
    "min": 0,
    "max": 5,
    "step": 0.01,
-   "section": "motion"
+   "section": "influence"
+  },
+  {
+   "id": "influenceFalloff",
+   "label": "Influence Falloff",
+   "type": "float",
+   "default": 0.5,
+   "min": 0,
+   "max": 1,
+   "step": 0.01,
+   "section": "influence"
+  },
+  {
+   "id": "influenceScale",
+   "label": "Influence Scale",
+   "type": "float",
+   "default": 180,
+   "min": 1,
+   "max": 5000,
+   "step": 1,
+   "pixels": true,
+   "section": "influence"
   }
  ]
 }
