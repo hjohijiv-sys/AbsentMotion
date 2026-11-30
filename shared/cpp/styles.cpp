@@ -306,7 +306,11 @@ void ApplyOrbital(const std::vector<Layer>& siblings, const Layer& parent, const
         cachedOrbitalStopSpeed = 0.0f;
 
         const float currentSpeed = value("speed", 30);
-        if (std::fabs(currentSpeed) <= 0.5f) {
+        const double previousMs = std::max((double)parent.startTime, timeMs - 50.0);
+        const float previousSpeed = effect->value("speed", parent.localTime(previousMs), 30);
+        const float currentMagnitude = std::fabs(currentSpeed);
+        const bool slowing = currentMagnitude < std::fabs(previousSpeed) - 0.0001f;
+        if (currentMagnitude <= 0.5f || slowing) {
             float peakSpeed = 0.0f;
             constexpr double kLookbackMs = 12000.0;
             constexpr double kSampleMs = 50.0;
@@ -325,10 +329,14 @@ void ApplyOrbital(const std::vector<Layer>& siblings, const Layer& parent, const
                     break;
                 }
             }
-            if (peakSpeed <= 0.01f || std::fabs(currentSpeed) > peakSpeed * 0.05f) {
+            if (peakSpeed <= 0.01f || currentMagnitude > peakSpeed * 0.95f) {
                 cachedOrbitalStopMs = -1.0;
                 cachedOrbitalStopSpeed = 0.0f;
             }
+        } else if (currentMagnitude > std::fabs(previousSpeed)) {
+            // A new acceleration cancels the previous settling event.
+            cachedOrbitalStopMs = -1.0;
+            cachedOrbitalStopSpeed = 0.0f;
         }
     }
 
