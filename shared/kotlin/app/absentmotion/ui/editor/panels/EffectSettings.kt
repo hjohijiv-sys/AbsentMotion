@@ -265,28 +265,41 @@ private fun OrbitalInfluenceRow(
                 .semantics { contentDescription = description }
         ) {
             val center = Offset(size.width / 2f, size.height / 2f)
-            rotate(planeRotation, center) {
-                drawOval(Am.Caption.copy(alpha = 0.75f),
-                    topLeft = Offset(center.x - rx, center.y - ry),
-                    size = Size(rx * 2f, ry * 2f),
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()))
+            if (showPath) {
+                rotate(planeRotation, center) {
+                    drawOval(Am.Caption.copy(alpha = 0.75f),
+                        topLeft = Offset(center.x - rx, center.y - ry),
+                        size = Size(rx * 2f, ry * 2f),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()))
+                }
             }
-            val point = pointFor(angle)
-            val visualRadius = (influenceScale / maxOf(radiusX, radiusY, 1f)) * maxOf(rx, ry)
-            if (visualRadius > 0.5f) {
-                val innerStop = (1f - influenceFalloff.coerceIn(0f, 1f)).coerceIn(0.01f, 0.99f)
-                drawCircle(
-                    brush = androidx.compose.ui.graphics.Brush.radialGradient(
-                        0f to Am.Accent.copy(alpha = 0.20f),
-                        innerStop to Am.Accent.copy(alpha = 0.20f),
-                        1f to Am.Accent.copy(alpha = 0f),
-                        center = point, radius = visualRadius
-                    ), radius = visualRadius, center = point
+            if (showInfluencePoints) {
+                val point = pointFor(angle)
+                val visualRadius = (influenceScale / maxOf(radiusX, radiusY, 1f)) * maxOf(rx, ry)
+                if (visualRadius > 0.5f) {
+                    val innerStop = (1f - influenceFalloff.coerceIn(0f, 1f)).coerceIn(0.01f, 0.99f)
+                    drawCircle(
+                        brush = androidx.compose.ui.graphics.Brush.radialGradient(
+                            0f to Am.Accent.copy(alpha = 0.20f),
+                            innerStop to Am.Accent.copy(alpha = 0.20f),
+                            1f to Am.Accent.copy(alpha = 0f),
+                            center = point, radius = visualRadius
+                        ), radius = visualRadius, center = point
+                    )
+                }
+                drawCircle(Am.Accent.copy(alpha = 0.25f), radius = 12.dp.toPx(), center = point)
+                drawCircle(Am.Accent, radius = 7.dp.toPx(), center = point)
+                drawCircle(Color.White, radius = 2.dp.toPx(), center = point)
+                drawContext.canvas.nativeCanvas.drawText(
+                    "1", point.x, point.y + 4.dp.toPx(),
+                    android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                        color = android.graphics.Color.WHITE
+                        textSize = 10.dp.toPx()
+                        textAlign = android.graphics.Paint.Align.CENTER
+                        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
+                    }
                 )
             }
-            drawCircle(Am.Accent.copy(alpha = 0.25f), radius = 12.dp.toPx(), center = point)
-            drawCircle(Am.Accent, radius = 7.dp.toPx(), center = point)
-            drawCircle(Color.White, radius = 2.dp.toPx(), center = point)
         }
     }
 }
