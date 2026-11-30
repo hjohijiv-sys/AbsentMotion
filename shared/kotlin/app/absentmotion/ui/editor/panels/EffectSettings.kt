@@ -220,11 +220,19 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
                         Text("−", Modifier.clickable(enabled = enabled && selectedPoint > 1) {
                             state.editSelected { current ->
                                 current.withEffect(index) { node ->
-                                    val prefix = "influencePoint${selectedPoint}"
-                                    node.copy(children = node.children.filterNot { child ->
-                                        val name = child["name"] ?: ""
-                                        child.name == "property" && name.startsWith(prefix) &&
-                                            name.drop(prefix.length).firstOrNull()?.isLetter() == true
+                                    val pattern = Regex("^influencePoint(\\d+)([A-Z].*)$")
+                                    node.copy(children = node.children.mapNotNull { child ->
+                                        if (child.name != "property") child
+                                        else {
+                                            val match = pattern.matchEntire(child["name"] ?: "")
+                                            val number = match?.groupValues?.get(1)?.toIntOrNull()
+                                            when {
+                                                number == selectedPoint -> null
+                                                number != null && number > selectedPoint ->
+                                                    child.with("name", "influencePoint${number - 1}" + match.groupValues[2])
+                                                else -> child
+                                            }
+                                        }
                                     })
                                 }
                             }
