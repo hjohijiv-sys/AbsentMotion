@@ -135,7 +135,7 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
         }
     }
     val visible = definition.params.filter {
-        definition.shown(it, instance, layer.t) && !(definition.key == "orbital" && it.id == "influenceAngle")
+        definition.shown(it, instance, layer.t) && true
     }
     val shown = visible.filter { p -> !p.header && (p.section == null || EffectSections.isOpen(definition.key, p.section)) }
     val cut = rowCut(scroll, "${layer.id}:$index:${definition.id}", shown.count { it.tall })
@@ -161,12 +161,18 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
                 members.filterNot { it.header }.forEach { member ->
                     key(member.id) { EffectRow(state, layer, instance, definition, member, raw(member), enabled, active, select, ::set) }
                 }
-                if (definition.key == "orbital" && section == "motion") {
+                if (definition.key == "orbital" && section == "influence") {
                     val marker = definition.params.first { it.id == "influenceAngle" }
                     val plane = definition.params.first { it.id == "planeRotation" }
+                    val radiusX = definition.params.first { it.id == "radiusX" }
+                    val radiusY = definition.params.first { it.id == "radiusY" }
+                    val fieldScale = definition.params.first { it.id == "influenceScale" }
+                    val falloff = definition.params.first { it.id == "influenceFalloff" }
                     OrbitalInfluenceRow(
-                        raw(marker).toFloatOrNull() ?: 0f, raw(plane).toFloatOrNull() ?: 0f, enabled,
-                        onAngle = { angle -> set(marker, angle.toString(), true) },
+                        raw(marker).toFloatOrNull() ?: 0f, raw(plane).toFloatOrNull() ?: 0f,
+                        raw(radiusX).toFloatOrNull() ?: 420f, raw(radiusY).toFloatOrNull() ?: 180f,
+                        raw(fieldScale).toFloatOrNull() ?: 180f, raw(falloff).toFloatOrNull() ?: 0.5f,
+                        enabled, onAngle = { angle -> set(marker, angle.toString(), true) },
                         onEnd = { state.endGesture() },
                     )
                 }
@@ -177,12 +183,16 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
 }
 
 @Composable
-private fun OrbitalInfluenceRow(angle: Float, planeRotation: Float, enabled: Boolean, onAngle: (Float) -> Unit, onEnd: () -> Unit) {
+private fun OrbitalInfluenceRow(
+    angle: Float, planeRotation: Float, radiusX: Float, radiusY: Float,
+    influenceScale: Float, influenceFalloff: Float, enabled: Boolean,
+    onAngle: (Float) -> Unit, onEnd: () -> Unit
+) {
     val description = stringResource(R.string.effect_orbital_influence)
     val density = LocalDensity.current
     val latest by rememberUpdatedState(onAngle)
     val latestEnd by rememberUpdatedState(onEnd)
-    BoxWithConstraints(Modifier.fillMaxWidth().height(88.dp).padding(horizontal = 8.dp).clipToBounds()) {
+    BoxWithConstraints(Modifier.fillMaxWidth().height(112.dp).padding(horizontal = 8.dp).clipToBounds()) {
         val widthPx = with(density) { maxWidth.toPx() }
         val heightPx = with(density) { maxHeight.toPx() }
         val baseRx = widthPx * 0.43f
@@ -197,21 +207,26 @@ private fun OrbitalInfluenceRow(angle: Float, planeRotation: Float, enabled: Boo
             (heightPx * 0.5f - margin) / extentY.coerceAtLeast(1f)).coerceAtLeast(0f)
         val rx = baseRx * fit
         val ry = baseRy * fit
+        fun pointFor(value: Float): Offset {
+            val radians = value * (Math.PI / 180.0)
+            val localX = rx * cos(radians).toFloat()
+            val localY = ry * sin(radians).toFloat()
+            return Offset(widthPx / 2f + localX * cosine - localY * sine,
+                heightPx / 2f + localX * sine + localY * cosine)
+        }
         fun update(position: Offset) {
             if (!enabled || rx <= 0f || ry <= 0f) return
             val dx = position.x - widthPx / 2f
             val dy = position.y - heightPx / 2f
-            val inverse = -planeRotation * (Math.PI / 180.0)
-            val x = (dx * cos(inverse) - dy * sin(inverse)) / rx
-            val y = (dx * sin(inverse) + dy * cos(inverse)) / ry
+            val x = (dx * cos(-rotation) - dy * sin(-rotation)) / rx
+            val y = (dx * sin(-rotation) + dy * cos(-rotation)) / ry
             latest(Math.toDegrees(atan2(y, x)).toFloat())
         }
         Canvas(
             Modifier.fillMaxSize().clipToBounds()
                 .pointerInput(enabled, widthPx, heightPx) {
                     detectDragGestures(onDragStart = ::update, onDrag = { change, _ ->
-                        update(change.position)
-                        change.consume()
+                        update(change.position); change.consume()
                     }, onDragEnd = { latestEnd() }, onDragCancel = { latestEnd() })
                 }
                 .pointerInput(enabled, widthPx, heightPx) {
@@ -222,15 +237,28 @@ private fun OrbitalInfluenceRow(angle: Float, planeRotation: Float, enabled: Boo
         ) {
             val center = Offset(size.width / 2f, size.height / 2f)
             rotate(planeRotation, center) {
-                val orbitSize = Size(rx * 2f, ry * 2f)
-                drawOval(Am.Caption.copy(alpha = 0.75f), topLeft = Offset(center.x - rx, center.y - ry),
-                    size = orbitSize, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()))
-                val radians = angle * (Math.PI / 180.0)
-                val point = Offset(center.x + rx * cos(radians).toFloat(), center.y + ry * sin(radians).toFloat())
-                drawCircle(Am.Accent.copy(alpha = 0.25f), radius = 12.dp.toPx(), center = point)
-                drawCircle(Am.Accent, radius = 7.dp.toPx(), center = point)
-                drawCircle(Color.White, radius = 2.dp.toPx(), center = point)
+                drawOval(Am.Caption.copy(alpha = 0.75f),
+                    topLeft = Offset(center.x - rx, center.y - ry),
+                    size = Size(rx * 2f, ry * 2f),
+                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()))
             }
+            val point = pointFor(angle)
+            val visualRadius = (influenceScale / maxOf(radiusX, radiusY, 1f)) * maxOf(rx, ry)
+            if (visualRadius > 0.5f) {
+                val innerStop = (1f - influenceFalloff.coerceIn(0f, 1f)).coerceIn(0.01f, 0.99f)
+                drawCircle(
+                    brush = androidx.compose.ui.graphics.Brush.radialGradient(
+                        colorStops = arrayOf(
+                            0f to Am.Accent.copy(alpha = 0.20f),
+                            innerStop to Am.Accent.copy(alpha = 0.20f),
+                            1f to Am.Accent.copy(alpha = 0f)
+                        ), center = point, radius = visualRadius
+                    ), radius = visualRadius, center = point
+                )
+            }
+            drawCircle(Am.Accent.copy(alpha = 0.25f), radius = 12.dp.toPx(), center = point)
+            drawCircle(Am.Accent, radius = 7.dp.toPx(), center = point)
+            drawCircle(Color.White, radius = 2.dp.toPx(), center = point)
         }
     }
 }
@@ -303,6 +331,7 @@ private fun sectionTitle(key: String): String = when (key) {
     "back" -> stringResource(R.string.effect_section_back)
     "colorblend" -> stringResource(R.string.effect_section_colorblend)
     "randomization" -> stringResource(R.string.effect_section_randomization)
+    "influence" -> "Influence Point"
     else -> key
 }
 
