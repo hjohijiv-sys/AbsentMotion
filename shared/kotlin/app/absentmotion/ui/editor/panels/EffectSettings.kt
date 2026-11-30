@@ -125,6 +125,20 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
     if (definition.key == "stabilizer") StabilizerRow(state, layer, instance, enabled)
     val mix = definition.key in PieceEffects && (definition.key != "particles" || instance.effectProperty("depth")?.valueAt(layer.t) == "true")
     if (mix && !deskLayout) MixPiecesRow(state, layer, enabled)
+    var selectedInfluencePoint by remember(layer.id, index) { mutableIntStateOf(1) }
+    val orbitalPointIds = setOf("influenceAngle", "influenceRotation", "influenceRotationX", "influenceRotationY",
+        "influencePositionX", "influencePositionY", "influencePositionZ", "influenceLayerScale", "influenceFalloff", "influenceScale")
+    val maxInfluencePoint = if (definition.key == "orbital") {
+        instance.children.mapNotNull { child ->
+            if (child.name != "property") null
+            else Regex("^influencePoint(\\d+)Angle$").matchEntire(child["name"] ?: "")?.groupValues?.get(1)?.toIntOrNull()
+        }.filter { it >= 2 }.maxOrNull() ?: 1
+    } else 1
+    val selectedPoint = selectedInfluencePoint.coerceIn(1, maxInfluencePoint)
+    val selectedPointParams = definition.params.filter { it.id in orbitalPointIds }.map { param ->
+        if (selectedPoint == 1) param else param.copy(id = "influencePoint$selectedPoint" + param.id.removePrefix("influence"))
+    }
+    val pointAngleParam = selectedPointParams.firstOrNull { it.id == if (selectedPoint == 1) "influenceAngle" else "influencePoint${selectedPoint}Angle" }
     fun raw(param: EffectParam): String =
         displayed[PropRef.effect(index, param.id)]?.take(param.default.split(',').size)?.joinToString(",") ?: instance.effectProperty(param.id)?.valueAt(layer.t) ?: param.missingDefault
     fun set(param: EffectParam, text: String, gesture: Boolean = false) {
@@ -134,8 +148,15 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
             current.withEffect(index) { it.withEffectProperty(param.id, param.type, text, current.t, current.snap) }
         }
     }
-    val visible = definition.params.filter {
-        definition.shown(it, instance, layer.t) && !(definition.key == "orbital" && it.id == "influenceAngle")
+    val visible = definition.params.map { param ->
+        if (definition.key == "orbital" && param.id in orbitalPointIds)
+            selectedPointParams.first { selected -> selected.id == if (selectedPoint == 1) param.id else "influencePoint${selectedPoint}" + param.id.removePrefix("influence") }
+        else param
+    }.filter { param ->
+        val original = definition.params.firstOrNull { base ->
+            base.id == param.id || (definition.key == "orbital" && param.id == "influencePoint${selectedPoint}" + base.id.removePrefix("influence"))
+        } ?: param
+        definition.shown(original, instance, layer.t) && param.id != pointAngleParam?.id
     }
     val shown = visible.filter { p -> !p.header && (p.section == null || EffectSections.isOpen(definition.key, p.section)) }
     val cut = rowCut(scroll, "${layer.id}:$index:${definition.id}", shown.count { it.tall })
