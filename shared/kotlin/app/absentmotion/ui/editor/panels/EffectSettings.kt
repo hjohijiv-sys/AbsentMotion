@@ -337,12 +337,12 @@ private fun OrbitalInfluenceRow(
         }
         Canvas(
             Modifier.fillMaxSize().clipToBounds()
-                .pointerInput(enabled, widthPx, heightPx) {
+                .pointerInput(enabled, widthPx, heightPx, selectedPoint) {
                     detectDragGestures(onDragStart = ::beginDrag, onDrag = { change, _ ->
                         dragTo(change.position); change.consume()
                     }, onDragEnd = { latestEnd() }, onDragCancel = { latestEnd() })
                 }
-                .pointerInput(enabled, widthPx, heightPx) {
+                .pointerInput(enabled, widthPx, heightPx, selectedPoint) {
                     detectTapGestures { tap(it) }
                 }
                 .alpha(if (enabled) 1f else 0.35f)
