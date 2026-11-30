@@ -3058,4 +3058,9 @@
     <string name="send_open_mac">Open System Settings</string>
     <string name="send_open_windows">Open Windows Security</string>
     <string name="effect_orbital_influence">Influence region</string>
+    <string name="effect_orbital_physics">Per-layer motion physics</string>
+    <string name="effect_orbital_overshoot">Overshoot</string>
+    <string name="effect_orbital_swing">Swing</string>
+    <string name="effect_orbital_oscillation">Oscillation</string>
+    <string name="effect_orbital_damping">Damping</string>
 </resources>

@@ -3075,4 +3075,9 @@
     <string name="send_open_mac">Abrir Ajustes do Sistema</string>
     <string name="send_open_windows">Abrir Segurança do Windows</string>
     <string name="effect_orbital_influence">Região de influência</string>
+    <string name="effect_orbital_physics">Física de movimento por camada</string>
+    <string name="effect_orbital_overshoot">Extrapolação</string>
+    <string name="effect_orbital_swing">Balanço</string>
+    <string name="effect_orbital_oscillation">Oscilação</string>
+    <string name="effect_orbital_damping">Amortecimento</string>
 </resources>

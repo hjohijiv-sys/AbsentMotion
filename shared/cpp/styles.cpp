@@ -304,7 +304,7 @@ void ApplyOrbital(const std::vector<Layer>& siblings, const Layer& parent, const
         const float overshoot = std::clamp(physical("overshoot", 0), 0.0f, 2.0f);
         const float swing = std::clamp(physical("swing", 0), 0.0f, 500.0f);
         const float frequency = std::clamp(physical("oscillation", 2), 0.0f, 20.0f);
-        const float wave = (float)std::sin(6.283185307179586 * frequency * elapsed + (double)(child.id % 997) * 0.013);
+        const float wave = frequency > 0 ? (float)std::sin(6.283185307179586 * frequency * elapsed + (double)(child.id % 997) * 0.013) : 0.0f;
         const float tx = -radiusX * s * cp - radiusY * c * sp;
         const float ty = -radiusX * s * sp + radiusY * c * cp;
         const float tangentLength = std::max(std::sqrt(tx * tx + ty * ty), 1e-5f);

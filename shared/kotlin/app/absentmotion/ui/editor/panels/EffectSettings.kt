@@ -177,13 +177,13 @@ private fun OrbitalPhysicsPanel(state: EditorState, parent: Layer, enabled: Bool
     }
     if (children.isEmpty()) return
     val parameters = listOf(
-        EffectParam("overshoot", "Overshoot", "float", "0", 0f, 2f, 0.01f, unit = "x"),
-        EffectParam("swing", "Swing", "float", "0", 0f, 500f, 0.1f, unit = "px", slider = 0f to 100f),
-        EffectParam("oscillation", "Oscillation", "float", "2", 0f, 20f, 0.01f, unit = "Hz"),
-        EffectParam("damping", "Damping", "float", "2", 0f, 20f, 0.01f),
+        EffectParam("overshoot", stringResource(R.string.effect_orbital_overshoot), "float", "0", 0f, 2f, 0.01f, unit = "x"),
+        EffectParam("swing", stringResource(R.string.effect_orbital_swing), "float", "0", 0f, 500f, 0.1f, unit = "px", slider = 0f to 500f),
+        EffectParam("oscillation", stringResource(R.string.effect_orbital_oscillation), "float", "2", 0f, 20f, 0.01f, unit = "Hz"),
+        EffectParam("damping", stringResource(R.string.effect_orbital_damping), "float", "2", 0f, 20f, 0.01f),
     )
     Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 6.dp)) {
-        Text("Per-layer motion physics", Modifier.padding(start = 10.dp, bottom = 4.dp), color = Am.OnDark, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+        Text(stringResource(R.string.effect_orbital_physics), Modifier.padding(start = 10.dp, bottom = 4.dp), color = Am.OnDark, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
         children.forEach { child ->
             val current = child.node.children.firstOrNull { it.name == "effect" && it["id"] == "absent.orbitalphysics" }
             Text(child.label.ifBlank { "Layer ${child.id}" }, Modifier.fillMaxWidth().padding(start = 10.dp, top = 6.dp, bottom = 2.dp),
@@ -211,6 +211,7 @@ private fun OrbitalPhysicsPanel(state: EditorState, parent: Layer, enabled: Bool
 
 @Composable
 private fun OrbitalInfluenceRow(angle: Float, enabled: Boolean, onAngle: (Float) -> Unit) {
+    val description = stringResource(R.string.effect_orbital_influence)
     val density = LocalDensity.current
     val latest by rememberUpdatedState(onAngle)
     BoxWithConstraints(Modifier.fillMaxWidth().height(88.dp).padding(horizontal = 8.dp)) {
@@ -236,7 +237,7 @@ private fun OrbitalInfluenceRow(angle: Float, enabled: Boolean, onAngle: (Float)
                     detectTapGestures { update(it) }
                 }
                 .alpha(if (enabled) 1f else 0.35f)
-                .semantics { contentDescription = "Orbital influence position; drag the marker around the ellipse" }
+                .semantics { contentDescription = description }
         ) {
             val center = Offset(size.width / 2f, size.height / 2f)
             val orbitSize = Size(rx * 2f, ry * 2f)
