@@ -179,16 +179,57 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
                 }
             }
             if (open) {
+                if (definition.key == "orbital" && section == "influence") {
+                    Row(
+                        Modifier.fillMaxWidth().height(36.dp).padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Text("‹", Modifier.clickable(enabled = enabled && selectedPoint > 1) {
+                            selectedInfluencePoint = selectedPoint - 1
+                        }, color = Am.OnDark, fontSize = 22.sp)
+                        Text("Point $selectedPoint", color = Am.OnDark, fontSize = 13.sp)
+                        Text("›", Modifier.clickable(enabled = enabled && selectedPoint < maxInfluencePoint) {
+                            selectedInfluencePoint = selectedPoint + 1
+                        }, color = Am.OnDark, fontSize = 22.sp)
+                        Spacer(Modifier.weight(1f))
+                        Text("+", Modifier.clickable(enabled = enabled) {
+                            val nextPoint = maxInfluencePoint + 1
+                            state.editSelected { current ->
+                                current.withEffect(index) { node ->
+                                    definition.params.filter { it.id in orbitalPointIds }.fold(node) { out, base ->
+                                        val id = "influencePoint${nextPoint}" + base.id.removePrefix("influence")
+                                        out.withEffectProperty(id, base.type, base.default, current.t, current.snap)
+                                    }
+                                }
+                            }
+                            selectedInfluencePoint = nextPoint
+                        }, color = Am.OnDark, fontSize = 20.sp)
+                        Text("−", Modifier.clickable(enabled = enabled && selectedPoint > 1) {
+                            state.editSelected { current ->
+                                current.withEffect(index) { node ->
+                                    val prefix = "influencePoint${selectedPoint}"
+                                    node.copy(children = node.children.filterNot { child ->
+                                        val name = child["name"] ?: ""
+                                        child.name == "property" && name.startsWith(prefix) &&
+                                            name.drop(prefix.length).firstOrNull()?.isLetter() == true
+                                    })
+                                }
+                            }
+                            selectedInfluencePoint = (selectedPoint - 1).coerceAtLeast(1)
+                        }, color = Am.OnDark, fontSize = 20.sp)
+                    }
+                }
                 members.filterNot { it.header }.forEach { member ->
                     key(member.id) { EffectRow(state, layer, instance, definition, member, raw(member), enabled, active, select, ::set) }
                 }
                 if (definition.key == "orbital" && section == "influence") {
-                    val marker = definition.params.first { it.id == "influenceAngle" }
+                    val marker = pointAngleParam ?: definition.params.first { it.id == "influenceAngle" }
                     val plane = definition.params.first { it.id == "planeRotation" }
                     val radiusX = definition.params.first { it.id == "radiusX" }
                     val radiusY = definition.params.first { it.id == "radiusY" }
-                    val fieldScale = definition.params.first { it.id == "influenceScale" }
-                    val falloff = definition.params.first { it.id == "influenceFalloff" }
+                    val fieldScale = selectedPointParams.first { it.id.endsWith("Scale") }
+                    val falloff = selectedPointParams.first { it.id.endsWith("Falloff") }
                     val showPath = definition.params.first { it.id == "showPath" }
                     val showPoints = definition.params.first { it.id == "showInfluencePoints" }
                     OrbitalInfluenceRow(
