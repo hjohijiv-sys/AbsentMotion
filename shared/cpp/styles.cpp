@@ -307,26 +307,27 @@ void ApplyOrbital(const std::vector<Layer>& siblings, const Layer& parent, const
 
         const float currentSpeed = value("speed", 30);
         if (std::fabs(currentSpeed) <= 0.5f) {
-            float peakSpeed = std::fabs(currentSpeed);
+            float peakSpeed = 0.0f;
             constexpr double kLookbackMs = 12000.0;
             constexpr double kSampleMs = 50.0;
             for (double back = kSampleMs; back <= kLookbackMs; back += kSampleMs) {
                 const double sampleMs = timeMs - back;
                 if (sampleMs < parent.startTime) break;
                 const float sampleSpeed = effect->value("speed", parent.localTime(sampleMs), 30);
-                peakSpeed = std::max(peakSpeed, std::fabs(sampleSpeed));
-            }
-            if (peakSpeed > 0.01f && std::fabs(currentSpeed) <= peakSpeed * 0.05f) {
-                for (double back = kSampleMs; back <= kLookbackMs; back += kSampleMs) {
-                    const double sampleMs = timeMs - back;
-                    if (sampleMs < parent.startTime) break;
-                    const float sampleSpeed = effect->value("speed", parent.localTime(sampleMs), 30);
-                    if (std::fabs(sampleSpeed) >= peakSpeed * 0.95f) {
-                        cachedOrbitalStopMs = sampleMs;
-                        cachedOrbitalStopSpeed = sampleSpeed;
-                        break;
-                    }
+                const float magnitude = std::fabs(sampleSpeed);
+                if (magnitude > peakSpeed) {
+                    peakSpeed = magnitude;
+                    cachedOrbitalStopMs = sampleMs;
+                    cachedOrbitalStopSpeed = sampleSpeed;
+                } else if (peakSpeed > 0.01f && magnitude < peakSpeed * 0.95f) {
+                    // Stop at the most recent local speed peak; ignore older movement
+                    // separated from this stop by a pause or a new acceleration.
+                    break;
                 }
+            }
+            if (peakSpeed <= 0.01f || std::fabs(currentSpeed) > peakSpeed * 0.05f) {
+                cachedOrbitalStopMs = -1.0;
+                cachedOrbitalStopSpeed = 0.0f;
             }
         }
     }
