@@ -340,18 +340,20 @@ void ApplyOrbital(const std::vector<Layer>& siblings, const Layer& parent, const
     const float damping = std::clamp(value("damping", 2.0f), 0.0f, 20.0f);
     const float propagation = std::clamp(value("propagation", 1.5f), 0.1f, 12.0f);
     double settleElapsed = -1.0;
+    float settleDurationScale = 1.0f;
     if (cachedOrbitalStopMs >= 0.0) {
         const double sinceStop = std::max(0.0, (timeMs - cachedOrbitalStopMs) / 1000.0);
         if (settleMode < 0.5f) {
-            // Wave: each child receives the same response, delayed by its orbital phase.
+            // Wave: the same settling response starts at a different orbital phase.
             settleElapsed = sinceStop - phaseFraction * propagation;
         } else {
-            // Progressive: every child starts together, but settles at a different rate.
-            settleElapsed = sinceStop / (0.6 + 1.2 * phaseFraction);
+            // Progressive: all children oscillate together, but their damping differs.
+            settleElapsed = sinceStop;
+            settleDurationScale = 0.65f + 1.4f * phaseFraction;
         }
     }
     if (settleElapsed >= 0.0) {
-        const float decay = (float)std::exp(-damping * settleElapsed);
+        const float decay = (float)std::exp(-damping * settleElapsed / settleDurationScale);
         const float oscillation = frequency > 0.0f
             ? (float)std::sin(6.283185307179586 * frequency * settleElapsed)
             : 0.0f;
