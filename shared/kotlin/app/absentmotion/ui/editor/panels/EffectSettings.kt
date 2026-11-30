@@ -135,7 +135,7 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
         }
     }
     val visible = definition.params.filter {
-        definition.shown(it, instance, layer.t) && true
+        definition.shown(it, instance, layer.t) && !(definition.key == "orbital" && it.id == "influenceAngle")
     }
     val shown = visible.filter { p -> !p.header && (p.section == null || EffectSections.isOpen(definition.key, p.section)) }
     val cut = rowCut(scroll, "${layer.id}:$index:${definition.id}", shown.count { it.tall })
