@@ -168,11 +168,14 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
                     val radiusY = definition.params.first { it.id == "radiusY" }
                     val fieldScale = definition.params.first { it.id == "influenceScale" }
                     val falloff = definition.params.first { it.id == "influenceFalloff" }
+                    val showPath = definition.params.first { it.id == "showPath" }
+                    val showPoints = definition.params.first { it.id == "showInfluencePoints" }
                     OrbitalInfluenceRow(
                         raw(marker).toFloatOrNull() ?: 0f, raw(plane).toFloatOrNull() ?: 0f,
                         raw(radiusX).toFloatOrNull() ?: 420f, raw(radiusY).toFloatOrNull() ?: 180f,
                         raw(fieldScale).toFloatOrNull() ?: 180f, raw(falloff).toFloatOrNull() ?: 0.5f,
-                        enabled, onAngle = { angle -> set(marker, angle.toString(), true) },
+                        raw(showPath) == "true", raw(showPoints) == "true", enabled,
+                        onAngle = { angle -> set(marker, angle.toString(), true) },
                         onEnd = { state.endGesture() },
                     )
                 }
@@ -185,7 +188,8 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
 @Composable
 private fun OrbitalInfluenceRow(
     angle: Float, planeRotation: Float, radiusX: Float, radiusY: Float,
-    influenceScale: Float, influenceFalloff: Float, enabled: Boolean,
+    influenceScale: Float, influenceFalloff: Float,
+    showPath: Boolean, showInfluencePoints: Boolean, enabled: Boolean,
     onAngle: (Float) -> Unit, onEnd: () -> Unit
 ) {
     val description = stringResource(R.string.effect_orbital_influence)
