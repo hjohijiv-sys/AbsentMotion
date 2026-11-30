@@ -21,7 +21,7 @@ constexpr double kTau = 6.283185307179586;
 const char* const kMotionIds[] = {"absent.autoshake", "absent.randomdisplace", "absent.randomjitter", "absent.oscillate",
                                   "absent.swing", "absent.spin", "absent.pulsesize", "absent.pulseopacity",
                                   "absent.echo", "absent.videofeedback", "absent.timequant", "absent.shutterblur", "absent.motionblur", "absent.movealongpath",
-                                  "absent.scaleassist", "absent.parenthelper", "absent.facetrack", "absent.stabilizer"};
+                                  "absent.scaleassist", "absent.parenthelper", "absent.orbital", "absent.facetrack", "absent.stabilizer"};
 
 thread_local bool gFastShutter = false;
 thread_local bool gShutterAnyTime = false;
@@ -528,6 +528,10 @@ void FaceTrack(const Layer& l, const LayerEffect& e, float t, Placement* p) {
     p->location = {Param(e, "position", t, 0.5f, 0) * frame.width() - offset.fX, Param(e, "position", t, 0.5f, 1) * frame.height() - offset.fY};
 }
 
+}
+
+double MotionIntegral(const LayerEffect& effect, const char* name, const Layer& layer, double seconds, float fallback) {
+    return Integral(effect, name, layer, seconds, fallback);
 }
 
 bool MotionEffect(const std::string& id) {

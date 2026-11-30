@@ -6,6 +6,11 @@ All notable changes to AbsentMotion are listed here, newest first. The format fo
 Versions before 2.0.0 were never published or numbered. The entry for 1.0.0 stands for the feature set as it stood on
 2026-10-12.
 
+## [Unreleased]
+
+### Added
+- **Orbital** - distributes the children of a Null layer around an animated 3D ellipse, with real Z depth, camera perspective, adjustable radii, phase, speed and path orientation.
+
 ## [5.4.1] - 2026-11-29
 
 ### Added

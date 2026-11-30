@@ -326,4 +326,67 @@ class PivotEngineTest {
             assertStays(s, s.update(3) { s.rebased(it, 2, 500)!! }, listOf(3), listOf(500), 0.05f)
         }
     }
+
+    @Test fun orbitalDistributesNullChildrenAroundAnEllipseWithRealDepth() {
+        val s = sceneOf(
+            layer(1, prop("location", 0f to "100,100,0"),
+                effect("absent.orbital",
+                    "radiusX" to "40", "radiusY" to "20", "depth" to "30",
+                    "phase" to "0", "speed" to "0", "planeRotation" to "0"),
+                kind = "nullobj"),
+            layer(2, prop("location", 0f to "999,999,0"), parent = 1),
+            layer(3, prop("location", 0f to "999,999,0"), parent = 1),
+            layer(4, prop("location", 0f to "999,999,0"), parent = 1),
+            layer(5, prop("location", 0f to "999,999,0"), parent = 1),
+        )
+        val ids = longArrayOf(2, 3, 4, 5)
+        val places = PivotEngine.nativePlaces(s.toXml(), ids, DoubleArray(ids.size))!!
+        val expected = listOf(
+            floatArrayOf(140f, 100f, 0f),
+            floatArrayOf(100f, 120f, -30f),
+            floatArrayOf(60f, 100f, 0f),
+            floatArrayOf(100f, 80f, 30f),
+        )
+        expected.forEachIndexed { index, point ->
+            val at = index * 33 + 9
+            assertEquals(point[0], places[at], 0.02f)
+            assertEquals(point[1], places[at + 1], 0.02f)
+            assertEquals(point[2], places[at + 2], 0.02f)
+        }
+    }
+
+    @Test fun orbitalSpeedAdvancesTheWholeDistributionOverTime() {
+        val s = sceneOf(
+            layer(1, prop("location", 0f to "100,100,0"),
+                effect("absent.orbital",
+                    "radiusX" to "40", "radiusY" to "20", "depth" to "30",
+                    "phase" to "0", "speed" to "90", "planeRotation" to "0"),
+                kind = "nullobj"),
+            layer(2, prop("location", 0f to "0,0,0"), parent = 1),
+            layer(3, prop("location", 0f to "0,0,0"), parent = 1),
+        )
+        val places = PivotEngine.nativePlaces(s.toXml(), longArrayOf(2), doubleArrayOf(1000.0))!!
+        assertEquals(100f, places[9], 0.02f)
+        assertEquals(120f, places[10], 0.02f)
+        assertEquals(-30f, places[11], 0.02f)
+    }
+
+    @Test fun orbitalDepthProducesRealCameraPerspective() {
+        val s = sceneOf(
+            layer(1, prop("location", 0f to "200,200,0"),
+                effect("absent.orbital",
+                    "radiusX" to "100", "radiusY" to "100", "depth" to "150",
+                    "phase" to "0", "speed" to "0", "planeRotation" to "0"),
+                kind = "nullobj"),
+            layer(2, prop("location", 0f to "0,0,0"), parent = 1),
+            layer(3, prop("location", 0f to "0,0,0"), parent = 1),
+            layer(4, prop("location", 0f to "0,0,0"), parent = 1),
+            layer(5, prop("location", 0f to "0,0,0"), parent = 1),
+        )
+        val near = PivotEngine.nativeLayerBounds(s.toXml(), 3, 0.0)!!
+        val far = PivotEngine.nativeLayerBounds(s.toXml(), 5, 0.0)!!
+        val nearWidth = near[2] - near[0]
+        val farWidth = far[2] - far[0]
+        assertTrue("the front layer should be larger under perspective", nearWidth > farWidth)
+    }
 }

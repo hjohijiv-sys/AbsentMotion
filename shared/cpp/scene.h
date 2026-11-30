@@ -254,6 +254,7 @@ struct ShutterBlur {
 };
 
 bool MotionEffect(const std::string& id);
+double MotionIntegral(const LayerEffect& effect, const char* name, const Layer& layer, double seconds, float fallback);
 bool TextEffect(const std::string& id);
 bool DrawingEffect(const std::string& id);
 const Anim* StrokeRecolor(const Layer& layer);

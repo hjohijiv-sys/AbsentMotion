@@ -1,0 +1,18 @@
+{
+ "id": "orbital",
+ "name": "Orbital",
+ "category": "move",
+ "since": "5.4.2",
+ "native": true,
+ "internal": true,
+ "description": "Distributes the children of a null layer around a moving 3D ellipse, with real depth and camera perspective.",
+ "params": [
+  {"id":"radiusX","label":"Radius X","type":"float","default":420,"min":0,"max":10000,"step":1,"pixels":true,"section":"orbit"},
+  {"id":"radiusY","label":"Radius Y","type":"float","default":180,"min":0,"max":10000,"step":1,"pixels":true,"section":"orbit"},
+  {"id":"depth","label":"Depth","type":"float","default":260,"min":0,"max":10000,"step":1,"pixels":true,"section":"orbit"},
+  {"id":"phase","label":"Phase","type":"angle","default":0,"min":-3600,"max":3600,"step":0.1,"section":"motion"},
+  {"id":"speed","label":"Speed","type":"float","default":30,"min":-720,"max":720,"step":0.1,"unit":"deg/s","section":"motion"},
+  {"id":"planeRotation","label":"Plane Rotation","type":"angle","default":0,"min":-3600,"max":3600,"step":0.1,"section":"orbit"},
+  {"id":"autoRotate","label":"Orient to Path","type":"switch","default":false,"section":"motion"}
+ ]
+}

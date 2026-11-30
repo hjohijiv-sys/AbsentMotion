@@ -268,6 +268,43 @@ const Layer* PathSource(const std::vector<Layer>& siblings, const Layer& l) {
     return nullptr;
 }
 
+void ApplyOrbital(const std::vector<Layer>& siblings, const Layer& parent, const Layer& child, double timeMs, Placement* own) {
+    if (parent.kind != "nullobj" || !parent.activeAt(timeMs)) return;
+    const LayerEffect* effect = parent.effect("absent.orbital");
+    if (!effect || effect->hidden) return;
+
+    int count = 0, index = -1;
+    for (const Layer& candidate : siblings) {
+        if (candidate.parent != parent.id ||
+            candidate.kind == "audio" || candidate.kind == "camera" || candidate.kind == "light") continue;
+        if (candidate.id == child.id) index = count;
+        ++count;
+    }
+    if (index < 0 || count <= 0) return;
+
+    const float t = parent.localTime(timeMs);
+    const auto value = [&](const char* name, float fallback) { return effect->value(name, t, fallback); };
+    const float radiusX = std::clamp(value("radiusX", 420), 0.0f, 10000.0f);
+    const float radiusY = std::clamp(value("radiusY", 180), 0.0f, 10000.0f);
+    const float depth = std::clamp(value("depth", 260), 0.0f, 10000.0f);
+    const float phase = value("phase", 0);
+    const float plane = value("planeRotation", 0) * kRadians;
+    const double elapsed = std::max(0.0, (parent.steppedMs(timeMs) - parent.startTime) / 1000.0);
+    const double travelled = std::clamp(MotionIntegral(*effect, "speed", parent, elapsed, 30), -720.0 * elapsed, 720.0 * elapsed);
+    const double angle = (phase + travelled + 360.0 * index / count) * kRadians;
+    const float c = (float)std::cos(angle), s = (float)std::sin(angle);
+    const float x = radiusX * c, y = radiusY * s;
+    const float cp = std::cos(plane), sp = std::sin(plane);
+    own->location = {x * cp - y * sp, x * sp + y * cp};
+    own->z += -depth * s;
+
+    if (value("autoRotate", 0) >= 0.5f) {
+        const float dx = -radiusX * s, dy = radiusY * c;
+        const float tx = dx * cp - dy * sp, ty = dx * sp + dy * cp;
+        if (std::fabs(tx) + std::fabs(ty) > 1e-5f) own->rotation += std::atan2(ty, tx) / kRadians;
+    }
+}
+
 Placement Effective(const std::vector<Layer>& siblings, const Layer& l, double timeMs, int depth, bool followPath = true) {
     Placement own = Own(l, timeMs);
     if (depth >= kMaxParentDepth) return own;
@@ -280,6 +317,7 @@ Placement Effective(const std::vector<Layer>& siblings, const Layer& l, double t
     Placement p{};
     if (parent) {
         p = Effective(siblings, *parent, timeMs, depth + 1);
+        ApplyOrbital(siblings, *parent, l, timeMs, &own);
         const SkV4 offset = Turn(p.rotation) * p.tilt * SkV4{own.location.fX * p.scale.fX, own.location.fY * p.scale.fY, own.z, 0};
         own.location = p.location + SkVector{offset.x, offset.y};
         SkPoint followScale;
