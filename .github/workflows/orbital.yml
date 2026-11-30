@@ -74,8 +74,10 @@ jobs:
 
       - name: Check APK package and Android compatibility
         run: |
-          python3 tools/apk_check.py android/build/outputs/apk/compat/debug/*.apk
-          python3 tools/api_floor.py --min 26 android/build/outputs/apk/compat/debug/*.apk
+          APK=$(find android/build/outputs/apk/compat/debug -name '*.apk' -print -quit)
+          test -n "$APK"
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$APK" | grep -F "package: name='app.absentmotion.orbital'"
+          python3 tools/api_floor.py --min 26 "$APK"
 
       - name: Upload Orbital APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
