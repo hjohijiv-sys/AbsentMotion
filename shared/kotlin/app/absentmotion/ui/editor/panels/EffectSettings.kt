@@ -248,11 +248,10 @@ private fun OrbitalInfluenceRow(
                 val innerStop = (1f - influenceFalloff.coerceIn(0f, 1f)).coerceIn(0.01f, 0.99f)
                 drawCircle(
                     brush = androidx.compose.ui.graphics.Brush.radialGradient(
-                        colorStops = arrayOf(
-                            0f to Am.Accent.copy(alpha = 0.20f),
-                            innerStop to Am.Accent.copy(alpha = 0.20f),
-                            1f to Am.Accent.copy(alpha = 0f)
-                        ), center = point, radius = visualRadius
+                        0f to Am.Accent.copy(alpha = 0.20f),
+                        innerStop to Am.Accent.copy(alpha = 0.20f),
+                        1f to Am.Accent.copy(alpha = 0f),
+                        center = point, radius = visualRadius
                     ), radius = visualRadius, center = point
                 )
             }
