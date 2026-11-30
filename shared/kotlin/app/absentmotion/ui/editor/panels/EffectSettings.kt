@@ -148,6 +148,18 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
             current.withEffect(index) { it.withEffectProperty(param.id, param.type, text, current.t, current.snap) }
         }
     }
+    val orbitalVisualPoints = if (definition.key == "orbital") (1..maxInfluencePoint).map { point ->
+        fun pointParam(base: String): EffectParam {
+            val original = definition.params.first { it.id == base }
+            return if (point == 1) original else original.copy(id = "influencePoint${point}" + base.removePrefix("influence"))
+        }
+        OrbitalInfluenceMarker(
+            point,
+            raw(pointParam("influenceAngle")).toFloatOrNull() ?: 0f,
+            raw(pointParam("influenceScale")).toFloatOrNull() ?: 180f,
+            raw(pointParam("influenceFalloff")).toFloatOrNull() ?: 0.5f,
+        )
+    } else emptyList()
     val visible = definition.params.map { param ->
         if (definition.key == "orbital" && param.id in orbitalPointIds)
             selectedPointParams.first { selected -> selected.id == if (selectedPoint == 1) param.id else "influencePoint${selectedPoint}" + param.id.removePrefix("influence") }
@@ -236,6 +248,7 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
                         raw(marker).toFloatOrNull() ?: 0f, raw(plane).toFloatOrNull() ?: 0f,
                         raw(radiusX).toFloatOrNull() ?: 420f, raw(radiusY).toFloatOrNull() ?: 180f,
                         raw(fieldScale).toFloatOrNull() ?: 180f, raw(falloff).toFloatOrNull() ?: 0.5f,
+                        orbitalVisualPoints, selectedPoint,
                         raw(showPath) == "true", raw(showPoints) == "true", enabled,
                         onAngle = { angle -> set(marker, angle.toString(), true) },
                         onEnd = { state.endGesture() },
@@ -247,10 +260,13 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
     if (mix && deskLayout) MixPiecesRow(state, layer, enabled)
 }
 
+private data class OrbitalInfluenceMarker(val number: Int, val angle: Float, val scale: Float, val falloff: Float)
+
 @Composable
 private fun OrbitalInfluenceRow(
     angle: Float, planeRotation: Float, radiusX: Float, radiusY: Float,
     influenceScale: Float, influenceFalloff: Float,
+    points: List<OrbitalInfluenceMarker>, selectedPoint: Int,
     showPath: Boolean, showInfluencePoints: Boolean, enabled: Boolean,
     onAngle: (Float) -> Unit, onEnd: () -> Unit
 ) {
@@ -336,31 +352,33 @@ private fun OrbitalInfluenceRow(
                 }
             }
             if (showInfluencePoints) {
-                val point = pointFor(angle)
-                val visualRadius = (influenceScale / maxOf(radiusX, radiusY, 1f)) * maxOf(rx, ry)
-                if (visualRadius > 0.5f) {
-                    val innerStop = (1f - influenceFalloff.coerceIn(0f, 1f)).coerceIn(0.01f, 0.99f)
-                    drawCircle(
-                        brush = androidx.compose.ui.graphics.Brush.radialGradient(
-                            0f to Am.Accent.copy(alpha = 0.20f),
-                            innerStop to Am.Accent.copy(alpha = 0.20f),
-                            1f to Am.Accent.copy(alpha = 0f),
-                            center = point, radius = visualRadius
-                        ), radius = visualRadius, center = point
+                points.forEach { markerPoint ->
+                    val point = pointFor(markerPoint.angle)
+                    val visualRadius = (markerPoint.scale / maxOf(radiusX, radiusY, 1f)) * maxOf(rx, ry)
+                    if (visualRadius > 0.5f) {
+                        val innerStop = (1f - markerPoint.falloff.coerceIn(0f, 1f)).coerceIn(0.01f, 0.99f)
+                        drawCircle(
+                            brush = androidx.compose.ui.graphics.Brush.radialGradient(
+                                0f to Am.Accent.copy(alpha = if (markerPoint.number == selectedPoint) 0.20f else 0.12f),
+                                innerStop to Am.Accent.copy(alpha = if (markerPoint.number == selectedPoint) 0.20f else 0.12f),
+                                1f to Am.Accent.copy(alpha = 0f),
+                                center = point, radius = visualRadius
+                            ), radius = visualRadius, center = point
+                        )
+                    }
+                    drawCircle(Am.Accent.copy(alpha = 0.22f), radius = 12.dp.toPx(), center = point)
+                    drawCircle(Am.Accent, radius = if (markerPoint.number == selectedPoint) 7.dp.toPx() else 6.dp.toPx(), center = point)
+                    drawCircle(Color.White, radius = 2.dp.toPx(), center = point)
+                    drawContext.canvas.nativeCanvas.drawText(
+                        markerPoint.number.toString(), point.x, point.y + 4.dp.toPx(),
+                        android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                            color = android.graphics.Color.WHITE
+                            textSize = 10.dp.toPx()
+                            textAlign = android.graphics.Paint.Align.CENTER
+                            typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
+                        }
                     )
                 }
-                drawCircle(Am.Accent.copy(alpha = 0.25f), radius = 12.dp.toPx(), center = point)
-                drawCircle(Am.Accent, radius = 7.dp.toPx(), center = point)
-                drawCircle(Color.White, radius = 2.dp.toPx(), center = point)
-                drawContext.canvas.nativeCanvas.drawText(
-                    "1", point.x, point.y + 4.dp.toPx(),
-                    android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                        color = android.graphics.Color.WHITE
-                        textSize = 10.dp.toPx()
-                        textAlign = android.graphics.Paint.Align.CENTER
-                        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.BOLD)
-                    }
-                )
             }
         }
     }
