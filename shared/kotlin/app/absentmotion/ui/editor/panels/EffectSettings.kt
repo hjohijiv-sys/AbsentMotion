@@ -248,14 +248,11 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
                     val plane = definition.params.first { it.id == "planeRotation" }
                     val radiusX = definition.params.first { it.id == "radiusX" }
                     val radiusY = definition.params.first { it.id == "radiusY" }
-                    val fieldScale = selectedPointParams.first { it.id.endsWith("Scale") }
-                    val falloff = selectedPointParams.first { it.id.endsWith("Falloff") }
                     val showPath = definition.params.first { it.id == "showPath" }
                     val showPoints = definition.params.first { it.id == "showInfluencePoints" }
                     OrbitalInfluenceRow(
                         raw(marker).toFloatOrNull() ?: 0f, raw(plane).toFloatOrNull() ?: 0f,
                         raw(radiusX).toFloatOrNull() ?: 420f, raw(radiusY).toFloatOrNull() ?: 180f,
-                        raw(fieldScale).toFloatOrNull() ?: 180f, raw(falloff).toFloatOrNull() ?: 0.5f,
                         orbitalVisualPoints, selectedPoint,
                         raw(showPath) == "true", raw(showPoints) == "true", enabled,
                         onAngle = { angle -> set(marker, angle.toString(), true) },
@@ -273,7 +270,6 @@ private data class OrbitalInfluenceMarker(val number: Int, val angle: Float, val
 @Composable
 private fun OrbitalInfluenceRow(
     angle: Float, planeRotation: Float, radiusX: Float, radiusY: Float,
-    influenceScale: Float, influenceFalloff: Float,
     points: List<OrbitalInfluenceMarker>, selectedPoint: Int,
     showPath: Boolean, showInfluencePoints: Boolean, enabled: Boolean,
     onAngle: (Float) -> Unit, onEnd: () -> Unit
