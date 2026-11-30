@@ -138,6 +138,7 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
             set(marker, angle.toString(), true)
         }
     }
+    if (definition.key == "orbital") OrbitalPhysicsPanel(state, layer, enabled)
     val visible = definition.params.filter {
         definition.shown(it, instance, layer.t) && !(definition.key == "orbital" && it.id == "influenceAngle")
     }
@@ -167,6 +168,45 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
         }
     }
     if (mix && deskLayout) MixPiecesRow(state, layer, enabled)
+}
+
+@Composable
+private fun OrbitalPhysicsPanel(state: EditorState, parent: Layer, enabled: Boolean) {
+    val children = state.scene.layers.filter {
+        it.node["parent"]?.toLongOrNull() == parent.id && it.kind !in setOf("audio", "camera", "light")
+    }
+    if (children.isEmpty()) return
+    val parameters = listOf(
+        EffectParam("overshoot", "Overshoot", "float", "0", 0f, 2f, 0.01f, unit = "x"),
+        EffectParam("swing", "Swing", "float", "0", 0f, 500f, 0.1f, unit = "px", slider = 0f to 100f),
+        EffectParam("oscillation", "Oscillation", "float", "2", 0f, 20f, 0.01f, unit = "Hz"),
+        EffectParam("damping", "Damping", "float", "2", 0f, 20f, 0.01f),
+    )
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 6.dp)) {
+        Text("Per-layer motion physics", Modifier.padding(start = 10.dp, bottom = 4.dp), color = Am.OnDark, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+        children.forEach { child ->
+            val current = child.node.children.firstOrNull { it.name == "effect" && it["id"] == "absent.orbitalphysics" }
+            Text(child.label.ifBlank { "Layer ${child.id}" }, Modifier.fillMaxWidth().padding(start = 10.dp, top = 6.dp, bottom = 2.dp),
+                color = Am.OnDarkDim, fontSize = 12.sp)
+            parameters.forEach { param ->
+                val raw = current?.effectProperty(param.id)?.valueAt(child.t) ?: param.default
+                EffectNumbers(state, param, raw, enabled, false, {}, false) { value, gesture ->
+                    state.edit(if (gesture) "orbital-child-${child.id}-${param.id}" else null) { scene ->
+                        scene.update(child.id, state.sampleMs) { target ->
+                            val old = target.node.children.firstOrNull { it.name == "effect" && it["id"] == "absent.orbitalphysics" }
+                            val next = if (old == null) {
+                                XmlNode("effect", mapOf("id" to "absent.orbitalphysics"), listOf(
+                                    XmlNode("property", mapOf("name" to param.id, "type" to "float", "value" to value)),
+                                ))
+                            } else old.withEffectProperty(param.id, "float", value, target.t, target.snap)
+                            val children = if (old == null) target.node.children + next else target.node.children.map { if (it === old) next else it }
+                            target.copy(node = target.node.copy(children = children))
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable

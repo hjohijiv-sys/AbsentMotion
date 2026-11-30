@@ -392,6 +392,22 @@ class PivotEngineTest {
         assertEquals("the opposite side should retain its unamplified motion", 0f, farGain, 0.02f)
     }
 
+    @Test fun orbitalChildPhysicsAddsDampedSwingToThatChildOnly() {
+        fun scene(swing: String) = sceneOf(
+            layer(1, prop("location", 0f to "200,200,0"),
+                effect("absent.orbital", "radiusX" to "40", "radiusY" to "20", "depth" to "0",
+                    "phase" to "0", "speed" to "0"), kind = "nullobj"),
+            layer(2, prop("location", 0f to "0,0,0"),
+                effect("absent.orbitalphysics", "overshoot" to "0", "swing" to swing,
+                    "oscillation" to "1", "damping" to "0"), parent = 1),
+            layer(3, prop("location", 0f to "0,0,0"), parent = 1),
+        )
+        val plain = PivotEngine.nativePlaces(scene("0").toXml(), longArrayOf(2, 3), doubleArrayOf(250.0, 250.0))!!
+        val moved = PivotEngine.nativePlaces(scene("10").toXml(), longArrayOf(2, 3), doubleArrayOf(250.0, 250.0))!!
+        assertTrue("the configured child should swing", abs(moved[10] - plain[10]) > 5f)
+        assertEquals("the unconfigured sibling should not move", plain[43], moved[43], 0.02f)
+    }
+
     @Test fun orbitalDepthProducesRealCameraPerspective() {
         val s = sceneOf(
             layer(1, prop("location", 0f to "200,200,0"),

@@ -285,8 +285,33 @@ void ApplyOrbital(const std::vector<Layer>& siblings, const Layer& parent, const
     const float t = parent.localTime(timeMs);
     const auto value = [&](const char* name, float fallback) { return effect->value(name, t, fallback); };
     const float childTime = child.localTime(timeMs);
-    const SkVector individualMove = own->location - SkVector{child.location.get(0, childTime, 0), child.location.get(1, childTime, 0)};
-    const float individualDepth = own->z - child.location.get(2, childTime, 0);
+    SkVector individualMove = own->location - SkVector{child.location.get(0, childTime, 0), child.location.get(1, childTime, 0)};
+    float individualDepth = own->z - child.location.get(2, childTime, 0);
+    if (const LayerEffect* physics = child.effect("absent.orbitalphysics")) {
+        const auto physical = [&](const char* name, float fallback) { return physics->value(name, childTime, fallback); };
+        const double elapsed = std::max(0.0, (child.steppedMs(timeMs) - child.startTime) / 1000.0);
+        const double sample = std::max((double)child.startTime, timeMs - 1000.0 / 120.0);
+        const float previousTime = child.localTime(sample);
+        Placement previous{};
+        previous.location = {child.location.get(0, previousTime, 0), child.location.get(1, previousTime, 0)};
+        previous.z = child.location.get(2, previousTime, 0);
+        ApplyMotion(child, sample, &previous);
+        const SkVector previousMove = previous.location - SkVector{child.location.get(0, previousTime, 0), child.location.get(1, previousTime, 0)};
+        const SkVector velocity = (individualMove - previousMove) * 120.0f;
+        const float velocityZ = (individualDepth - (previous.z - child.location.get(2, previousTime, 0))) * 120.0f;
+        const float damping = std::clamp(physical("damping", 2), 0.0f, 20.0f);
+        const float decay = (float)std::exp(-damping * elapsed);
+        const float overshoot = std::clamp(physical("overshoot", 0), 0.0f, 2.0f);
+        const float swing = std::clamp(physical("swing", 0), 0.0f, 500.0f);
+        const float frequency = std::clamp(physical("oscillation", 2), 0.0f, 20.0f);
+        const float wave = (float)std::sin(6.283185307179586 * frequency * elapsed + (double)(child.id % 997) * 0.013);
+        const float tx = -radiusX * s * cp - radiusY * c * sp;
+        const float ty = -radiusX * s * sp + radiusY * c * cp;
+        const float tangentLength = std::max(std::sqrt(tx * tx + ty * ty), 1e-5f);
+        individualMove += velocity * (overshoot * 0.08f * decay) +
+            SkVector{tx / tangentLength, ty / tangentLength} * (swing * wave * decay);
+        individualDepth += velocityZ * overshoot * 0.08f * decay;
+    }
     const float radiusX = std::clamp(value("radiusX", 420), 0.0f, 10000.0f);
     const float radiusY = std::clamp(value("radiusY", 180), 0.0f, 10000.0f);
     const float depth = std::clamp(value("depth", 260), 0.0f, 10000.0f);
