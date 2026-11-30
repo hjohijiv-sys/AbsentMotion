@@ -218,23 +218,48 @@ private fun OrbitalInfluenceRow(
             return Offset(widthPx / 2f + localX * cosine - localY * sine,
                 heightPx / 2f + localX * sine + localY * cosine)
         }
-        fun update(position: Offset) {
-            if (!enabled || rx <= 0f || ry <= 0f) return
+        var previousPointerAngle by remember { mutableFloatStateOf(0f) }
+        var accumulatedAngle by remember(angle) { mutableFloatStateOf(angle) }
+        fun pointerAngle(position: Offset): Float? {
+            if (rx <= 0f || ry <= 0f) return null
             val dx = position.x - widthPx / 2f
             val dy = position.y - heightPx / 2f
             val x = (dx * cos(-rotation) - dy * sin(-rotation)) / rx
             val y = (dx * sin(-rotation) + dy * cos(-rotation)) / ry
-            latest(Math.toDegrees(atan2(y, x)).toFloat())
+            return Math.toDegrees(atan2(y, x)).toFloat()
+        }
+        fun nearestTurn(raw: Float): Float = raw + 360f * round((angle - raw) / 360f)
+        fun beginDrag(position: Offset) {
+            if (!enabled) return
+            val raw = pointerAngle(position) ?: return
+            previousPointerAngle = raw
+            accumulatedAngle = nearestTurn(raw)
+            latest(accumulatedAngle)
+        }
+        fun dragTo(position: Offset) {
+            if (!enabled) return
+            val raw = pointerAngle(position) ?: return
+            var delta = raw - previousPointerAngle
+            while (delta > 180f) delta -= 360f
+            while (delta < -180f) delta += 360f
+            accumulatedAngle += delta
+            previousPointerAngle = raw
+            latest(accumulatedAngle)
+        }
+        fun tap(position: Offset) {
+            if (!enabled) return
+            pointerAngle(position)?.let { latest(nearestTurn(it)) }
+            latestEnd()
         }
         Canvas(
             Modifier.fillMaxSize().clipToBounds()
                 .pointerInput(enabled, widthPx, heightPx) {
-                    detectDragGestures(onDragStart = ::update, onDrag = { change, _ ->
-                        update(change.position); change.consume()
+                    detectDragGestures(onDragStart = ::beginDrag, onDrag = { change, _ ->
+                        dragTo(change.position); change.consume()
                     }, onDragEnd = { latestEnd() }, onDragCancel = { latestEnd() })
                 }
                 .pointerInput(enabled, widthPx, heightPx) {
-                    detectTapGestures { update(it); latestEnd() }
+                    detectTapGestures { tap(it) }
                 }
                 .alpha(if (enabled) 1f else 0.35f)
                 .semantics { contentDescription = description }
