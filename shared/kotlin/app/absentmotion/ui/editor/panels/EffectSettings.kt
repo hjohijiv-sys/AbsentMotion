@@ -172,7 +172,7 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
 
 @Composable
 private fun OrbitalPhysicsPanel(state: EditorState, parent: Layer, enabled: Boolean) {
-    val children = state.scene.layers.filter {
+    val children = state.scene.layers.map { it.at(state.sampleMs, state.scene.fps) }.filter {
         it.node["parent"]?.toLongOrNull() == parent.id && it.kind !in setOf("audio", "camera", "light")
     }
     if (children.isEmpty()) return
@@ -185,6 +185,7 @@ private fun OrbitalPhysicsPanel(state: EditorState, parent: Layer, enabled: Bool
     Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 6.dp)) {
         Text(stringResource(R.string.effect_orbital_physics), Modifier.padding(start = 10.dp, bottom = 4.dp), color = Am.OnDark, fontSize = 13.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
         children.forEach { child ->
+            key(child.id) {
             val current = child.node.children.firstOrNull { it.name == "effect" && it["id"] == "absent.orbitalphysics" }
             Text(child.label.ifBlank { "Layer ${child.id}" }, Modifier.fillMaxWidth().padding(start = 10.dp, top = 6.dp, bottom = 2.dp),
                 color = Am.OnDarkDim, fontSize = 12.sp)
@@ -204,6 +205,7 @@ private fun OrbitalPhysicsPanel(state: EditorState, parent: Layer, enabled: Bool
                         }
                     }
                 }
+            }
             }
         }
     }

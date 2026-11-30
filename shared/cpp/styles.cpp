@@ -294,6 +294,9 @@ void ApplyOrbital(const std::vector<Layer>& siblings, const Layer& parent, const
         const float previousTime = child.localTime(sample);
         Placement previous{};
         previous.location = {child.location.get(0, previousTime, 0), child.location.get(1, previousTime, 0)};
+        previous.pivot = {child.pivot.get(0, previousTime, 0), child.pivot.get(1, previousTime, 0)};
+        previous.scale = {child.scale.get(0, previousTime, 1), child.scale.get(1, previousTime, 1)};
+        previous.rotation = child.rotation.get(0, previousTime, 0);
         previous.z = child.location.get(2, previousTime, 0);
         ApplyMotion(child, sample, &previous);
         const SkVector previousMove = previous.location - SkVector{child.location.get(0, previousTime, 0), child.location.get(1, previousTime, 0)};
