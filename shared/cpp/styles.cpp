@@ -335,6 +335,8 @@ void ApplyOrbital(const std::vector<Layer>& siblings, const Layer& parent, const
         const float markerZ = -depth * std::sin(marker);
         const float markerWorldX = markerX * cp - markerY * sp;
         const float markerWorldY = markerX * sp + markerY * cp;
+        const float worldX = x * cp - y * sp;
+        const float worldY = x * sp + y * cp;
         const float dx = worldX - markerWorldX;
         const float dy = worldY - markerWorldY;
         const float dz = -depth * s - markerZ;
