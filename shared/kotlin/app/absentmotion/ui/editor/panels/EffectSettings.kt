@@ -293,6 +293,7 @@ private fun sectionTitle(key: String): String = when (key) {
     "back" -> stringResource(R.string.effect_section_back)
     "colorblend" -> stringResource(R.string.effect_section_colorblend)
     "randomization" -> stringResource(R.string.effect_section_randomization)
+    "physics" -> stringResource(R.string.effect_orbital_physics)
     else -> key
 }
 
