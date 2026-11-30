@@ -316,7 +316,7 @@ void ApplyOrbital(const std::vector<Layer>& siblings, const Layer& parent, const
                 const float sampleSpeed = effect->value("speed", parent.localTime(sampleMs), 30);
                 peakSpeed = std::max(peakSpeed, std::fabs(sampleSpeed));
             }
-            if (peakSpeed > 1.0f && std::fabs(currentSpeed) <= peakSpeed * 0.05f) {
+            if (peakSpeed > 0.01f && std::fabs(currentSpeed) <= peakSpeed * 0.05f) {
                 for (double back = kSampleMs; back <= kLookbackMs; back += kSampleMs) {
                     const double sampleMs = timeMs - back;
                     if (sampleMs < parent.startTime) break;
@@ -331,7 +331,8 @@ void ApplyOrbital(const std::vector<Layer>& siblings, const Layer& parent, const
         }
     }
 
-    const float phaseFraction = count > 0 ? (float)index / (float)count : 0.0f;
+    const float phasePosition = cachedOrbitalStopSpeed < 0.0f ? (float)(count - 1 - index) : (float)index;
+    const float phaseFraction = count > 0 ? phasePosition / (float)count : 0.0f;
     const float settleMode = value("settleMode", 0);
     const float overshoot = std::clamp(value("overshoot", 0.35f), 0.0f, 2.0f);
     const float swing = std::clamp(value("swing", 8.0f), 0.0f, 180.0f);
