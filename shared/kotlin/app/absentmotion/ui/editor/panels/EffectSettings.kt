@@ -16,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.horizontalDrag
@@ -131,7 +132,15 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
             current.withEffect(index) { it.withEffectProperty(param.id, param.type, text, current.t, current.snap) }
         }
     }
-    val visible = definition.params.filter { definition.shown(it, instance, layer.t) }
+    if (definition.key == "orbital") {
+        val marker = definition.params.first { it.id == "influenceAngle" }
+        OrbitalInfluenceRow(raw(marker).toFloatOrNull() ?: 0f, enabled) { angle ->
+            set(marker, angle.toString(), true)
+        }
+    }
+    val visible = definition.params.filter {
+        definition.shown(it, instance, layer.t) && !(definition.key == "orbital" && it.id == "influenceAngle")
+    }
     val shown = visible.filter { p -> !p.header && (p.section == null || EffectSections.isOpen(definition.key, p.section)) }
     val cut = rowCut(scroll, "${layer.id}:$index:${definition.id}", shown.count { it.tall })
     CompositionLocalProvider(LocalRowCut provides cut) {
@@ -158,6 +167,48 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
         }
     }
     if (mix && deskLayout) MixPiecesRow(state, layer, enabled)
+}
+
+@Composable
+private fun OrbitalInfluenceRow(angle: Float, enabled: Boolean, onAngle: (Float) -> Unit) {
+    val density = LocalDensity.current
+    val latest by rememberUpdatedState(onAngle)
+    BoxWithConstraints(Modifier.fillMaxWidth().height(88.dp).padding(horizontal = 8.dp)) {
+        val widthPx = with(density) { maxWidth.toPx() }
+        val heightPx = with(density) { maxHeight.toPx() }
+        val rx = widthPx * 0.43f
+        val ry = heightPx * 0.34f
+        fun update(position: Offset) {
+            if (!enabled || rx <= 0f || ry <= 0f) return
+            val x = (position.x - widthPx / 2f) / rx
+            val y = (position.y - heightPx / 2f) / ry
+            latest(Math.toDegrees(atan2(y.toDouble(), x.toDouble())).toFloat())
+        }
+        Canvas(
+            Modifier.fillMaxSize()
+                .pointerInput(enabled, widthPx, heightPx) {
+                    detectDragGestures(onDragStart = ::update, onDrag = { change, _ ->
+                        update(change.position)
+                        change.consume()
+                    })
+                }
+                .pointerInput(enabled, widthPx, heightPx) {
+                    detectTapGestures { update(it) }
+                }
+                .alpha(if (enabled) 1f else 0.35f)
+                .semantics { contentDescription = "Orbital influence position; drag the marker around the ellipse" }
+        ) {
+            val center = Offset(size.width / 2f, size.height / 2f)
+            val orbitSize = Size(rx * 2f, ry * 2f)
+            drawOval(Am.Caption.copy(alpha = 0.75f), topLeft = Offset(center.x - rx, center.y - ry),
+                size = orbitSize, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.5.dp.toPx()))
+            val radians = angle * (Math.PI / 180.0)
+            val point = Offset(center.x + rx * cos(radians).toFloat(), center.y + ry * sin(radians).toFloat())
+            drawCircle(Am.Accent.copy(alpha = 0.25f), radius = 12.dp.toPx(), center = point)
+            drawCircle(Am.Accent, radius = 7.dp.toPx(), center = point)
+            drawCircle(Color.White, radius = 2.dp.toPx(), center = point)
+        }
+    }
 }
 
 @Composable
