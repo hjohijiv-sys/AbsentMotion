@@ -196,20 +196,26 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
             }
             if (open) {
                 if (definition.key == "orbital" && section == "influence") {
-                    Row(
-                        Modifier.fillMaxWidth().height(36.dp).padding(horizontal = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        Text("‹", Modifier.clickable(enabled = enabled && selectedPoint > 1) {
-                            selectedInfluencePoint = selectedPoint - 1
-                        }, color = Am.OnDark, fontSize = 22.sp)
-                        Text("Point $selectedPoint", color = Am.OnDark, fontSize = 13.sp)
-                        Text("›", Modifier.clickable(enabled = enabled && selectedPoint < maxInfluencePoint) {
-                            selectedInfluencePoint = selectedPoint + 1
-                        }, color = Am.OnDark, fontSize = 22.sp)
-                        Spacer(Modifier.weight(1f))
-                        Text("+", Modifier.clickable(enabled = enabled) {
+                    // Influence points are selected directly in the graph below.
+                }
+                members.filterNot { it.header }.forEach { member ->
+                    key(member.id) { EffectRow(state, layer, instance, definition, member, raw(member), enabled, active, select, ::set) }
+                }
+                if (definition.key == "orbital" && section == "influence") {
+                    val marker = pointAngleParam ?: definition.params.first { it.id == "influenceAngle" }
+                    val plane = definition.params.first { it.id == "planeRotation" }
+                    val radiusX = definition.params.first { it.id == "radiusX" }
+                    val radiusY = definition.params.first { it.id == "radiusY" }
+                    val showPath = definition.params.first { it.id == "showPath" }
+                    val showPoints = definition.params.first { it.id == "showInfluencePoints" }
+                    OrbitalInfluenceRow(
+                        raw(marker).toFloatOrNull() ?: 0f, raw(plane).toFloatOrNull() ?: 0f,
+                        raw(radiusX).toFloatOrNull() ?: 420f, raw(radiusY).toFloatOrNull() ?: 180f,
+                        orbitalVisualPoints, selectedPoint,
+                        raw(showPath) == "true", raw(showPoints) == "true", enabled,
+                        onAngle = { angle -> set(marker, angle.toString(), true) },
+                        onSelectPoint = { selectedInfluencePoint = it },
+                        onAddPoint = {
                             val nextPoint = maxInfluencePoint + 1
                             state.editSelected { current ->
                                 current.withEffect(index) { node ->
@@ -220,8 +226,8 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
                                 }
                             }
                             selectedInfluencePoint = nextPoint
-                        }, color = Am.OnDark, fontSize = 20.sp)
-                        Text("−", Modifier.clickable(enabled = enabled && selectedPoint > 1) {
+                        },
+                        onDeletePoint = {
                             state.editSelected { current ->
                                 current.withEffect(index) { node ->
                                     val pattern = Regex("^influencePoint(\\d+)([A-Z].*)$")
@@ -241,25 +247,8 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
                                 }
                             }
                             selectedInfluencePoint = (selectedPoint - 1).coerceAtLeast(1)
-                        }, color = Am.OnDark, fontSize = 20.sp)
-                    }
-                }
-                members.filterNot { it.header }.forEach { member ->
-                    key(member.id) { EffectRow(state, layer, instance, definition, member, raw(member), enabled, active, select, ::set) }
-                }
-                if (definition.key == "orbital" && section == "influence") {
-                    val marker = pointAngleParam ?: definition.params.first { it.id == "influenceAngle" }
-                    val plane = definition.params.first { it.id == "planeRotation" }
-                    val radiusX = definition.params.first { it.id == "radiusX" }
-                    val radiusY = definition.params.first { it.id == "radiusY" }
-                    val showPath = definition.params.first { it.id == "showPath" }
-                    val showPoints = definition.params.first { it.id == "showInfluencePoints" }
-                    OrbitalInfluenceRow(
-                        raw(marker).toFloatOrNull() ?: 0f, raw(plane).toFloatOrNull() ?: 0f,
-                        raw(radiusX).toFloatOrNull() ?: 420f, raw(radiusY).toFloatOrNull() ?: 180f,
-                        orbitalVisualPoints, selectedPoint,
-                        raw(showPath) == "true", raw(showPoints) == "true", enabled,
-                        onAngle = { angle -> set(marker, angle.toString(), true) },
+                        },
+                        canDeletePoint = selectedPoint > 1,
                         onEnd = { state.endGesture() },
                     )
                 }
@@ -276,12 +265,14 @@ private fun OrbitalInfluenceRow(
     angle: Float, planeRotation: Float, radiusX: Float, radiusY: Float,
     points: List<OrbitalInfluenceMarker>, selectedPoint: Int,
     showPath: Boolean, showInfluencePoints: Boolean, enabled: Boolean,
-    onAngle: (Float) -> Unit, onEnd: () -> Unit
+    onAngle: (Float) -> Unit, onSelectPoint: (Int) -> Unit,
+    onAddPoint: () -> Unit, onDeletePoint: () -> Unit, canDeletePoint: Boolean, onEnd: () -> Unit
 ) {
     val description = stringResource(R.string.effect_orbital_influence)
     val density = LocalDensity.current
     val latest by rememberUpdatedState(onAngle)
     val latestEnd by rememberUpdatedState(onEnd)
+    val latestSelectPoint by rememberUpdatedState(onSelectPoint)
     val currentAngle by rememberUpdatedState(angle)
     BoxWithConstraints(Modifier.fillMaxWidth().height(112.dp).padding(horizontal = 8.dp).clipToBounds()) {
         val widthPx = with(density) { maxWidth.toPx() }
@@ -338,6 +329,7 @@ private fun OrbitalInfluenceRow(
             pointerAngle(position)?.let { latest(nearestTurn(it)) }
             latestEnd()
         }
+        Box(Modifier.fillMaxSize()) {
         Canvas(
             Modifier.fillMaxSize().clipToBounds()
                 .pointerInput(enabled, widthPx, heightPx, selectedPoint) {
@@ -345,8 +337,12 @@ private fun OrbitalInfluenceRow(
                         dragTo(change.position); change.consume()
                     }, onDragEnd = { latestEnd() }, onDragCancel = { latestEnd() })
                 }
-                .pointerInput(enabled, widthPx, heightPx, selectedPoint) {
-                    detectTapGestures { tap(it) }
+                .pointerInput(enabled, widthPx, heightPx, selectedPoint, points) {
+                    detectTapGestures { position ->
+                        val hit = points.map { it.number to (pointFor(it.angle) - position).getDistance() }
+                            .filter { it.second < 24.dp.toPx() }.minByOrNull { it.second }?.first
+                        if (hit != null) latestSelectPoint(hit) else tap(position)
+                    }
                 }
                 .alpha(if (enabled) 1f else 0.35f)
                 .semantics { contentDescription = description }
@@ -375,8 +371,12 @@ private fun OrbitalInfluenceRow(
                             ), radius = visualRadius, center = point
                         )
                     }
-                    drawCircle(Am.Accent.copy(alpha = 0.22f), radius = 12.dp.toPx(), center = point)
-                    drawCircle(Am.Accent, radius = if (markerPoint.number == selectedPoint) 7.dp.toPx() else 6.dp.toPx(), center = point)
+                    if (markerPoint.number == selectedPoint) {
+                        drawCircle(Color.White.copy(alpha = 0.9f), radius = 12.dp.toPx(), center = point,
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()))
+                    }
+                    drawCircle(Am.Accent.copy(alpha = 0.22f), radius = 10.dp.toPx(), center = point)
+                    drawCircle(Am.Accent, radius = if (markerPoint.number == selectedPoint) 7.dp.toPx() else 5.5.dp.toPx(), center = point)
                     drawCircle(Color.White, radius = 2.dp.toPx(), center = point)
                     drawContext.canvas.nativeCanvas.drawText(
                         markerPoint.number.toString(), point.x, point.y + 4.dp.toPx(),
@@ -388,6 +388,21 @@ private fun OrbitalInfluenceRow(
                         }
                     )
                 }
+            }
+        }
+        Column(
+            Modifier.align(Alignment.TopEnd).padding(4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(Modifier.size(28.dp).clip(PanelShape).background(Color(0xCC343943))
+                .clickable(enabled = enabled, onClick = onAddPoint), Alignment.Center) {
+                Text("+", color = Color.White, fontSize = 20.sp, lineHeight = 20.sp)
+            }
+            Box(Modifier.size(28.dp).clip(PanelShape).background(Color(0xCC343943))
+                .alpha(if (enabled && canDeletePoint) 1f else 0.35f)
+                .clickable(enabled = enabled && canDeletePoint, onClick = onDeletePoint), Alignment.Center) {
+                Text("×", color = Color.White, fontSize = 20.sp, lineHeight = 20.sp)
             }
         }
     }
