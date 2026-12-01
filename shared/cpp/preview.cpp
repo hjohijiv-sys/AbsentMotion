@@ -4,8 +4,13 @@
 #include "include/core/SkPaint.h"
 #include "include/core/SkSurface.h"
 #include "include/core/SkPathBuilder.h"
+#include "include/core/SkFont.h"
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
+#include <cstring>
+#include <set>
+#include <string>
 namespace am {
 static bool PreviewQuad(const Scene& scene, int64_t id, double time, float xy[8], const LayerEffects* effects) {
     const SceneScope scope(scene);
@@ -86,6 +91,99 @@ static void DrawMotionPath(SkCanvas* canvas, const Scene& scene, const Layer& la
         canvas->drawCircle(points[here], 9.5f * px, paint);
         paint.setColor(SkColorSetRGB(0xff, 0x8f, 0x66));
         canvas->drawCircle(points[here], 8 * px, paint);
+    }
+}
+
+static void DrawOrbitalGuides(SkCanvas* canvas, const Scene& scene, double timeMs,
+                              float scale, float dx, float dy, float px) {
+    SkPaint paint;
+    paint.setAntiAlias(true);
+    const SkColor pathColor = SkColorSetARGB(210, 0xD0, 0xD7, 0xE0);
+    const SkColor pointColor = SkColorSetRGB(0xFF, 0x8F, 0x66);
+    const SkFont font(nullptr, 13 * px);
+    const SkMatrix target = SkMatrix::Translate(dx, dy).preScale(scale, scale);
+    for (const Layer& parent : scene.layers) {
+        if (parent.kind != "nullobj" || !parent.activeAt(timeMs)) continue;
+        const LayerEffect* effect = parent.effect("absent.orbital");
+        if (!effect || effect->hidden) continue;
+        const float t = parent.localTime(timeMs);
+        const auto value = [&](const char* name, float fallback) { return effect->value(name, t, fallback); };
+        const bool showPath = value("showPath", 1) >= 0.5f;
+        const bool showPoints = value("showInfluencePoints", 1) >= 0.5f;
+        if (!showPath && !showPoints) continue;
+        const float rx = std::clamp(value("radiusX", 420), 0.0f, 10000.0f);
+        const float ry = std::clamp(value("radiusY", 180), 0.0f, 10000.0f);
+        const float depth = std::clamp(value("depth", 260), 0.0f, 10000.0f);
+        const float plane = value("planeRotation", 0) * 0.017453292519943295f;
+        const float cp = std::cos(plane), sp = std::sin(plane);
+        const Placement placement = EffectivePlacement(scene.layers, parent, timeMs);
+        const SkMatrix planeToView = target * PlaneMatrix(scene.layers, parent, scene.width, scene.height, timeMs, scene.depthOrder);
+        const auto orbitPoint = [&](float degrees) {
+            const float a = degrees * 0.017453292519943295f;
+            const float x = rx * std::cos(a), y = ry * std::sin(a);
+            return SkPoint{placement.location.x() + x * cp - y * sp,
+                            placement.location.y() + x * sp + y * cp};
+        };
+        if (showPath && rx > 0 && ry > 0) {
+            SkPathBuilder path;
+            for (int i = 0; i <= 128; ++i) {
+                const float a = 360.0f * i / 128.0f;
+                const SkPoint world = orbitPoint(a);
+                const SkPoint screen = planeToView.mapPoint(world);
+                if (i == 0) path.moveTo(screen); else path.lineTo(screen);
+            }
+            paint.setStyle(SkPaint::kStroke_Style);
+            paint.setStrokeWidth(1.8f * px);
+            paint.setColor(pathColor);
+            canvas->drawPath(path.detach(), paint);
+        }
+        if (!showPoints) continue;
+        std::set<int> ids{1};
+        for (const Property& property : effect->props) {
+            const std::string& name = property.name;
+            if (name.size() <= 19 || name.compare(0, 14, "influencePoint") != 0 ||
+                name.compare(name.size() - 5, 5, "Angle") != 0) continue;
+            const std::string digits = name.substr(14, name.size() - 19);
+            char* end = nullptr;
+            const long id = std::strtol(digits.c_str(), &end, 10);
+            if (end != digits.c_str() && *end == '\\0' && id >= 2 && id <= 2147483647L) ids.insert((int)id);
+        }
+        for (const int id : ids) {
+            const std::string prefix = id == 1 ? "influence" : "influencePoint" + std::to_string(id);
+            const auto pointValue = [&](const char* suffix, float fallback) {
+                const std::string name = prefix + suffix;
+                return effect->value(name.c_str(), t, fallback);
+            };
+            const SkPoint world = orbitPoint(pointValue("Angle", 0));
+            const SkPoint center = planeToView.mapPoint(world);
+            const float radius = std::clamp(pointValue("Scale", 180), 1.0f, 10000.0f) * scale;
+            SkPathBuilder domain;
+            for (int i = 0; i <= 64; ++i) {
+                const float a = 6.283185307179586f * i / 64.0f;
+                const SkPoint p = planeToView.mapPoint({world.x() + std::cos(a) * pointValue("Scale", 180),
+                                                       world.y() + std::sin(a) * pointValue("Scale", 180)});
+                if (i == 0) domain.moveTo(p); else domain.lineTo(p);
+            }
+            paint.setStyle(SkPaint::kFill_Style);
+            paint.setColor(SkColorSetA(pointColor, 30));
+            canvas->drawPath(domain.detach(), paint);
+            paint.setStyle(SkPaint::kStroke_Style);
+            paint.setStrokeWidth(1.2f * px);
+            paint.setColor(SkColorSetA(pointColor, 175));
+            SkPathBuilder edge;
+            for (int i = 0; i <= 64; ++i) {
+                const float a = 6.283185307179586f * i / 64.0f;
+                const SkPoint p = planeToView.mapPoint({world.x() + std::cos(a) * pointValue("Scale", 180),
+                                                       world.y() + std::sin(a) * pointValue("Scale", 180)});
+                if (i == 0) edge.moveTo(p); else edge.lineTo(p);
+            }
+            canvas->drawPath(edge.detach(), paint);
+            paint.setStyle(SkPaint::kFill_Style);
+            paint.setColor(pointColor);
+            canvas->drawCircle(center, 5.5f * px, paint);
+            paint.setColor(SK_ColorWHITE);
+            canvas->drawString(std::to_string(id).c_str(), center.x() + 7 * px, center.y() - 7 * px, font, paint);
+        }
     }
 }
 
@@ -248,6 +346,7 @@ void RenderPreview(SkCanvas* canvas, int width, int height, const Scene& scene, 
         }
         if (view.gridSpacing > 0) DrawGrid(canvas, canvas->getBaseLayerSize(), scene, scale, dx, dy, view.gridSpacing);
         DrawCameraFrames(canvas, scene, timeMs, camera, selectedId, SkMatrix::Translate(dx, dy).preScale(scale, scale), px);
+        DrawOrbitalGuides(canvas, scene, timeMs, scale, dx, dy, px);
         float xy[8];
         const Layer* selected = selectedId != 0 ? scene.layer(selectedId) : nullptr;
         if (selected && selected->kind == "camera") selected = nullptr;
