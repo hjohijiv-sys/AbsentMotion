@@ -207,13 +207,11 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
                     val plane = definition.params.first { it.id == "planeRotation" }
                     val radiusX = definition.params.first { it.id == "radiusX" }
                     val radiusY = definition.params.first { it.id == "radiusY" }
-                    val showPath = definition.params.first { it.id == "showPath" }
-                    val showPoints = definition.params.first { it.id == "showInfluencePoints" }
                     OrbitalInfluenceRow(
                         raw(marker).toFloatOrNull() ?: 0f, raw(plane).toFloatOrNull() ?: 0f,
                         raw(radiusX).toFloatOrNull() ?: 420f, raw(radiusY).toFloatOrNull() ?: 180f,
                         orbitalVisualPoints, selectedPoint,
-                        raw(showPath) == "true", raw(showPoints) == "true", enabled,
+                        true, true, enabled,
                         onAngle = { angle -> set(marker, angle.toString(), true) },
                         onSelectPoint = { selectedInfluencePoint = it },
                         onAddPoint = {
