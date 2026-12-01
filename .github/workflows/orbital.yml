@@ -1,4 +1,5 @@
 name: Orbital Android build
+# Validate the latest Orbital preview and influence-point UI changes.
 
 on:
   workflow_dispatch:
