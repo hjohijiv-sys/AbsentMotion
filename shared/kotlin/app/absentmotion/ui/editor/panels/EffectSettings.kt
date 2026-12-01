@@ -420,6 +420,7 @@ private fun OrbitalInfluenceRow(
         }
     }
 }
+}
 
 @Composable
 private fun EffectRow(state: EditorState, layer: Layer, instance: XmlNode, definition: EffectDefinition, param: EffectParam, raw: String, enabled: Boolean,
