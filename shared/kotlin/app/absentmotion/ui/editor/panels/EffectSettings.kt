@@ -288,51 +288,6 @@ private fun OrbitalInfluenceRow(
     val latest by rememberUpdatedState(onAngle)
     val latestEnd by rememberUpdatedState(onEnd)
     val latestSelectPoint by rememberUpdatedState(onSelectPoint)
-    val currentAngle
-                                current.withEffect(index) { node ->
-                                    val pattern = Regex("^influencePoint(\\d+)([A-Z].*)$")
-                                    node.copy(children = node.children.mapNotNull { child ->
-                                        if (child.name != "property") child
-                                        else {
-                                            val match = pattern.matchEntire(child["name"] ?: "")
-                                            val number = match?.groupValues?.get(1)?.toIntOrNull()
-                                            when {
-                                                number == selectedPoint -> null
-                                                number != null && number > selectedPoint ->
-                                                    child.with("name", "influencePoint${number - 1}" + match.groupValues[2])
-                                                else -> child
-                                            }
-                                        }
-                                    })
-                                }
-                            }
-                            selectedInfluencePoint = (selectedPoint - 1).coerceAtLeast(1)
-                        },
-                        canDeletePoint = selectedPoint > 1,
-                        onEnd = { state.endGesture() },
-                    )
-                }
-            }
-        }
-    }
-    if (mix && deskLayout) MixPiecesRow(state, layer, enabled)
-}
-
-private data class OrbitalInfluenceMarker(val number: Int, val angle: Float, val scale: Float, val falloff: Float)
-
-@Composable
-private fun OrbitalInfluenceRow(
-    angle: Float, planeRotation: Float, radiusX: Float, radiusY: Float,
-    points: List<OrbitalInfluenceMarker>, selectedPoint: Int,
-    showPath: Boolean, showInfluencePoints: Boolean, enabled: Boolean,
-    onAngle: (Float) -> Unit, onSelectPoint: (Int) -> Unit,
-    onAddPoint: () -> Unit, onDeletePoint: () -> Unit, canDeletePoint: Boolean, onEnd: () -> Unit
-) {
-    val description = stringResource(R.string.effect_orbital_influence)
-    val density = LocalDensity.current
-    val latest by rememberUpdatedState(onAngle)
-    val latestEnd by rememberUpdatedState(onEnd)
-    val latestSelectPoint by rememberUpdatedState(onSelectPoint)
     val currentAngle by rememberUpdatedState(angle)
     BoxWithConstraints(Modifier.fillMaxWidth().height(112.dp).padding(horizontal = 8.dp).clipToBounds()) {
         val widthPx = with(density) { maxWidth.toPx() }
