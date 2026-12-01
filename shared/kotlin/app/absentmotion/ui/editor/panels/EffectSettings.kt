@@ -136,6 +136,7 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
         }.filter { it >= 2 }.maxOrNull() ?: 1
     } else 1
     val selectedPoint = selectedInfluencePoint.coerceIn(1, maxInfluencePoint)
+    var confirmDeleteInfluencePoint by remember(layer.id, index) { mutableStateOf(false) }
     val selectedPointParams = definition.params.filter { it.id in orbitalPointIds }.map { param ->
         if (selectedPoint == 1) param else param.copy(id = "influencePoint$selectedPoint" + param.id.removePrefix("influence"))
     }
@@ -227,8 +228,67 @@ internal fun EffectSettings(state: EditorState, layer: Layer, instance: XmlNode,
                             }
                             selectedInfluencePoint = nextPoint
                         },
-                        onDeletePoint = {
-                            state.editSelected { current ->
+                        onDeletePoint = { confirmDeleteInfluencePoint = true },
+                        canDeletePoint = selectedPoint > 1,
+                        onEnd = { state.endGesture() },
+                    )
+                }
+            }
+        }
+    }
+    if (confirmDeleteInfluencePoint) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmDeleteInfluencePoint = false },
+            title = { Text("Are you sure?", color = Am.OnDark) },
+            text = { Text("Delete influence point $selectedPoint?", color = Am.Caption) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    confirmDeleteInfluencePoint = false
+                    state.editSelected { current ->
+                        current.withEffect(index) { node ->
+                            val pattern = Regex("^influencePoint(\\d+)([A-Z].*)$")
+                            node.copy(children = node.children.mapNotNull { child ->
+                                if (child.name != "property") child
+                                else {
+                                    val match = pattern.matchEntire(child["name"] ?: "")
+                                    val number = match?.groupValues?.get(1)?.toIntOrNull()
+                                    when {
+                                        number == selectedPoint -> null
+                                        number != null && number > selectedPoint ->
+                                            child.with("name", "influencePoint${number - 1}" + match.groupValues[2])
+                                        else -> child
+                                    }
+                                }
+                            })
+                        }
+                    }
+                    selectedInfluencePoint = (selectedPoint - 1).coerceAtLeast(1)
+                }) { Text("Delete") }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { confirmDeleteInfluencePoint = false }) { Text("Cancel") }
+            }
+        )
+    }
+    if (mix && deskLayout) MixPiecesRow(state, layer, enabled)
+}
+
+private data class OrbitalInfluenceMarker(val number: Int, val angle: Float, val scale: Float, val falloff: Float)
+
+@Composable
+private fun OrbitalInfluenceRow(
+    angle: Float, planeRotation: Float, radiusX: Float, radiusY: Float,
+    points: List<OrbitalInfluenceMarker>, selectedPoint: Int,
+    showPath: Boolean, showInfluencePoints: Boolean, enabled: Boolean,
+    onAngle: (Float) -> Unit, onSelectPoint: (Int) -> Unit,
+    onAddPoint: () -> Unit, onDeletePoint: () -> Unit, canDeletePoint: Boolean, onEnd: () -> Unit
+) {
+    val description = stringResource(R.string.effect_orbital_influence)
+    val density = LocalDensity.current
+    val latest by rememberUpdatedState(onAngle)
+    val latestEnd by rememberUpdatedState(onEnd)
+    val latestSelectPoint by rememberUpdatedState(onSelectPoint)
+    val currentAngle
                                 current.withEffect(index) { node ->
                                     val pattern = Regex("^influencePoint(\\d+)([A-Z].*)$")
                                     node.copy(children = node.children.mapNotNull { child ->
