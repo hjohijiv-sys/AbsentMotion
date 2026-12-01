@@ -113,7 +113,6 @@ static void DrawOrbitalGuides(SkCanvas* canvas, const Scene& scene, double timeM
         if (!showPath && !showPoints) continue;
         const float rx = std::clamp(value("radiusX", 420), 0.0f, 10000.0f);
         const float ry = std::clamp(value("radiusY", 180), 0.0f, 10000.0f);
-        const float depth = std::clamp(value("depth", 260), 0.0f, 10000.0f);
         const float plane = value("planeRotation", 0) * 0.017453292519943295f;
         const float cp = std::cos(plane), sp = std::sin(plane);
         const Placement placement = EffectivePlacement(scene.layers, parent, timeMs);
@@ -156,7 +155,6 @@ static void DrawOrbitalGuides(SkCanvas* canvas, const Scene& scene, double timeM
             };
             const SkPoint world = orbitPoint(pointValue("Angle", 0));
             const SkPoint center = planeToView.mapPoint(world);
-            const float radius = std::clamp(pointValue("Scale", 180), 1.0f, 10000.0f) * scale;
             SkPathBuilder domain;
             for (int i = 0; i <= 64; ++i) {
                 const float a = 6.283185307179586f * i / 64.0f;
