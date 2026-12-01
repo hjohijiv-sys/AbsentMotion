@@ -1,5 +1,6 @@
 name: Orbital Android build
 # Validate the latest Orbital preview and influence-point UI changes.
+# Rebuild after fixing the Orbital graph scope and preview ID parsing.
 
 on:
   workflow_dispatch:
