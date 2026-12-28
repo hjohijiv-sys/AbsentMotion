@@ -2265,6 +2265,22 @@
       "desktop": null,
       "feature": "home.crash_logs",
       "reason": "Android keeps no ANR trace on some phones, so a watchdog saves where the screen was stuck for the next ANR entry; computers have no ANR reports"
+    },
+    "app/absentmotion/mcp/McpActivity.kt": {
+      "desktop": null,
+      "reason": "Android launcher activity for starting and stopping the local MCP foreground service; desktop exposes MCP through its desktop application."
+    },
+    "app/absentmotion/mcp/McpHttp.kt": {
+      "desktop": null,
+      "reason": "Android loopback HTTP transport for the mobile MCP foreground service; desktop uses its own MCP transport."
+    },
+    "app/absentmotion/mcp/McpService.kt": {
+      "desktop": null,
+      "reason": "Android foreground service, notification and wake lock that keep the mobile MCP server available; desktop uses its normal application process."
+    },
+    "app/absentmotion/pc/mcp/McpLocks.kt": {
+      "desktop": null,
+      "reason": "Android-side MCP project-lock adapter stub; the desktop project lifecycle and locking are handled by the desktop implementation."
     }
   }
 }
