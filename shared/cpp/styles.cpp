@@ -1,9 +1,11 @@
+#include <atomic>
 #include "platform_log.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <deque>
 #include <map>
 #include <mutex>
 #include <set>
@@ -32,6 +34,10 @@
 #include "include/effects/SkGradient.h"
 #include "include/effects/SkImageFilters.h"
 #include "include/effects/SkRuntimeEffect.h"
+#include "src/core/SkCanvasPriv.h"
+#include "src/core/SkDevice.h"
+#include "src/core/SkMatrixPriv.h"
+#include "src/core/SkSpecialImage.h"
 #include "include/pathops/SkPathOps.h"
 #include "depth.h"
 #include "drawing.h"
@@ -41,8 +47,28 @@
 #include "text.h"
 
 namespace am {
+static bool ContentRect(const Layer& l, double timeMs, const SkMatrix& matrix, SkRect* out, bool drawn, bool cropped, size_t before, bool inked = false);
+static float DrawnOutset(const Layer& l, float t);
 
 thread_local const std::function<void()>* gBreak = nullptr;
+thread_local const std::function<void()>* gSettle = nullptr;
+thread_local bool gBreakEvery = false;
+static std::atomic<int64_t> gWork{0};
+static std::atomic<bool> gStopPreview{false};
+static thread_local int64_t gTilted = 0;
+static thread_local int gNearGroups = 0;
+
+static void Pulse() {
+    gWork.fetch_add(1, std::memory_order_relaxed);
+    if (gBreak) (*gBreak)();
+}
+
+static bool Hurry() {
+    if (!gSettle) return false;
+    if (gStopPreview.load(std::memory_order_relaxed)) return true;
+    (*gSettle)();
+    return gStopPreview.load(std::memory_order_relaxed);
+}
 
 namespace {
 
@@ -108,10 +134,13 @@ const ShaderMode kShaderModes[] = {
     {"divide", true, "return b / max(s, 1e-6);"},
 };
 
-sk_sp<SkBlender> ShaderBlender(const std::string& id) {
-    thread_local std::map<std::string, sk_sp<SkBlender>> cache;
-    if (auto hit = cache.find(id); hit != cache.end()) return hit->second;
-    sk_sp<SkBlender> blender;
+sk_sp<SkRuntimeEffect> ShaderBlend(const std::string& id, bool premul, bool below = false) {
+    thread_local std::map<std::string, sk_sp<SkRuntimeEffect>> cache;
+    const std::string key = id + (below ? "/below" : premul ? "/premul" : "");
+    if (auto hit = cache.find(key); hit != cache.end()) return hit->second;
+    sk_sp<SkRuntimeEffect> effect;
+    const bool straightDodge = !premul && (id == "color-dodge" || id == "linear-dodge");
+    const bool straightBurn = !premul && (id == "color-burn" || id == "linear-burn");
     for (const ShaderMode& mode : kShaderModes) {
         if (id != mode.id) continue;
         std::string sksl = kBlendHelpers;
@@ -122,36 +151,67 @@ sk_sp<SkBlender> ShaderBlender(const std::string& id) {
         } else {
             sksl += std::string("float3 mixColor(float3 s, float3 b) { ") + mode.code + " }\n";
         }
-        sksl += R"(
+        sksl += premul ? "uniform half again;\n" : "";
+        sksl += std::string(R"(
 half4 main(half4 src, half4 dst) {
     float sa = float(src.a), da = float(dst.a);
     if (sa <= 0.0) return dst;
-    float3 s = clamp(float3(src.rgb) / sa, 0.0, 1.0);
+    float3 s = clamp()") + (straightDodge ? "float3(src.rgb)" : straightBurn ? "float3(1.0 - sa) + float3(src.rgb)" : premul ? "float3(src.rgb)" : "float3(src.rgb) / sa") + R"(, 0.0, 1.0);
     float3 b = da > 0.0 ? clamp(float3(dst.rgb) / da, 0.0, 1.0) : float3(0.0);
-    float3 mixed = clamp(mixColor(s, b), 0.0, 1.0);
+    float3 mixed = clamp(mixColor(s, b)" + (below ? " * sa" : "") + R"(), 0.0, 1.0);
+    float w = sa)" + (premul ? " * float(again)" : "") + R"(;
+    float v = )" + (below ? "float(again)" : "w") + R"(;
     float alpha = sa + da * (1.0 - sa);
-    float3 rgb = (1.0 - da) * float3(src.rgb) + (1.0 - sa) * float3(dst.rgb) + sa * da * mixed;
+    float3 rgb = )" + (straightDodge || straightBurn ? "(1.0 - da) * float3(src.rgb) + da * mixed;" : "(1.0 - da) * float3(src.rgb) + (1.0 - w) * float3(dst.rgb) + v * da * mixed;") + R"(
     return half4(half3(min(rgb, float3(alpha))), half(alpha));
 })";
         auto result = SkRuntimeEffect::MakeForBlender(SkString(sksl.c_str()));
-        if (result.effect) blender = result.effect->makeBlender(nullptr);
+        if (result.effect) effect = result.effect;
         else __android_log_print(ANDROID_LOG_ERROR, "AMStyles", "blend %s: %s", id.c_str(), result.errorText.c_str());
         break;
     }
+    cache[key] = effect;
+    return effect;
+}
+
+sk_sp<SkBlender> ShaderBlender(const std::string& id) {
+    thread_local std::map<std::string, sk_sp<SkBlender>> cache;
+    if (auto hit = cache.find(id); hit != cache.end()) return hit->second;
+    sk_sp<SkRuntimeEffect> effect = ShaderBlend(id, false);
+    sk_sp<SkBlender> blender = effect ? effect->makeBlender(nullptr) : nullptr;
     cache[id] = blender;
     return blender;
 }
 
-void SetBlend(SkPaint* paint, const std::string& id) {
+static const std::string& CanonicalBlend(const std::string& id) {
+    static const std::map<std::string, std::string> aliases = {{"difference", "diff"}, {"add", "linear-dodge"}, {"luminosity", "luminance"}};
+    auto hit = aliases.find(id);
+    return hit == aliases.end() ? id : hit->second;
+}
+
+void SetBlend(SkPaint* paint, const Layer& l, float opacity) {
+    const std::string& id = CanonicalBlend(l.blending);
+    static const std::set<std::string> kSquaredOnImport = {"multiply", "lighten", "darken", "subtract"};
+    const bool below = l.alight && !l.premulBlend && !kSquaredOnImport.count(id) && std::none_of(l.effects.begin(), l.effects.end(), [](const LayerEffect& e) { return !e.hidden; });
     if (id.empty() || id == "normal") return;
     if (id == "screen") paint->setBlendMode(SkBlendMode::kScreen);
     else if (id == "mask") paint->setBlendMode(SkBlendMode::kDstIn);
     else if (id == "exclude") paint->setBlendMode(SkBlendMode::kDstOut);
     else if (id == "clipping-mask") paint->setBlendMode(SkBlendMode::kSrcATop);
+    else if (sk_sp<SkRuntimeEffect> premul = l.premulBlend || below ? ShaderBlend(id, true, below) : nullptr) paint->setBlender(premul->makeBlender(SkData::MakeWithCopy(&opacity, sizeof opacity)));
     else if (auto blender = ShaderBlender(id)) paint->setBlender(blender);
 }
 
+float ShownOpacity(const Layer& l, double timeMs) {
+    return std::clamp(l.opacity.get(0, l.localTime(timeMs), 1) * MotionOpacity(l, timeMs), 0.0f, 1.0f);
+}
+
 bool IsNormal(const std::string& id) { return id.empty() || id == "normal"; }
+
+static bool ReadsBelow(const Layer& l) {
+    static const std::set<std::string> kPlain = {"", "normal", "screen", "mask", "exclude", "clipping-mask"};
+    return !kPlain.count(l.blending);
+}
 
 sk_sp<SkShader> GradientShader(const Gradient& g, const SkRect& bounds, float alpha) {
     static sk_sp<SkRuntimeEffect> effect = [] {
@@ -206,6 +266,8 @@ struct Frozen {
 
 thread_local const Frozen* gFrozen = nullptr;
 
+SkM44 Tilted(float x, float y) { return SkM44::Rotate({0, 1, 0}, -y * kRadians) * SkM44::Rotate({1, 0, 0}, -x * kRadians); }
+
 Placement OwnAt(const Layer& l, double timeMs) {
     if (Placement seen; SeenPlacement(l, timeMs, &seen)) return seen;
     const float t = l.localTime(timeMs);
@@ -215,7 +277,7 @@ Placement OwnAt(const Layer& l, double timeMs) {
                 l.rotation.get(0, t, 0),
                 l.location.get(2, t, 0)};
     const float tx = l.tilt.get(0, t, 0), ty = l.tilt.get(1, t, 0);
-    if (tx != 0 || ty != 0) p.tilt = SkM44::Rotate({0, 1, 0}, -ty * kRadians) * SkM44::Rotate({1, 0, 0}, -tx * kRadians);
+    if (tx != 0 || ty != 0) p.tilt = Tilted(tx, ty);
     ApplyMotion(l, timeMs, &p);
     return p;
 }
@@ -238,7 +300,7 @@ SkM44 Turn(float degrees) { return SkM44::Rotate({0, 0, 1}, degrees * kRadians);
 
 constexpr int kMaxParentDepth = 16;
 
-SkMatrix MatrixOf(const Placement& p, const Layer& l, float t);
+SkMatrix MatrixOf(const Placement& p, const Layer& l, float t, bool flat = false);
 int Fps();
 
 const Layer* PathSource(const std::vector<Layer>& siblings, const Layer& l) {
@@ -251,11 +313,81 @@ const Layer* PathSource(const std::vector<Layer>& siblings, const Layer& l) {
     return nullptr;
 }
 
-Placement Effective(const std::vector<Layer>& siblings, const Layer& l, double timeMs, int depth) {
+SkV3 SummedTurn(const std::vector<Layer>& siblings, const Layer& layer, double timeMs) {
+    SkV3 sum{0, 0, 0};
+    const Layer* l = &layer;
+    for (int depth = 0; l && depth < kMaxParentDepth; depth++) {
+        const float t = l->localTime(timeMs);
+        sum = sum + SkV3{l->tilt.get(0, t, 0), l->tilt.get(1, t, 0), l->rotation.get(0, t, 0)};
+        const auto up = std::find_if(siblings.begin(), siblings.end(), [&](const Layer& s) { return l->parent != 0 && s.id == l->parent && &s != l; });
+        l = up == siblings.end() ? nullptr : &*up;
+    }
+    return sum;
+}
+
+void Aim(const std::vector<Layer>& siblings, const Layer& l, const Layer& target, const Placement& to, double timeMs, Placement* own) {
+    const float t = l.localTime(timeMs);
+    float x = l.tilt.get(0, t, 0), y = l.tilt.get(1, t, 0);
+    if (l.camera.orbit) {
+        const SkV3 turn = l.camera.orbitTurns ? SummedTurn(siblings, target, timeMs) : SkV3{0, 0, 0};
+        const float angle = l.camera.orbitPlace.get(0, t, 0) + turn.y, height = l.camera.orbitPlace.get(1, t, 0) + turn.x;
+        const float far = std::max(l.camera.orbitPlace.get(2, t, 1000), 1.0f), across = far * cosf(height * kRadians);
+        const SkVector shaken = own->location - SkPoint{l.location.get(0, t, 0), l.location.get(1, t, 0)};
+        own->location = to.location + shaken + SkVector{across * sinf(angle * kRadians), -far * sinf(height * kRadians)};
+        own->z = to.z - across * cosf(angle * kRadians);
+        own->rotation += turn.z;
+        x += height;
+        y += angle;
+    } else {
+        const SkVector ahead = to.location - own->location;
+        const float deep = to.z - own->z, across = hypotf(ahead.fX, deep);
+        if (hypotf(across, ahead.fY) > 1e-4f) {
+            x += atan2f(ahead.fY, across) / kRadians;
+            y += atan2f(-ahead.fX, deep) / kRadians;
+        }
+    }
+    own->tilt = Turn(-own->rotation) * Tilted(x, y) * Turn(own->rotation);
+}
+
+float Setting(const LayerEffect& e, const char* name, float t, float fallback, int i = 0);
+
+const LayerEffect* CopiesOn(const Layer& l) {
+    const auto found = std::find_if(l.effects.begin(), l.effects.end(), [](const LayerEffect& e) { return !e.hidden && CopiesEffect(e.id); });
+    return found == l.effects.end() ? nullptr : &*found;
+}
+
+bool Spreads(const Layer& l) {
+    return !l.copy.on && !l.placed && l.blending != "mask" && l.kind != "camera" && l.kind != "nullobj" && l.kind != "light" && l.kind != "audio" && CopiesOn(l);
+}
+
+Placement Stepped(const Layer& l, double timeMs, Placement p) {
+    const CopyPlace& c = l.copy;
+    const LayerEffect* e = c.on && !l.placed ? CopiesOn(l) : nullptr;
+    if (!e) return p;
+    const float t = l.localTime(timeMs), n = (float)(c.x + c.y + c.z);
+    const float mx = c.flips & 1 ? -1 : 1, my = c.flips & 2 ? -1 : 1, mz = c.flips & 4 ? -1 : 1;
+    const SkV4 step = Turn(p.rotation) * p.tilt *
+                      SkV4{mx * c.x * Setting(*e, "distanceX", t, 300) * p.scale.fX, my * c.y * Setting(*e, "distanceY", t, 300) * p.scale.fY,
+                           mz * c.z * Setting(*e, "distanceZ", t, 300) * std::sqrt(std::fabs(p.scale.fX * p.scale.fY)), 0};
+    p.location += {step.x, step.y};
+    p.z += step.z;
+    const float x = n * Setting(*e, "turnX", t, 0), y = n * Setting(*e, "turnY", t, 0), z = n * Setting(*e, "turnZ", t, 0);
+    const bool solid = l.kind == "model" && mz < 0;
+    if (x == 0 && y == 0 && p.tilt == SkM44() && !solid) p.rotation += mx * my * z;
+    else {
+        const SkM44 flip = SkM44::Scale(mx, my, mz);
+        p.tilt = p.tilt * flip * Turn(z) * Tilted(x, y) * flip * (solid ? Tilted(0, 180) : SkM44());
+    }
+    p.scale = {p.scale.fX * (solid ? -mx : mx), p.scale.fY * my};
+    return p;
+}
+
+Placement Effective(const std::vector<Layer>& siblings, const Layer& l, double timeMs, int depth, bool followPath = true) {
     Placement own = Own(l, timeMs);
     if (depth >= kMaxParentDepth) return own;
+    const Layer* target = l.kind == "camera" ? LookTarget(siblings, l) : nullptr;
     const Layer* parent = nullptr;
-    if (l.parent != 0) {
+    if (l.parent != 0 && !(target && l.camera.orbit)) {
         for (const Layer& s : siblings) {
             if (s.id == l.parent && &s != &l) { parent = &s; break; }
         }
@@ -274,19 +406,28 @@ Placement Effective(const std::vector<Layer>& siblings, const Layer& l, double t
         own.z = p.z + offset.z;
         ParentRoll(l, timeMs, &own);
     }
-    if (!FollowsPath(l)) return own;
+    if (target) {
+        Aim(siblings, l, *target, Effective(siblings, *target, timeMs, depth + 1), timeMs, &own);
+        return own;
+    }
+    if (!followPath || !FollowsPath(l)) return Stepped(l, timeMs, own);
     const Layer* source = PathSource(siblings, l);
-    if (!source) return own;
+    if (!source) return Stepped(l, timeMs, own);
     const Layer& below = *source;
     const float t = below.localTime(timeMs);
     const SkPath path = below.text ? TextGlyphPath(below, t, Fps()) : Cropped(below, t, ShapePath(below, t));
-    FollowPath(l, timeMs, path.makeTransform(MatrixOf(parent == &below ? p : Effective(siblings, below, timeMs, depth + 1), below, t)), &own);
-    return own;
+    const bool legacy = UsesLegacyPathCoordinates(l, timeMs);
+    const Placement guide = parent == &below && !legacy ? p : Effective(siblings, below, timeMs, depth + 1, !legacy);
+    FollowPath(l, timeMs, PathFromTop(l, timeMs, path).makeTransform(MatrixOf(guide, below, t)), &own);
+    return Stepped(l, timeMs, own);
 }
 
-SkMatrix MatrixOf(const Placement& p, const Layer& l, float t) {
-    SkMatrix m = l.projected ? p.space.asM33() : SkMatrix::Translate(p.location.fX, p.location.fY);
-    if (!l.projected) m.preRotate(p.rotation);
+SkMatrix MatrixOf(const Placement& p, const Layer& l, float t, bool flat) {
+    const bool projected = l.projected && !flat;
+    SkMatrix m = projected ? p.space.asM33() : SkMatrix::Translate(p.location.fX, p.location.fY);
+    const float share = l.sight.lamp ? l.sight.lamp->share : l.nearby ? kNearPlane : 1;
+    for (int i = 0; projected && share != 1 && i < 9; i++) m.set(i, m.get(i) * share);
+    if (!projected) m.preRotate(p.rotation);
     m.preSkew(tanf(l.skew.get(0, t, 0)), tanf(l.skew.get(1, t, 0)));
     m.preScale(p.scale.fX, p.scale.fY);
     m.preTranslate(-p.pivot.fX, -p.pivot.fY);
@@ -347,7 +488,8 @@ SkPath DrawStrokeEnd(SkCanvas* canvas, SkPaint paint, SkPoint p, SkVector d, flo
 SkPath DrawStroke(SkCanvas* canvas, const Layer& l, const SkPath& path, float t, float alpha, bool outline = true) {
     const float width = l.stroke.size.get(0, t, 0);
     if (!(width > 0) || path.isEmpty()) return {};
-    const SkColor4f color = ColorAt(l.stroke.color, t, kBlack, alpha);
+    const Anim* recolor = StrokeRecolor(l);
+    const SkColor4f color = ColorAt(recolor ? *recolor : l.stroke.color, t, kBlack, alpha);
     SkPaint paint = StrokePaint(l, width, color);
     const bool ends = (l.stroke.start != "none" || l.stroke.end != "none") && l.stroke.endSize > 0;
     const SkPath tapered = l.kind == "shape" && !l.text ? TaperedStroke(l, path, width, t) : SkPath();
@@ -432,35 +574,38 @@ void DrawBorder(SkCanvas* canvas, const SkPath& region, const Edge& e, float t) 
     }
 }
 
-sk_sp<SkImageFilter> Morph(float radius, bool grow) {
+sk_sp<SkImageFilter> Morph(sk_sp<SkImageFilter> f, float radius, float unit) {
     static const sk_sp<SkRuntimeEffect> effect = [] {
         auto result = SkRuntimeEffect::MakeForShader(SkString(R"(
 uniform shader image;
 uniform float2 stride;
 uniform float count;
-uniform float grow;
+uniform float first;
+half2 ends(float2 xy) {
+    half4 c = image.eval(xy);
+    return half2(first > 0.5 ? c.a : c.r, c.a);
+}
 half4 main(float2 xy) {
-    half a = image.eval(xy).a;
+    half2 a = ends(xy);
     for (int i = 1; i <= 64; i++) {
         if (float(i) > count) break;
-        half p = image.eval(xy + stride * float(i)).a, q = image.eval(xy - stride * float(i)).a;
-        a = grow > 0.5 ? max(a, max(p, q)) : min(a, min(p, q));
+        half2 p = ends(xy + stride * float(i)), q = ends(xy - stride * float(i));
+        a = half2(min(a.x, min(p.x, q.x)), max(a.y, max(p.y, q.y)));
     }
-    return half4(a);
+    return a.xxxy;
 })"));
         if (!result.effect) __android_log_print(ANDROID_LOG_ERROR, "AMStyles", "morph: %s", result.errorText.c_str());
         return result.effect;
     }();
     if (!effect) return nullptr;
     const float reach = radius * 3.14159265f / 16;
-    const int count = std::clamp((int)std::ceil(reach * 2), 1, 64);
-    sk_sp<SkImageFilter> f;
+    const int count = std::clamp((int)std::ceil(FastShutterBlur() ? std::min(reach * 2, reach / unit) : reach * 2), 1, 64);
     for (int k = 0; k < 8; k++) {
         const float angle = k * 3.14159265f / 8;
         SkRuntimeShaderBuilder b(effect);
         b.uniform("stride") = SkV2{cosf(angle) * reach / count, sinf(angle) * reach / count};
         b.uniform("count") = (float)count;
-        b.uniform("grow") = grow ? 1.0f : 0.0f;
+        b.uniform("first") = k == 0 ? 1.0f : 0.0f;
         f = SkImageFilters::RuntimeShader(b, reach, "image", f);
     }
     return f;
@@ -471,25 +616,52 @@ float PixelUnit(const SkCanvas* canvas) {
     return 1 / std::max(std::sqrt(std::fabs(ctm.getScaleX() * ctm.getScaleY() - ctm.getSkewX() * ctm.getSkewY())), 1e-3f);
 }
 
+bool SeesHorizon(SkCanvas* canvas) {
+    const SkDevice* device = SkCanvasPriv::TopDevice(canvas);
+    SkMatrix back;
+    if (!device->localToDevice().hasPerspective()) return false;
+    if (!device->localToDevice().invert(&back)) return true;
+    SkRect view = SkRect::Make(device->devClipBounds());
+    SkCanvas* const target = Shifted::Target(canvas);
+    if (target != canvas && !view.intersect(device->globalToDevice().asM33().mapRect(SkRect::Make(target->getDeviceClipBounds()).makeOffset(Shifted::Of(canvas))))) return false;
+    SkPoint corners[4];
+    view.toQuad(corners);
+    if (std::any_of(corners, corners + 4, [&](SkPoint p) { return !(back.mapPointToHomogeneous(p).fZ > 0); })) return true;
+    const SkRect plane = back.mapRect(view);
+    const float scale = std::sqrt(SkMatrixPriv::DifferentialAreaScale(device->localToDevice(), back.mapPoint(view.center())));
+    return !(std::max(plane.width(), plane.height()) * scale < 1.5f * std::max(2 * std::max(view.width(), view.height()), 2048.0f));
+}
+
+bool LevelAtHorizon(SkCanvas* canvas, SkPoint middle) {
+    if (!SeesHorizon(canvas)) return false;
+    const SkMatrix m = canvas->getTotalMatrix();
+    const float far = m.mapPointToHomogeneous(middle).fZ;
+    if (!(far > 0)) return false;
+    const SkPoint at = m.mapPoint(middle);
+    const float ax = (m.getScaleX() - at.fX * m.getPerspX()) / far, ay = (m.getSkewY() - at.fY * m.getPerspX()) / far;
+    const float bx = (m.getSkewX() - at.fX * m.getPerspY()) / far, by = (m.getScaleY() - at.fY * m.getPerspY()) / far;
+    canvas->setMatrix(SkMatrix::MakeAll(ax, bx, at.fX - ax * middle.fX - bx * middle.fY, ay, by, at.fY - ay * middle.fX - by * middle.fY, 0, 0, 1));
+    return true;
+}
+
 sk_sp<SkImageFilter> EdgeFilter(sk_sp<SkImageFilter> image, const std::string& direction, float radius, SkColor4f colour, float unit) {
     static const sk_sp<SkRuntimeEffect> effect = [] {
         auto result = SkRuntimeEffect::MakeForShader(SkString(R"(
 uniform shader image;
-uniform shader grown;
-uniform shader shrunk;
+uniform shader ends;
 layout(color) uniform half4 colour;
 uniform float mode;
 uniform float unit;
 half4 main(float2 xy) {
     half4 c = image.eval(xy);
-    float d = grown.eval(xy).a, e = shrunk.eval(xy).a, dm = d, em = e;
+    half4 at = ends.eval(xy), most = at;
     for (int i = -1; i <= 1; i++) {
         for (int j = -1; j <= 1; j++) {
             float2 o = float2(float(i), float(j)) * 2.0 * unit;
-            dm = max(dm, grown.eval(xy + o).a);
-            em = max(em, shrunk.eval(xy + o).a);
+            most = max(most, ends.eval(xy + o));
         }
     }
+    float d = at.a, e = at.r, dm = most.a, em = most.r;
     float outer = clamp((d - 0.5 * dm) * 3.0 + 0.5 * dm, 0.0, dm);
     float inner = em > 0.0 ? clamp((e / em - 0.5) * 3.0 + 0.5, 0.0, 1.0) : 0.0;
     half4 paint = half4(colour.rgb * colour.a, colour.a);
@@ -510,35 +682,70 @@ half4 main(float2 xy) {
     b.uniform("colour") = SkV4{colour.fR, colour.fG, colour.fB, colour.fA};
     b.uniform("mode") = outside ? 1.0f : centered ? 2.0f : 0.0f;
     b.uniform("unit") = unit;
-    std::string_view names[] = {"image", "grown", "shrunk"};
-    const sk_sp<SkImageFilter> inputs[] = {image, outside || centered ? Morph(radius, true) : nullptr, outside ? nullptr : Morph(radius, false)};
-    return SkImageFilters::RuntimeShader(b, 3 * unit, names, inputs, 3);
+    std::string_view names[] = {"image", "ends"};
+    const sk_sp<SkImageFilter> inputs[] = {image, Morph(image, radius, unit)};
+    return SkImageFilters::RuntimeShader(b, 3 * unit, names, inputs, 2);
 }
 
-sk_sp<SkImageFilter> BorderFilter(const Layer& l, float t, bool pixelEdged, float unit) {
+float EdgeRadius(const Edge& e, float t) { return std::clamp(e.size.get(0, t, e.direction == "centered" ? 4 : 6) / 2, 0.0f, 400.0f); }
+
+sk_sp<SkImageFilter> BorderFilter(const Layer& l, float t, bool pixelEdged, float unit, float scale) {
     sk_sp<SkImageFilter> result;
     for (const Edge& e : l.borders) {
-        if (!ShaderBorder(l, e, t, pixelEdged)) continue;
-        const float radius = std::max(e.size.get(0, t, e.direction == "centered" ? 4 : 6) / 2, 0.0f);
-        result = EdgeFilter(result, e.direction, radius, ColorAt(e.color, t, kWhite), unit);
+        if (ShaderBorder(l, e, t, pixelEdged)) result = EdgeFilter(result, e.direction, EdgeRadius(e, t) * scale, ColorAt(e.color, t, kWhite), unit);
     }
     return result;
 }
 
-void DrawGroupBorders(SkCanvas* canvas, const Layer& l, float t, bool pixelEdged = false) {
-    const sk_sp<SkImageFilter> result = BorderFilter(l, t, pixelEdged, PixelUnit(canvas));
-    if (!result) return;
+struct PixelSpace {
+    SkCanvas* canvas;
+    SkM44 before;
+    SkVector shift;
+    float scale = 1, unit;
+    bool own = false;
+
+    explicit PixelSpace(SkCanvas* c) : canvas(c), before(c->getLocalToDevice()), shift(Shifted::Of(c)), unit(PixelUnit(c)) {
+        own = before.asM33().isSimilarity();
+        if (!own) return;
+        scale = 1 / unit;
+        unit = 1;
+        canvas->setMatrix(SkM44::Translate(shift.fX, shift.fY));
+    }
+
+    void leave() const { canvas->setMatrix(before); }
+};
+
+void DrawGroupBorders(SkCanvas* canvas, const Layer& l, float t, SkRect area, SkPoint middle, bool pixelEdged = false) {
+    if (area.isEmpty()) return;
     SkPaint replace;
     replace.setBlendMode(SkBlendMode::kSrc);
-    canvas->saveLayer(SkCanvas::SaveLayerRec(nullptr, &replace, result.get(), 0));
+    canvas->save();
+    const PixelSpace space(canvas);
+    if (space.own) area = space.before.asM33().mapRect(area).makeOffset(-space.shift);
+    for (const Edge& e : l.borders) {
+        if (!ShaderBorder(l, e, t, pixelEdged)) continue;
+        const float radius = EdgeRadius(e, t) * space.scale, reach = radius * 1.6f + 4 * space.unit;
+        area.outset(reach, reach);
+        canvas->save();
+        canvas->clipRect(SkRect::Make(area.roundOut()));
+        const float unit = LevelAtHorizon(canvas, middle) ? PixelUnit(canvas) : space.unit;
+        const sk_sp<SkImageFilter> edge = EdgeFilter(nullptr, e.direction, radius, ColorAt(e.color, t, kWhite), unit);
+        canvas->saveLayer(SkCanvas::SaveLayerRec(nullptr, &replace, edge.get(), 0));
+        canvas->restore();
+        canvas->restore();
+    }
     canvas->restore();
 }
 
 thread_local const LayerEffects* gEffects = nullptr;
 thread_local const Scene* gScene = nullptr;
 thread_local bool gWorld = false;
+thread_local int gGroupDepth = 0;
+thread_local const PageScope* gPage = nullptr;
 
 int Fps() { return gScene ? gScene->fps : 30; }
+
+bool CutsBelow(const Layer& l) { return l.clippingMask || l.blending == "mask" || l.blending == "exclude" || l.blending == "clipping-mask"; }
 
 thread_local const std::vector<Layer>* gEffectList = nullptr;
 
@@ -550,6 +757,11 @@ bool SeesPrevious(const std::vector<Layer>& siblings, const Layer& l) {
     return EffectsApply(siblings, l) && (gEffects->lifted(l) || gEffects->behind(l));
 }
 
+bool EdgedByPixels(const std::vector<Layer>& siblings, const Layer& l, const MediaPictures& pictures) {
+    return PixelEdged(l, pictures) ||
+           (ShapeKind(l) && !l.text && l.fillType == "media" && EffectsApply(siblings, l) && !SeesPrevious(siblings, l));
+}
+
 struct Override {
     bool blend = false;
     SkBlendMode mode = SkBlendMode::kSrcOver;
@@ -557,20 +769,28 @@ struct Override {
     bool echoed = false;
     bool feedback = false;
     bool shuttered = false;
+    bool sliced = false;
     float alpha = 1;
 };
 
 void DrawOne(SkCanvas* canvas, const std::vector<Layer>& siblings, const Layer& l, double timeMs,
              const MediaPictures& pictures, const Override& ov);
 void DrawList(SkCanvas* canvas, const std::vector<Layer>& layers, int width, int height, bool top, double timeMs,
-              const MediaPictures& pictures);
+              const MediaPictures& pictures, int64_t only = 0);
+sk_sp<SkImage> Uploaded(const sk_sp<SkImage>& image, bool mipmapped);
+
+double DrawnTime(const Layer& group, double timeMs) {
+    return NestedTime(group, std::max((double)group.startTime, std::min(timeMs, (double)group.endTime)));
+}
 
 void DrawGroup(SkCanvas* canvas, const Layer& l, double timeMs, const MediaPictures& pictures) {
     canvas->translate(-l.innerWidth / 2.0f, -l.innerHeight / 2.0f);
-    const double inner = NestedTime(l, timeMs);
+    const int64_t only = gPage && gPage->group == l.id ? gPage->page : 0;
+    const double inner = DrawnTime(l, timeMs);
     if (inner < 0) return;
     struct Context {
         const Scene* previous;
+        const GlowPart part = SetGlowPart({});
         Scene scene;
         explicit Context(const Layer& group) : previous(gScene) {
             scene.width = group.innerWidth;
@@ -587,14 +807,31 @@ void DrawGroup(SkCanvas* canvas, const Layer& l, double timeMs, const MediaPictu
                 scene.beats.erase(std::unique(scene.beats.begin(), scene.beats.end()), scene.beats.end());
             }
             gScene = &scene;
+            gGroupDepth++;
         }
-        ~Context() { gScene = previous; }
+        ~Context() { gScene = previous; gGroupDepth--; SetGlowPart(part); }
     } context(l);
     if (l.fixedPrecompose && l.innerWidth > 0 && l.innerHeight > 0) {
-        if (auto surface = canvas->makeSurface(SkImageInfo::MakeN32Premul(l.innerWidth, l.innerHeight))) {
-            surface->getCanvas()->drawColor((SkColor)l.innerBackground);
-            DrawList(surface->getCanvas(), l.inner(), l.innerWidth, l.innerHeight, false, inner, pictures);
-            canvas->drawImage(surface->makeImageSnapshot(), 0, 0, SkSamplingOptions(SkFilterMode::kLinear));
+        const float fit = std::min(1.0f, 4096.0f / std::max(l.innerWidth, l.innerHeight));
+        const SkISize size = {std::max(1, (int)std::lround(l.innerWidth * fit)), std::max(1, (int)std::lround(l.innerHeight * fit))};
+        const auto paint = [&](SkCanvas* c) {
+            if (fit < 1) c->scale((float)size.width() / l.innerWidth, (float)size.height() / l.innerHeight);
+            c->drawColor((SkColor)l.innerBackground);
+            DrawList(c, l.inner(), l.innerWidth, l.innerHeight, false, inner, pictures, only);
+        };
+        sk_sp<SkImage> image;
+        if (auto surface = canvas->makeSurface(SkImageInfo::MakeN32Premul(size.width(), size.height()))) {
+            paint(surface->getCanvas());
+            image = surface->makeImageSnapshot();
+        } else if (!canvas->recordingContext() && !canvas->recorder()) {
+            SkPictureRecorder recorder;
+            paint(recorder.beginRecording(SkRect::Make(size)));
+            image = Uploaded(SkImages::DeferredFromPicture(recorder.finishRecordingAsPicture(), size, nullptr, nullptr, SkImages::BitDepth::kU8,
+                                                           SkColorSpace::MakeSRGB()), false);
+        }
+        if (image) {
+            if (fit < 1) canvas->drawImageRect(image, SkRect::MakeIWH(l.innerWidth, l.innerHeight), SkSamplingOptions(SkFilterMode::kLinear));
+            else canvas->drawImage(image, 0, 0, SkSamplingOptions(SkFilterMode::kLinear));
             return;
         }
     }
@@ -608,7 +845,7 @@ void DrawGroup(SkCanvas* canvas, const Layer& l, double timeMs, const MediaPictu
         background.setColor((SkColor)l.innerBackground);
         canvas->drawRect(SkRect::MakeWH((float)l.innerWidth, (float)l.innerHeight), background);
     }
-    DrawList(canvas, l.inner(), l.innerWidth, l.innerHeight, false, inner, pictures);
+    DrawList(canvas, l.inner(), l.innerWidth, l.innerHeight, false, inner, pictures, only);
     if (framed) canvas->restore();
 }
 
@@ -647,6 +884,11 @@ std::vector<LayerCopy> CopiesOf(const std::vector<Layer>& siblings, const Layer&
     }
     std::vector<RepeatCopy> copies;
     RepeatCopies(l, timeMs, space, &copies);
+    if (l.kind == "model" && std::any_of(copies.begin(), copies.end(), [](const RepeatCopy& c) { return c.shiftMs != 0; })) {
+        constexpr size_t kModelFaceBudget = 1000000;
+        const size_t keep = std::max<size_t>(1, kModelFaceBudget / std::max<size_t>(ModelFaces(l), 1));
+        if (copies.size() > keep) copies.erase(copies.begin(), copies.end() - (std::ptrdiff_t)keep);
+    }
     std::vector<LayerCopy> out;
     out.reserve(copies.size());
     double at = timeMs;
@@ -679,6 +921,8 @@ std::vector<std::pair<SkPath, float>> CopyOutlines(const Layer& l, const std::ve
     return out;
 }
 
+bool Tilts(const Layer& l) { return l.projected && l.kind != "model"; }
+
 SkPath BodyPath(const Layer& l, float t) { return ShapeKind(l) ? DrawingProgressPath(l, ShapePath(l, t), t) : ShapePath(l, t); }
 
 SkPath EdgePath(const Layer& l, float t) { return Cropped(l, t, BodyPath(l, t)); }
@@ -690,27 +934,63 @@ struct Drawn {
     SkPath stroked;
 };
 
-Drawn DrawBody(SkCanvas* canvas, const Layer& l, double timeMs, float t, const SkMatrix& m, const SkPath& path, float alpha,
-               const MediaPictures& pictures, bool outline) {
+Drawn DrawLayerBody(SkCanvas* canvas, const Layer& l, double timeMs, float t, const SkMatrix& m, const SkPath& path, float alpha,
+                    const MediaPictures& pictures, bool outline) {
     Drawn drawn;
     if (l.kind == "model") {
         DrawModel(canvas, l, timeMs, alpha, pictures);
         return drawn;
     }
+    const int saved = canvas->getSaveCount();
     const SkColor4f fill = ColorAt(l.fillColor, t, kWhite, alpha);
     const bool stroked = l.stroke.present && l.stroke.enabled, edged = stroked && (l.kind == "embedScene" || PixelEdged(l, pictures));
     if (edged) {
         const float width = l.stroke.size.get(0, t, 0);
         SkPaint edge;
-        if (width > 0) edge.setImageFilter(EdgeFilter(nullptr, "centered", width / 2, ColorAt(l.stroke.color, t, kBlack, alpha), PixelUnit(canvas)));
+        canvas->save();
+        const PixelSpace space(canvas);
+        const float unit = LevelAtHorizon(canvas, m.mapPoint(path.getBounds().center())) ? PixelUnit(canvas) : space.unit;
+        if (width > 0) edge.setImageFilter(EdgeFilter(nullptr, "centered", width / 2 * space.scale, ColorAt(StrokeRecolor(l) ? *StrokeRecolor(l) : l.stroke.color, t, kBlack, alpha), unit));
         canvas->saveLayer(nullptr, &edge);
+        space.leave();
     }
     canvas->save();
     canvas->concat(m);
     if (l.kind == "embedScene") {
+        const bool tinted = l.fillType == "color";
+        const bool covered = (l.fillType == "media" && !l.mediaUri.empty() && !l.video) || l.fillType == "gradient";
+        if (tinted) {
+            SkPaint tint;
+            tint.setColorFilter(SkColorFilters::Blend(ColorAt(l.fillColor, t, kWhite), nullptr, SkBlendMode::kSrcATop));
+            canvas->saveLayer(nullptr, &tint);
+        }
+        if (covered) {
+            canvas->saveLayer(nullptr, nullptr);
+            canvas->save();
+        }
+        gNearGroups += l.nearby;
         DrawGroup(canvas, l, timeMs, pictures);
+        gNearGroups -= l.nearby;
+        if (covered) {
+            canvas->restore();
+            const SkPath area = SkPath::Rect(SkRect::MakeXYWH(-l.innerWidth / 2.0f, -l.innerHeight / 2.0f, (float)l.innerWidth, (float)l.innerHeight));
+            SkPaint atop;
+            atop.setBlendMode(SkBlendMode::kSrcATop);
+            canvas->saveLayer(nullptr, &atop);
+            if (l.fillType == "media") {
+                DrawMedia(canvas, l, area, 1.0f, pictures, t);
+            } else {
+                SkPaint paint;
+                paint.setAntiAlias(true);
+                paint.setShader(GradientShader(l.gradient, area.getBounds(), 1.0f));
+                canvas->drawPath(area, paint);
+            }
+            canvas->restore();
+            canvas->restore();
+        }
+        if (tinted) canvas->restore();
         canvas->restore();
-        if (edged) canvas->restore();
+        if (edged) canvas->restoreToCount(saved);
         return drawn;
     }
     if (l.kind == "drawing") {
@@ -721,7 +1001,8 @@ Drawn DrawBody(SkCanvas* canvas, const Layer& l, double timeMs, float t, const S
         else canvas->drawPath(path, FillPaint(fill));
     } else if (l.fillType == "media" || l.fillType == "gradient") {
         drawn.fill = true;
-        const bool masked = l.text && TextAnimated(l);
+        const LayerEffect* dp = l.text ? l.effect("absent.drawingprogress") : nullptr;
+        const bool masked = l.text && (TextAnimated(l) || (dp && dp->value("style", t, 0) >= 0.5f));
         canvas->save();
         if (masked) {
             SkPaint inside;
@@ -733,7 +1014,7 @@ Drawn DrawBody(SkCanvas* canvas, const Layer& l, double timeMs, float t, const S
             canvas->clipPath(TextGlyphPath(l), true);
         }
         if (l.fillType == "media") {
-            DrawMedia(canvas, l, path, alpha, pictures);
+            DrawMedia(canvas, l, path, alpha, pictures, t, timeMs);
         } else {
             SkPaint paint;
             paint.setAntiAlias(true);
@@ -749,8 +1030,31 @@ Drawn DrawBody(SkCanvas* canvas, const Layer& l, double timeMs, float t, const S
         if (l.text) DrawText(canvas, l, t, FillPaint({1, 1, 1, std::clamp(alpha, 0.0f, 1.0f)}), Fps(), TextPart::kColor);
     }
     canvas->restore();
-    if (edged) canvas->restore();
+    if (edged) canvas->restoreToCount(saved);
     else if (stroked) drawn.stroked = DrawStroke(canvas, l, StrokeGeometry(l, path, t).makeTransform(m), t, alpha, outline);
+    return drawn;
+}
+
+Drawn DrawBody(SkCanvas* canvas, const Layer& l, double timeMs, float t, const SkMatrix& m, const SkPath& path, float alpha,
+               const MediaPictures& pictures, bool outline) {
+    const bool masked = BrushMasked(l);
+    if ((l.paint.empty() && !masked) || !(alpha > 0)) return DrawLayerBody(canvas, l, timeMs, t, m, path, alpha, pictures, outline);
+    SkPaint whole;
+    whole.setAlphaf(std::clamp(alpha, 0.0f, 1.0f));
+    canvas->saveLayer(nullptr, &whole);
+    const Drawn drawn = DrawLayerBody(canvas, l, timeMs, t, m, path, 1, pictures, outline);
+    canvas->save();
+    canvas->concat(m);
+    if (!l.paint.empty()) {
+        canvas->save();
+        const SkRect box = path.getBounds();
+        if (l.kind != "drawing" && !l.paintSpill && !box.isEmpty()) canvas->clipRect(box, true);
+        DrawPaint(canvas, l);
+        canvas->restore();
+    }
+    if (masked) DrawBrushMask(canvas, l);
+    canvas->restore();
+    canvas->restore();
     return drawn;
 }
 
@@ -803,16 +1107,18 @@ void ReleaseLayers(SkCanvas* canvas) {
     const SkRect pixel = SkRect::Make(SkIRect::MakeXYWH(seen.left(), seen.top(), 1, 1));
     canvas->save();
     canvas->resetMatrix();
+    KeepLayer(canvas);
     canvas->saveLayer(SkCanvas::SaveLayerRec(&pixel, &same, SkCanvas::kInitWithPrevious_SaveLayerFlag));
     canvas->restore();
     canvas->restore();
 }
 
 const char* const kParticles = "absent.particles";
+const char* const kRaster = "absent.rastertransform";
 
 bool Emits(const LayerEffect& e) { return !e.hidden && e.id == kParticles; }
 
-float Setting(const LayerEffect& e, const char* name, float t, float fallback, int i = 0) {
+float Setting(const LayerEffect& e, const char* name, float t, float fallback, int i) {
     const Property* p = e.prop(name);
     const float v = p ? p->anim.get(i, t, fallback) : fallback;
     return std::isfinite(v) ? v : fallback;
@@ -1017,6 +1323,7 @@ Sprite LayerSprite(SkCanvas* canvas, const Layer& l, double timeMs, float t, con
     const float side = std::max(drawn.width(), drawn.height()) * scale;
     if (side > 1024) scale *= 1024 / side;
     SkPictureRecorder recorder;
+    const ShownScale onScreen(SkMatrix::Scale(scale, scale));
     DrawBody(recorder.beginRecording(drawn), l, timeMs, t, shape, path, 1, pictures, false);
     const SkMatrix place = SkMatrix::Translate(1, 1) * SkMatrix::Scale(scale, scale) * SkMatrix::Translate(-drawn.left(), -drawn.top());
     const SkISize size = {(int)std::ceil(drawn.width() * scale) + 2, (int)std::ceil(drawn.height() * scale) + 2};
@@ -1065,10 +1372,22 @@ void DrawParticles(SkCanvas* canvas, const std::vector<Layer>& siblings, const L
         }
     }
     const double step = std::max(1.0 / std::max(field.fps, 1.0), field.lifeMost / 240.0);
+    const bool deep = Setting(e, "depth", t, 0) >= 0.5f;
+    SkM44 turned;
+    if (deep) {
+        const Placement now = Effective(siblings, l, timeMs, 0);
+        turned = Turn(now.rotation) * now.tilt * Turn(-now.rotation);
+        for (int row = 0; row < 3; row++) for (int col = 0; col < 3; col++) field.orient[row * 3 + col] = turned.rc(row, col);
+    }
     std::unordered_map<int64_t, SkMatrix> placed;
     const auto placedAt = [&](int64_t k) -> const SkMatrix& {
         auto found = placed.find(k);
-        if (found == placed.end()) found = placed.emplace(k, SiblingMatrix(siblings, l, l.startTime + k * step * 1000)).first;
+        if (found == placed.end()) {
+            const double at = l.startTime + k * step * 1000;
+            Placement p = Effective(siblings, l, at, 0);
+            if (deep && l.projected && Turn(p.rotation) * p.tilt * Turn(-p.rotation) != turned) p.space = p.space * p.tilt.transpose() * Turn(-p.rotation) * turned * Turn(p.rotation);
+            found = placed.emplace(k, MatrixOf(p, l, l.localTime(at))).first;
+        }
         return found->second;
     };
     field.emit = [&](double born, float u, float v, float direction, float* x, float* y) {
@@ -1094,16 +1413,6 @@ void DrawParticles(SkCanvas* canvas, const std::vector<Layer>& siblings, const L
         const SkPoint a = placedAt(k).mapPoint(p), b = w > 0 ? placedAt(k + 1).mapPoint(p) : a;
         *x = a.fX + (b.fX - a.fX) * w;
         *y = a.fY + (b.fY - a.fY) * w;
-    };
-    std::unordered_map<int64_t, SkM44> orientations;
-    if (Setting(e, "depth", t, 0) >= 0.5f) field.orient = [&](double born, float* out) {
-        const int64_t k = (int64_t)std::floor(born / step);
-        auto found = orientations.find(k);
-        if (found == orientations.end()) {
-            const Placement p = Effective(siblings, l, l.startTime + k * step * 1000, 0);
-            found = orientations.emplace(k, Turn(p.rotation) * p.tilt * Turn(-p.rotation)).first;
-        }
-        for (int row = 0; row < 3; row++) for (int col = 0; col < 3; col++) out[row * 3 + col] = found->second.rc(row, col);
     };
     std::vector<particles::Particle> list;
     particles::Simulate(field, std::max(0.0, (l.steppedMs(timeMs) - l.startTime) / 1000.0), &list);
@@ -1159,20 +1468,66 @@ void DrawParticles(SkCanvas* canvas, const std::vector<Layer>& siblings, const L
     canvas->drawAtlas(sprite.image.get(), xforms, cells, colors, SkBlendMode::kModulate, sampling, &cull, &paint);
 }
 
+bool Scatters(const Layer& group) {
+    return std::any_of(group.inner().begin(), group.inner().end(), [](const Layer& c) {
+        return c.kind == "camera" || c.kind == "model" || c.projected || !IsNormal(c.blending) || HasRepeat(c) || Spreads(c) || (c.text && TextAnimated(c)) ||
+               std::any_of(c.effects.begin(), c.effects.end(), Emits) || (c.kind == "embedScene" && Scatters(c));
+    });
+}
+
+bool Unseen(const Layer& l, double timeMs) {
+    return l.kind != "camera" && (!l.activeAt(timeMs) || l.opacity.get(0, l.localTime(timeMs), 1) <= 0) &&
+           std::none_of(l.effects.begin(), l.effects.end(), [](const LayerEffect& e) { return !e.hidden; });
+}
+
+bool StaysInside(const Layer& l, double timeMs) {
+    if (l.kind == "camera" || l.kind == "model" || l.projected || ShadowOn(l) || !l.paint.empty()) return false;
+    if (std::any_of(l.effects.begin(), l.effects.end(), [](const LayerEffect& e) { return !e.hidden; })) return false;
+    if (l.stroke.present && l.stroke.enabled && (l.stroke.start != "none" || l.stroke.end != "none" || (l.stroke.join == "miter" && l.shape != ".rect"))) return false;
+    if (l.kind != "embedScene" || l.fixedPrecompose) return true;
+    const double inner = NestedTime(l, timeMs);
+    return std::all_of(l.inner().begin(), l.inner().end(), [&](const Layer& c) {
+        if (Unseen(c, inner)) return true;
+        const Placement p = Effective(l.inner(), c, inner, 0);
+        const bool edged = (c.stroke.present && c.stroke.enabled) || std::any_of(c.borders.begin(), c.borders.end(), [](const Edge& e) { return e.enabled; });
+        return StaysInside(c, inner) && !(edged && c.kind == "embedScene") && p.z == 0 && p.tilt == SkM44();
+    });
+}
+
+static void TiledArea(const Layer& l, double timeMs, const SkMatrix& m, SkRect* area) {
+    if (l.kind != "embedScene" || !gEffects->wraps || !gEffects->wraps(l)) return;
+    const auto tiles = std::find_if(l.effects.begin(), l.effects.end(), [](const LayerEffect& e) { return !e.hidden && TilesEffect(e.id); });
+    const SkRect content = DrawnBounds(l, timeMs, m, (size_t)(tiles - l.effects.begin()));
+    if (content.isFinite() && !content.isEmpty()) *area = content;
+}
+
 void DrawContent(SkCanvas* canvas, const std::vector<Layer>& siblings, const Layer& l, double timeMs, float alpha,
                  bool decorate, const MediaPictures& pictures, const std::vector<LayerCopy>* copies) {
     const float t = l.localTime(timeMs);
-    const SkMatrix m = SiblingMatrix(siblings, l, timeMs);
+    const SkMatrix seen = SiblingMatrix(siblings, l, timeMs);
+    SkMatrix m = seen;
+    gTilted += Tilts(l) && seen.hasPerspective();
     const SkPath path = BodyPath(l, t);
     Drawn drawn;
     const SkPath scenePath = path.makeTransform(m);
     const bool effects = EffectsApply(siblings, l);
-    const bool pixelEdged = decorate && PixelEdged(l, pictures);
+    const bool pixelEdged = decorate && EdgedByPixels(siblings, l, pictures);
     const bool bordered = decorate && std::any_of(l.borders.begin(), l.borders.end(), [&](const Edge& e) { return ShaderBorder(l, e, t, pixelEdged); });
     const bool early = pixelEdged && bordered && SeesPrevious(siblings, l) && !gEffects->lifted(l);
     const auto order = [&](const LayerEffect& e) { return std::clamp((int)std::lround(Setting(e, "layer", t, 0)), 0, 2); };
     const bool emits = std::any_of(l.effects.begin(), l.effects.end(), Emits);
+    int lift = -1;
+    if (emits && effects && gEffects->lifted(l)) {
+        for (size_t i = 0; i < l.effects.size(); i++) {
+            if (!l.effects[i].hidden && l.effects[i].id == "absent.backdrop") lift = (int)i;
+        }
+    }
     const bool alone = emits && std::any_of(l.effects.begin(), l.effects.end(), [&](const LayerEffect& e) { return Emits(e) && order(e) == 2; });
+    SkMatrix flat, projection, unproject;
+    Placement facing;
+    const bool onPlane = effects && l.projected && l.kind != "model" && !copies && !emits && !gEffects->lifted(l) && !gEffects->behind(l) &&
+                         SeenPlacement(l, timeMs, &facing, true) && (flat = MatrixOf(facing, l, t, true)).invert(&unproject) &&
+                         (projection = SkMatrix::Concat(seen, unproject)).invert(&unproject) && projection.isFinite();
     auto own = [&](SkCanvas* canvas) {
         if (!copies) {
             drawn = DrawBody(canvas, l, timeMs, t, m, path, alpha, pictures, bordered);
@@ -1185,8 +1540,52 @@ void DrawContent(SkCanvas* canvas, const std::vector<Layer>& siblings, const Lay
         const float frame = std::max(1.0f, (float)seen.width() * (float)seen.height());
         const bool plainText = l.text && !TextAnimated(l);
         float spent = 0;
+        sk_sp<SkImage> sprite;
+        SkRect area = l.kind == "model" ? ModelBounds(l, timeMs) : SkRect::MakeEmpty();
+        const bool group = l.kind == "embedScene" && FastShutterBlur() && !m.hasPerspective() && !Scatters(l) &&
+                           std::count_if(copies->begin(), copies->end(), [&](const LayerCopy& c) { return c.timeMs == timeMs; }) > 1;
+        if (group) {
+            area = DrawnBounds(l, timeMs, m);
+            const float room = std::max(std::max(area.width(), area.height()) / 2, gScene ? std::max(gScene->width, gScene->height) / 4.0f : 0.0f);
+            if (!area.isFinite()) area = SkRect::MakeEmpty();
+            if (!area.isEmpty()) area.outset(room, room);
+        }
+        float k = 0;
+        if (!area.isEmpty()) {
+            for (const LayerCopy& c : *copies) {
+                const float s = c.timeMs == timeMs ? SkMatrix::Concat(canvas->getTotalMatrix(), c.scene).getMaxScale() : 0;
+                k = std::max(k, s > 0 ? s : c.timeMs == timeMs ? 1.0f : 0.0f);
+            }
+            k = std::min(k, 2048 / std::max(area.width(), area.height()));
+            const SkImageInfo info = SkImageInfo::MakeN32Premul((int)std::ceil(area.width() * k) + 2, (int)std::ceil(area.height() * k) + 2);
+            sk_sp<SkSurface> surface = k > 0 ? canvas->makeSurface(info) : nullptr;
+            if (!surface && k > 0 && !group) surface = SkSurfaces::Raster(info);
+            if (surface) {
+                SkCanvas* s = surface->getCanvas();
+                s->clear(SK_ColorTRANSPARENT);
+                s->translate(1, 1);
+                s->scale(k, k);
+                s->translate(-area.left(), -area.top());
+                if (group) drawn = DrawBody(s, l, timeMs, t, m, path, 1, pictures, false);
+                else DrawModel(s, l, timeMs, 1, pictures);
+                sprite = surface->makeImageSnapshot();
+            }
+        }
         for (const LayerCopy& c : *copies) {
             const bool now = c.timeMs == timeMs;
+            if (sprite && now) {
+                SkPaint paint;
+                paint.setAlphaf(std::clamp(alpha * c.look.alpha, 0.0f, 1.0f));
+                paint.setBlendMode(c.look.mode);
+                if (c.look.tinted > 0) paint.setColorFilter(CopyTint(c.look));
+                canvas->save();
+                canvas->concat(c.scene);
+                canvas->translate(area.left(), area.top());
+                canvas->scale(1 / k, 1 / k);
+                canvas->drawImage(sprite, -1, -1, SkSamplingOptions(SkFilterMode::kLinear), &paint);
+                canvas->restore();
+                continue;
+            }
             const float tc = now ? t : l.localTime(c.timeMs);
             const SkMatrix& mc = c.layer;
             const SkPath pc = now ? path : BodyPath(l, tc);
@@ -1239,19 +1638,22 @@ void DrawContent(SkCanvas* canvas, const std::vector<Layer>& siblings, const Lay
         }
     };
     auto body = [&](SkCanvas* canvas) {
+        gTilted += Tilts(l) && m.hasPerspective();
         if (!emits) return own(canvas);
         depth::Pass* const collector = depth::Active() && depth::Active()->target == &l ? depth::Active() : nullptr;
         const auto mine = [&](SkCanvas* canvas) {
             if (!collector) return own(canvas);
             SkPictureRecorder recorder;
             SkCanvas* c = recorder.beginRecording(SkRect::MakeLTRB(-1e6f, -1e6f, 1e6f, 1e6f));
+            const Shifted shifted(c, {0, 0}, canvas);
             c->setMatrix(canvas->getLocalToDevice());
             own(c);
             collector->picture(recorder.finishRecordingAsPicture(), SkMatrix::I(), collector->depth);
         };
         const auto pass = [&](bool behind) {
-            for (const LayerEffect& e : l.effects) {
-                if (Emits(e) && (order(e) == 1) == behind) DrawParticles(canvas, siblings, l, e, timeMs, t, m, path, alpha, pictures);
+            for (size_t i = 0; i < l.effects.size(); i++) {
+                const LayerEffect& e = l.effects[i];
+                if (Emits(e) && (lift < 0 || (int)i < lift) && (order(e) == 1) == behind) DrawParticles(canvas, siblings, l, e, timeMs, t, m, path, alpha, pictures);
             }
         };
         pass(true);
@@ -1261,27 +1663,50 @@ void DrawContent(SkCanvas* canvas, const std::vector<Layer>& siblings, const Lay
     auto picture = [&](SkCanvas* canvas) {
         if (!early) return body(canvas);
         SkPaint edges;
-        edges.setImageFilter(BorderFilter(l, t, true, PixelUnit(canvas)));
+        canvas->save();
+        const PixelSpace space(canvas);
+        edges.setImageFilter(BorderFilter(l, t, true, space.unit, space.scale));
         canvas->saveLayer(nullptr, &edges);
+        space.leave();
         body(canvas);
         canvas->restore();
+        canvas->restore();
+    };
+    std::function<void(SkCanvas*)> over;
+    if (lift >= 0 && std::any_of(l.effects.begin() + lift, l.effects.end(), Emits)) over = [&](SkCanvas* canvas) {
+        SkPaint beneath;
+        beneath.setBlendMode(SkBlendMode::kDstOver);
+        for (size_t i = (size_t)lift + 1; i < l.effects.size(); i++) {
+            const LayerEffect& e = l.effects[i];
+            if (!Emits(e)) continue;
+            const bool behind = order(e) == 1;
+            if (behind) canvas->saveLayer(nullptr, &beneath);
+            DrawParticles(canvas, siblings, l, e, timeMs, t, m, path, alpha, pictures);
+            if (behind) canvas->restore();
+        }
     };
     const Layer* under = nullptr;
-    for (size_t i = 1; effects && i < siblings.size(); i++) {
-        if (&siblings[i] == &l) under = &siblings[i - 1];
-    }
+    if (effects && &l > siblings.data() && &l < siblings.data() + siblings.size()) under = &l - 1;
     std::function<void(SkCanvas*)> below;
     if (under) below = [&](SkCanvas* canvas) {
         Override plain;
         plain.unitOpacity = true;
+        if (!onPlane) return DrawOne(canvas, siblings, *under, timeMs, pictures, plain);
+        canvas->save();
+        canvas->concat(unproject);
         DrawOne(canvas, siblings, *under, timeMs, pictures, plain);
+        canvas->restore();
     };
-    SkRect effectArea = scenePath.getBounds();
-    SkMatrix effectMatrix = m;
-    if (effects && l.kind == "embedScene" && gEffects->wraps && gEffects->wraps(l)) {
-        const SkRect content = DrawnBounds(l, timeMs, m);
-        if (content.isFinite() && !content.isEmpty()) effectArea = content;
+    if (onPlane) {
+        canvas->save();
+        canvas->concat(projection);
+        m = flat;
+        gGroupDepth++;
     }
+    SkRect effectArea = onPlane ? path.makeTransform(m).getBounds() : scenePath.getBounds();
+    if (SkRect kept = effectArea; l.nearby && !onPlane && kept.intersect(SkRect::MakeLTRB(-16384, -16384, 16384, 16384))) effectArea = kept;
+    SkMatrix effectMatrix = m;
+    if (effects) TiledArea(l, timeMs, m, &effectArea);
     if (effects && l.kind == "model") {
         const SkRect body = ModelBounds(l, timeMs);
         if (body.isFinite() && !body.isEmpty() && !path.getBounds().isEmpty()) {
@@ -1289,8 +1714,14 @@ void DrawContent(SkCanvas* canvas, const std::vector<Layer>& siblings, const Lay
             effectMatrix = SkMatrix::RectToRect(path.getBounds(), body);
         }
     }
-    if (!effects || !gEffects->draw(canvas, *gScene, l, timeMs, effectArea, effectMatrix, picture, below)) picture(canvas);
-    if (effects && gEffects->lifted(l) && !(gEffects->spills && gEffects->spills(l)) && !scenePath.isEmpty()) {
+    if (!effects || !gEffects->draw(canvas, *gScene, l, timeMs, effectArea, effectMatrix, picture, below, over)) picture(canvas);
+    if (onPlane) {
+        gGroupDepth--;
+        canvas->restore();
+        m = seen;
+        drawn.stroked = drawn.stroked.makeTransform(projection);
+    }
+    if (effects && gEffects->lifted(l) && !(gEffects->spills && gEffects->spills(l, timeMs)) && !scenePath.isEmpty()) {
         SkPaint mask;
         mask.setAntiAlias(true);
         if (copies || pixelEdged) {
@@ -1309,10 +1740,23 @@ void DrawContent(SkCanvas* canvas, const std::vector<Layer>& siblings, const Lay
         }
     }
     if (!decorate) return;
-    if (l.kind == "embedScene") return DrawGroupBorders(canvas, l, t);
+    const auto drawnArea = [&] {
+        const SkRect whole = SkRect::MakeLTRB(-1e6f, -1e6f, 1e6f, 1e6f);
+        const double at = l.kind == "embedScene" ? std::max((double)l.startTime, std::min(timeMs, (double)l.endTime)) : timeMs;
+        if (copies || m.hasPerspective() || !StaysInside(l, at)) return whole;
+        SkRect area = SkRect::MakeEmpty();
+        if (l.kind != "embedScene") area = DrawnBounds(l, at, SkMatrix::I());
+        else if (!ContentRect(l, at, SkMatrix::I(), &area, true, true, SIZE_MAX, true)) return SkRect::MakeEmpty();
+        const float edge = l.stroke.present && l.stroke.enabled ? l.stroke.size.get(0, t, 0) * std::max(l.stroke.endSize, 1.0f) : 0;
+        float brush = 0;
+        for (const FreehandStroke& s : l.strokes) brush = std::max(brush, s.width);
+        area.outset(edge + brush, edge + brush);
+        return area.isFinite() && !area.isEmpty() ? m.mapRect(area) : whole;
+    };
+    if (l.kind == "embedScene") return DrawGroupBorders(canvas, l, t, drawnArea(), m.mapPoint(path.getBounds().center()));
     if (!bordered) return;
     if (pixelEdged) {
-        if (!early) DrawGroupBorders(canvas, l, t, true);
+        if (!early) DrawGroupBorders(canvas, l, t, drawnArea(), m.mapPoint(path.getBounds().center()), true);
         return;
     }
     const auto regionAt = [&](float at, const SkMatrix& placed, const SkPath& shape, Drawn d) {
@@ -1370,14 +1814,96 @@ struct FrozenScope {
     ~FrozenScope() { gFrozen = saved; }
 };
 
-float Reach(const std::vector<Layer>& siblings, const Layer& l, double timeMs, double open) {
-    const SkRect box = ShapePath(l, l.localTime(timeMs)).getBounds();
-    const SkMatrix from = SiblingMatrix(siblings, l, timeMs - open / 2), to = SiblingMatrix(siblings, l, timeMs + open / 2);
+struct RasterTurn {
+    float scale, angle;
+    SkVector offset;
+};
+
+enum class RasterMotion { kNone, kWhole, kSampled };
+
+template <class Visit> bool AnyRasterAnim(const Layer& l, const Visit& visit) {
+    return std::any_of(l.effects.begin(), l.effects.end(), [&](const LayerEffect& e) {
+        return !e.hidden && e.id == kRaster && std::any_of(e.props.begin(), e.props.end(), [&](const Property& p) {
+            return (p.name == "scale" || p.name == "angle" || p.name == "offset") && visit(p.anim);
+        });
+    });
+}
+
+RasterMotion RasterMotionOf(const std::vector<Layer>& siblings, const Layer& l) {
+    if (!AnyRasterAnim(l, [](const Anim& a) { return !a.keys.empty() || !a.links.empty(); }) || !EffectsApply(siblings, l)) return RasterMotion::kNone;
+    bool turned = false;
+    for (const LayerEffect& e : l.effects) {
+        if (e.hidden || e.id == "absent.motionblur" || e.id == "absent.shutterblur") continue;
+        if (e.id != kRaster) {
+            if (turned) return RasterMotion::kSampled;
+            continue;
+        }
+        turned = true;
+        for (const char* name : {"mask", "fill"}) if (const Property* p = e.prop(name); p && (!p->anim.keys.empty() || !p->anim.links.empty() || p->anim.get(0, 0, 0) != 0)) return RasterMotion::kSampled;
+    }
+    return RasterMotion::kWhole;
+}
+
+std::vector<RasterTurn> RasterTurns(const Layer& l, double timeMs) {
+    std::vector<RasterTurn> turns;
+    const float t = l.localTime(timeMs);
+    const bool held = gFrozen && gFrozen->id == l.id;
+    const float still = held ? l.localTime(gFrozen->at) : t;
+    for (const LayerEffect& e : l.effects) {
+        if (e.hidden || e.id != kRaster) continue;
+        const float move = held && !gFrozen->position ? still : t;
+        turns.push_back({std::max(Setting(e, "scale", held && !gFrozen->scale ? still : t, 1), 0.01f), Setting(e, "angle", held && !gFrozen->rotation ? still : t, 0),
+                         {Setting(e, "offset", move, 0, 0), Setting(e, "offset", move, 0, 1)}});
+    }
+    return turns;
+}
+
+SkMatrix Rastered(const Layer& l, SkMatrix placed, const std::vector<RasterTurn>& turns, float t) {
+    if (turns.empty() || placed.hasPerspective()) return placed;
+    const SkPoint c = BodyPath(l, t).makeTransform(placed).getBounds().center();
+    for (const RasterTurn& turn : turns) {
+        placed.postTranslate(-c.fX, -c.fY);
+        placed.postScale(turn.scale, turn.scale);
+        placed.postRotate(turn.angle);
+        placed.postTranslate(c.fX + turn.offset.fX, c.fY + turn.offset.fY);
+    }
+    return placed;
+}
+
+SkMatrix ShownMatrix(const std::vector<Layer>& siblings, const Layer& l, double timeMs) {
+    const SkMatrix placed = SiblingMatrix(siblings, l, timeMs);
+    const RasterMotion motion = RasterMotionOf(siblings, l);
+    if (motion == RasterMotion::kNone || (motion == RasterMotion::kSampled && FastShutterBlur() && gEffects->wraps && gEffects->wraps(l))) return placed;
+    return Rastered(l, placed, RasterTurns(l, timeMs), l.localTime(timeMs));
+}
+
+float Moved(const SkRect& box, const SkMatrix& from, const SkMatrix& to) {
     SkPoint points[5];
     box.toQuad(points);
     points[4] = box.center();
     float most = 0;
     for (const SkPoint& p : points) most = std::max(most, (to.mapPoint(p) - from.mapPoint(p)).length());
+    return most;
+}
+
+float ContentMoved(const Layer& group, double a, double b, const SkMatrix& placed, int depth) {
+    float most = 0;
+    if (group.kind != "embedScene" || depth >= kMaxParentDepth) return most;
+    const double ia = DrawnTime(group, a), ib = DrawnTime(group, b);
+    if (ia < 0 || ib < 0) return most;
+    const SkMatrix inside = SkMatrix::Concat(placed, SkMatrix::Translate(-group.innerWidth / 2.0f, -group.innerHeight / 2.0f));
+    for (const Layer& c : group.inner()) {
+        ShutterBlur own;
+        if (c.kind == "nullobj" || c.kind == "camera" || c.kind == "light" || !(c.activeAt(ia) || c.activeAt(ib)) || ShutterBlurOf(c, ia, &own)) continue;
+        const SkMatrix ca = SkMatrix::Concat(inside, SiblingMatrix(group.inner(), c, ia));
+        most = std::max({most, Moved(ShapePath(c, c.localTime(ia)).getBounds(), ca, SkMatrix::Concat(inside, SiblingMatrix(group.inner(), c, ib))), ContentMoved(c, ia, ib, ca, depth + 1)});
+    }
+    return most;
+}
+
+float Reach(const std::vector<Layer>& siblings, const Layer& l, double timeMs, double open) {
+    const SkMatrix from = ShownMatrix(siblings, l, timeMs - open / 2), to = ShownMatrix(siblings, l, timeMs + open / 2);
+    const float most = std::max(Moved(ShapePath(l, l.localTime(timeMs)).getBounds(), from, to), ContentMoved(l, timeMs - open / 2, timeMs + open / 2, from, 0));
     return std::isfinite(most) ? most : 0;
 }
 
@@ -1397,9 +1923,11 @@ bool SteadyPlacement(const std::vector<Layer>& siblings, const Layer& l, double 
     }
     if (!l.steps.empty() || std::any_of(l.effects.begin(), l.effects.end(), Changing)) return false;
     const float a = l.localTime(from), b = l.localTime(to);
-    for (const Anim* anim : {&l.location, &l.pivot, &l.scale, &l.rotation, &l.tilt}) {
+    for (const Anim* anim : {&l.location, &l.pivot, &l.scale, &l.rotation, &l.tilt, &l.camera.orbitPlace}) {
         if (!anim->steady(a, b)) return false;
     }
+    if (const LayerEffect* e = l.copy.on ? CopiesOn(l) : nullptr; e && !std::all_of(e->props.begin(), e->props.end(), [&](const Property& p) { return p.anim.steady(a, b); })) return false;
+    if (const Layer* target = LookTarget(siblings, l); target && depth < kMaxParentDepth && !SteadyPlacement(siblings, *target, from, to, depth + 1)) return false;
     if (l.parent == 0 || depth >= kMaxParentDepth) return true;
     for (const Layer& s : siblings) {
         if (s.id == l.parent && &s != &l) return SteadyPlacement(siblings, s, from, to, depth + 1);
@@ -1407,8 +1935,23 @@ bool SteadyPlacement(const std::vector<Layer>& siblings, const Layer& l, double 
     return true;
 }
 
-bool Steady(const std::vector<Layer>& siblings, const Layer& l, double from, double to) {
-    if ((l.kind != "shape" && l.kind != "text") || l.keyedPoints || TextAnimated(l)) return false;
+static bool StillGroup(const std::vector<Layer>& siblings, const Layer& l, double from, double to) {
+    if (l.placed || std::any_of(l.effects.begin(), l.effects.end(), [](const LayerEffect& e) {
+            return !e.hidden && MotionEffect(e.id) && e.id != "absent.motionblur" && e.id != "absent.shutterblur" && e.id != "absent.pulseopacity";
+        })) return false;
+    const float a = l.localTime(from), b = l.localTime(to);
+    for (const Anim* anim : {&l.location, &l.pivot, &l.scale, &l.rotation, &l.tilt}) {
+        if (!anim->steady(a, b)) return false;
+    }
+    if (l.parent == 0) return true;
+    for (const Layer& s : siblings) {
+        if (s.id == l.parent && &s != &l) return SteadyPlacement(siblings, s, from, to, 1);
+    }
+    return true;
+}
+
+bool Steady(const std::vector<Layer>& siblings, const Layer& l, double from, double to, bool group = false) {
+    if (!group && ((l.kind != "shape" && l.kind != "text") || l.keyedPoints || TextAnimated(l) || l.sprite)) return false;
     if (!SteadyPlacement(siblings, l, from, to, 0)) return false;
     const float a = l.localTime(from), b = l.localTime(to);
     const auto still = [&](const Anim& x) { return x.steady(a, b); };
@@ -1422,23 +1965,50 @@ bool Steady(const std::vector<Layer>& siblings, const Layer& l, double from, dou
     return !gEffects || (gEffects->steady && gEffects->steady(l, a, b));
 }
 
+bool StillList(const std::vector<Layer>& layers, double from, double to, const LayerEffects& effects, int depth) {
+    return std::all_of(layers.begin(), layers.end(), [&](const Layer& l) {
+        const bool seen = l.activeAt(to);
+        if (l.activeAt(from) != seen) return false;
+        if (!seen || l.kind == "nullobj" || l.kind == "audio")
+            return std::none_of(l.effects.begin(), l.effects.end(), [](const LayerEffect& e) { return e.toChildren && !e.hidden; }) ||
+                   effects.steady(l, l.localTime(from), l.localTime(to));
+        const bool group = l.kind == "embedScene";
+        if (std::any_of(l.effects.begin(), l.effects.end(), [](const LayerEffect& e) { return !e.hidden && MotionEffect(e.id); }) ||
+            !Steady(layers, l, from, to, group) || !effects.steady(l, l.localTime(from), l.localTime(to))) return false;
+        if (!group) return true;
+        const double first = DrawnTime(l, from), last = DrawnTime(l, to);
+        return depth < kMaxParentDepth && (first < 0) == (last < 0) &&
+               (last < 0 || StillList(l.inner(), std::min(first, last), std::max(first, last), effects, depth + 1));
+    });
+}
+
 struct Recorded {
     sk_sp<SkPicture> picture;
     SkRect bounds = SkRect::MakeEmpty();
-    bool bounded = false;
+    bool bounded = false, tilted = false;
 };
 
-Recorded RecordInDevice(SkCanvas* canvas, const SkRect& area, const std::function<void(SkCanvas*)>& draw) {
-    SkPictureRecorder recorder;
-    SkRTreeFactory tight;
-    SkCanvas* c = recorder.beginRecording(area, &tight);
-    c->setMatrix(canvas->getLocalToDevice());
-    draw(c);
-    Recorded out;
-    out.picture = recorder.finishRecordingAsPicture();
+Recorded RecordInDevice(SkCanvas* canvas, const SkRect& area, bool tilted, const std::function<void(SkCanvas*)>& draw) {
+    const auto take = [&](SkBBHFactory* sorted) {
+        SkPictureRecorder recorder;
+        SkCanvas* c = recorder.beginRecording(area, sorted);
+        c->setMatrix(canvas->getLocalToDevice());
+        const Shifted shifted(c, Shifted::Of(canvas), canvas);
+        draw(c);
+        return recorder.finishRecordingAsPicture();
+    };
     const SkMatrix m = canvas->getTotalMatrix();
+    const int64_t before = gTilted;
+    SkRTreeFactory tight;
+    Recorded out;
+    out.tilted = tilted || m.hasPerspective();
+    out.picture = take(out.tilted ? nullptr : &tight);
+    if (!out.tilted && gTilted != before) {
+        out.tilted = true;
+        out.picture = take(nullptr);
+    }
     SkMatrix inverse;
-    out.bounded = !m.hasPerspective() && m.invert(&inverse);
+    out.bounded = !out.tilted && m.invert(&inverse);
     if (out.bounded) out.bounds = inverse.mapRect(out.picture->cullRect().makeOutset(2, 2));
     return out;
 }
@@ -1450,61 +2020,571 @@ void PlayInDevice(SkCanvas* canvas, const SkPicture* picture) {
     canvas->restore();
 }
 
+static float Overhang(const Layer& l, float t) {
+    return !l.text ? 0 : TextAnimated(l) ? INFINITY : TextOverhang(l, ShapePath(l, t).getBounds());
+}
+
+static float StrokeOverhang(const Layer& l, float t) {
+    if (!l.stroke.present || !l.stroke.enabled) return 0;
+    const bool ends = l.stroke.start != "none" || l.stroke.end != "none";
+    return std::max(l.stroke.size.get(0, t, 0), 0.0f) * ((l.stroke.join == "miter" ? 6 : 1) + (ends ? 2 * std::max(l.stroke.endSize, 0.0f) : 0));
+}
+
+bool InheritEffects(const std::vector<Layer>& layers, std::vector<Layer>* out);
+
+static float DrawnReach(const Layer& l, double timeMs, bool tilted = false) {
+    const auto past = [](const LayerEffect& e) { return !e.hidden && (e.id == "absent.echo" || e.id == "absent.timeslice" || e.id == "absent.videofeedback"); };
+    if (l.kind == "model" || ((l.projected || ShadowOn(l)) && !tilted) || HasRepeat(l) || Spreads(l) || (l.paintSpill && !l.paint.empty())) return INFINITY;
+    const float t = l.localTime(timeMs);
+    const float cast = ShadowOn(l) ? std::hypot(l.shadow.offset.get(0, t, 3), l.shadow.offset.get(1, t, 3)) + std::max(l.shadow.size.get(0, t, 4), 0.0f) * 1.5f : 0;
+    float inside = 0;
+    const double inner = l.kind == "embedScene" ? DrawnTime(l, timeMs) : -1;
+    std::vector<Layer> passed;
+    const std::vector<Layer>& layers = inner >= 0 && InheritEffects(l.inner(), &passed) ? passed : l.inner();
+    if (inner >= 0) for (const Layer& c : layers) {
+        ShutterBlur own;
+        if (!c.activeAt(inner) || c.kind == "nullobj" || c.kind == "audio" || c.kind == "camera" || c.kind == "light") continue;
+        const Placement p = Effective(layers, c, inner, 0);
+        const float reach = p.z != 0 || p.tilt != SkM44() || ShutterBlurOf(c, inner, &own) || std::any_of(c.effects.begin(), c.effects.end(), past) ? INFINITY : DrawnReach(c, inner, tilted);
+        if (reach > 0) inside = std::max(inside, reach * std::max(MatrixOf(p, c, c.localTime(inner)).getMaxScale(), 1.0f));
+    }
+    return (gEffects && gEffects->reach ? gEffects->reach(l, timeMs) : 0.0f) + Overhang(l, t) + StrokeOverhang(l, t) + (l.kind == "embedScene" ? DrawnOutset(l, t) : 0) + inside + cast;
+}
+
+static bool InFront(const SkMatrix& seen, const SkRect& area) {
+    SkPoint corners[4];
+    area.toQuad(corners);
+    const float middle = seen.mapPointToHomogeneous(area.center()).fZ;
+    return middle > 0 && std::all_of(corners, corners + 4, [&](SkPoint p) { return seen.mapPointToHomogeneous(p).fZ > middle / 20; });
+}
+
+static bool TiltedBounds(SkCanvas* canvas, const std::vector<Layer>& siblings, const Layer& l, double timeMs, SkRect* bounds) {
+    const float t = l.localTime(timeMs);
+    float reach = DrawnReach(l, timeMs, true) + DrawnOutset(l, t) + 2;
+    const SkRect body = l.text && !TextAnimated(l) ? TextMarks(l) : DrawnBounds(l, timeMs, SkMatrix::I());
+    if (body.isEmpty() || !body.isFinite()) return false;
+    const SkMatrix placed = SiblingMatrix(siblings, l, timeMs);
+    const auto around = [&](float room) { return placed.mapRect(body.makeOutset(room, room)).makeOutset(room, room); };
+    const float ample = 2000 + 4 * std::max(body.width(), body.height());
+    if (!std::isfinite(reach) && gNearGroups > 0) reach = ample;
+    if (!std::isfinite(reach) && SeesHorizon(canvas)) {
+        for (reach = ample; reach > 1 && !InFront(canvas->getTotalMatrix(), around(reach));) reach /= 2;
+        if (!(reach > 1)) return false;
+    }
+    if (!std::isfinite(reach)) return false;
+    *bounds = around(reach);
+    return bounds->isFinite();
+}
+
+static bool MovesAsPicture(const Layer& l, double timeMs) {
+    if (l.kind == "model" || l.projected || !gEffects || !gEffects->clocked) return false;
+    if (l.kind != "embedScene" && (l.keyedPoints || TextAnimated(l) || !l.steps.empty())) return false;
+    bool copied = false;
+    for (const LayerEffect& e : l.effects) {
+        if (e.hidden) continue;
+        if (DrawingEffect(e.id) || e.id == kParticles || (copied && MotionEffect(e.id) && e.id != "absent.motionblur")) return false;
+        if (!RepeatEffect(e.id)) continue;
+        const float t = l.localTime(timeMs);
+        if (e.id == "absent.popcorn" || e.id == "absent.scatterfield" || e.id == "absent.repeatalongpath" || Setting(e, "time", t, 0) != 0 || Setting(e, "copyDelay", t, 0) != 0) return false;
+        copied = true;
+    }
+    return !gEffects->clocked(l, l.localTime(timeMs));
+}
+
+static Placement Between(const Placement& a, const Placement& b, float u) {
+    Placement p = a;
+    p.location += (b.location - a.location) * u;
+    p.pivot += (b.pivot - a.pivot) * u;
+    p.scale += (b.scale - a.scale) * u;
+    p.rotation += (b.rotation - a.rotation) * u;
+    return p;
+}
+
+struct AnyTimeScope {
+    bool was;
+    explicit AnyTimeScope(bool on) : was(ShutterAnyTime()) { SetShutterAnyTime(on || was); }
+    ~AnyTimeScope() { SetShutterAnyTime(was); }
+};
+
+struct Smear {
+    Placement before;
+    std::vector<RasterTurn> turns;
+    int parts = 0;
+    float tune = 0, soft = 0;
+    std::vector<float> share;
+};
+
+static std::vector<float> Spread(const std::vector<float>& share, float from, float add) {
+    constexpr int kBins = 240;
+    const float total = from + add;
+    std::vector<float> run(kBins + 1), out(from > 0 ? 16 : 8);
+    for (int i = 0; i < kBins; i++) {
+        const float u = ((i + 0.5f) / kBins - 0.5f) * total / std::max(from, 1e-6f) + 0.5f;
+        run[i + 1] = run[i] + (from > 0 && u >= 0 && u < 1 ? share[std::min((int)(u * share.size()), (int)share.size() - 1)] : 0);
+    }
+    const auto upTo = [&](float at) { const float k = std::clamp(at, 0.0f, 1.0f) * kBins; const int i = std::min((int)k, kBins - 1); return run[i] + (run[i + 1] - run[i]) * (k - i); };
+    float sum = 0;
+    for (size_t i = 0; i < out.size(); i++) {
+        const float at = (i + 0.5f) / out.size(), half = add / total / 2;
+        out[i] = from > 0 ? upTo(at + half) - upTo(at - half) : 1;
+        sum += out[i];
+    }
+    for (float& v : out) v *= out.size() / sum;
+    return out;
+}
+
+static Placement PlacedBefore(const std::vector<Layer>& siblings, const Layer& l, double timeMs, double frame, int parts, std::vector<RasterTurn>* turns) {
+    const AnyTimeScope anyTime(true);
+    const Frozen frozen{l.id, timeMs, (parts & 1) != 0, (parts & 2) != 0, (parts & 4) != 0};
+    FrozenScope scope(parts == 7 ? nullptr : &frozen);
+    if (RasterMotionOf(siblings, l) == RasterMotion::kWhole) *turns = RasterTurns(l, timeMs - frame);
+    return Effective(siblings, l, timeMs - frame, 0);
+}
+
+static std::vector<RasterTurn> TurnsBetween(const Layer& l, double timeMs, const std::vector<RasterTurn>& before, float u) {
+    if (before.empty()) return {};
+    std::vector<RasterTurn> turns = RasterTurns(l, timeMs);
+    for (size_t i = 0; i < turns.size() && i < before.size(); i++) {
+        turns[i].scale += (before[i].scale - turns[i].scale) * u;
+        turns[i].angle += (before[i].angle - turns[i].angle) * u;
+        turns[i].offset += (before[i].offset - turns[i].offset) * u;
+        turns[i].scale = std::max(turns[i].scale, 0.01f);
+    }
+    return turns;
+}
+
+static std::vector<Smear> Smears(const std::vector<Layer>& siblings, const Layer& l, double timeMs, double frame, Placement* now) {
+    std::vector<Smear> smears;
+    if (!l.alight || l.kind == "model" || l.projected || SeesPrevious(siblings, l) || RasterMotionOf(siblings, l) == RasterMotion::kSampled) return smears;
+    *now = Effective(siblings, l, timeMs, 0);
+    ShutterBlur blur;
+    for (size_t next = 0; ShutterBlurOf(l, timeMs, &blur, &next);) {
+        if (!blur.adaptive) continue;
+        const int parts = blur.position + 2 * blur.scale + 4 * blur.rotation;
+        auto same = std::find_if(smears.begin(), smears.end(), [&](const Smear& s) { return s.parts == parts; });
+        if (same == smears.end()) {
+            Smear made;
+            made.before = PlacedBefore(siblings, l, timeMs, frame, parts, &made.turns);
+            made.parts = parts;
+            same = smears.insert(smears.end(), std::move(made));
+        }
+        same->share = Spread(same->share, same->tune, blur.angle / 360);
+        same->tune += blur.angle / 360;
+        same->soft = std::hypot(same->soft, blur.angle / 360);
+    }
+    return smears;
+}
+
+struct Way {
+    std::vector<SkMatrix> back;
+    std::vector<float> share;
+    SkRect body;
+    float length;
+};
+
+static bool GroupFrame(const std::vector<Layer>& siblings, const Layer& l, double timeMs, const SkMatrix& drawn, const std::vector<Way>& ways, SkRect* seen) {
+    const float around = InsideGroup() && !gWorld && EffectsApply(siblings, l) && gEffects->overhang ? gEffects->overhang(l, timeMs) : INFINITY;
+    if (around == INFINITY) return false;
+    SkRect frame = SkRect::MakeWH(gScene->width, gScene->height);
+    if (around >= 0) {
+        SkRect area = BodyPath(l, l.localTime(timeMs)).makeTransform(drawn).getBounds();
+        TiledArea(l, timeMs, drawn, &area);
+        area.outset(around, around);
+        for (const Way& way : ways) {
+            const SkRect still = area;
+            for (const SkMatrix& m : way.back) if (SkMatrix there; m.invert(&there)) area.join(there.mapRect(still));
+        }
+        frame.join(area);
+    }
+    if (!seen->intersect(frame)) seen->setEmpty();
+    return true;
+}
+
+static bool DrawSmeared(SkCanvas* canvas, const std::vector<Layer>& siblings, const Layer& l, double timeMs, const MediaPictures& pictures, const Override& sample, SkPaint composite,
+                        const SkMatrix& drawn, const std::vector<Way>& ways, SkRect seen, bool bounded, float most, float reads = INFINITY) {
+    const bool framed = GroupFrame(siblings, l, timeMs, drawn, ways, &seen);
+    SkDevice* device = SkCanvasPriv::TopDevice(canvas);
+    const SkM44 placed = canvas->getLocalToDevice();
+    const SkMatrix view = device ? device->localToDevice() : placed.asM33();
+    SkMatrix undo;
+    if (seen.isEmpty() || view.hasPerspective() || !view.invert(&undo)) return false;
+    SkRect area = view.mapRect(seen);
+    if (device && !area.intersect(SkRect::Make(device->devClipBounds()))) return !framed;
+    float later = 0;
+    for (const Way& way : ways) later += way.length * view.getMaxScale();
+    sk_sp<SkImageFilter> smear;
+    for (const Way& way : ways) {
+        if (std::any_of(way.back.begin(), way.back.end(), [](const SkMatrix& m) { return m.getMinScale() < 0.5f; })) return false;
+        std::vector<SkMatrix> back;
+        for (const SkMatrix& m : way.back) back.push_back(SkMatrix::Concat(view, SkMatrix::Concat(m, undo)));
+        later = &way == &ways.back() ? 0 : later - way.length * view.getMaxScale();
+        const SkRect wide = area.makeOutset(later, later), whole = view.mapRect(way.body);
+        smear = PathFilter(back, way.share, wide, bounded ? &whole : nullptr, 1, most, reads, LargestLayer(canvas), std::move(smear));
+        if (!smear) return false;
+    }
+    const int saved = canvas->save();
+    if (framed && composite.asBlendMode() == SkBlendMode::kDstIn) {
+        canvas->saveLayer(nullptr, &composite);
+        composite = SkPaint();
+    }
+    if (framed || bounded) canvas->clipRect(seen, framed);
+    composite.setImageFilter(std::move(smear));
+    canvas->setMatrix(device ? device->deviceToGlobal() : SkM44());
+    canvas->saveLayer(nullptr, &composite);
+    canvas->setMatrix(placed);
+    const int64_t wide = SetWideLayer(l.id);
+    DrawOne(canvas, siblings, l, timeMs, pictures, sample);
+    SetWideLayer(wide);
+    canvas->restoreToCount(saved);
+    Pulse();
+    return true;
+}
+
+static void DrawStraight(SkCanvas* canvas, const std::vector<Layer>& siblings, const Layer& l, double timeMs, const MediaPictures& pictures,
+                         const Override& sample, SkPaint composite, const Placement& now, const std::vector<Smear>& smears) {
+    const float t = l.localTime(timeMs), pixels = canvas->getTotalMatrix().getMaxScale();
+    const auto shownAt = [&](const Smear& s, float u) { return Rastered(l, MatrixOf(Between(now, s.before, u), l, t), TurnsBetween(l, timeMs, s.turns, u), t); };
+    const SkMatrix drawn = shownAt(smears[0], 0);
+    const SkRect seen = canvas->getLocalClipBounds();
+    SkMatrix undo;
+    SkRect body;
+    const bool shown = drawn.invert(&undo);
+    const float spread = shown ? DrawnReach(l, timeMs) : INFINITY;
+    const bool bounded = composite.asBlendMode() != SkBlendMode::kDstIn && std::isfinite(spread) && ContentRect(l, timeMs, drawn, &body, true, false, SIZE_MAX);
+    if (bounded) {
+        const float grow = spread * std::max(drawn.getMaxScale(), 1.0f) + 4;
+        body.outset(grow, grow);
+    }
+    for (float part = shown ? 1 : 0; part > 0.05f; part /= 2) {
+        std::vector<Way> ways;
+        SkRect limit = seen, swept = body;
+        bool whole = true;
+        for (const Smear& s : smears) {
+            const int steps = (int)s.share.size();
+            Way way{std::vector<SkMatrix>(steps + 1), s.share, swept, 0};
+            for (int i = 0; i <= steps && whole; i++) {
+                const SkMatrix m = shownAt(s, s.tune * part * ((float)i / steps - 0.5f));
+                whole = m.invert(&way.back[i]);
+                way.back[i].postConcat(drawn);
+                if (bounded) swept.join(SkMatrix::Concat(m, undo).mapRect(way.body));
+                if (i > 0) way.length += Moved(bounded ? way.body : seen, way.back[i - 1], way.back[i]);
+            }
+            if (way.length * pixels >= 0.25f) ways.push_back(std::move(way));
+        }
+        if (!whole) continue;
+        if (ways.empty()) break;
+        if (bounded && !limit.intersect(swept)) return;
+        if (DrawSmeared(canvas, siblings, l, timeMs, pictures, sample, composite, drawn, ways, limit, bounded, 4.8f)) return;
+    }
+    if (!sample.blend) return DrawOne(canvas, siblings, l, timeMs, pictures, sample);
+    canvas->saveLayer(nullptr, &composite);
+    DrawOne(canvas, siblings, l, timeMs, pictures, sample);
+    canvas->restore();
+}
+
+static sk_sp<SkBlender> CoverBlender(bool multiplied) {
+    const auto make = [](const char* sksl) {
+        auto result = SkRuntimeEffect::MakeForBlender(SkString(sksl));
+        return result.effect ? result.effect->makeBlender(nullptr) : nullptr;
+    };
+    thread_local sk_sp<SkBlender> covers = make("half4 main(half4 src, half4 dst) { return dst * (1 - src); }");
+    thread_local sk_sp<SkBlender> tints = make("half4 main(half4 src, half4 dst) { return dst * (1 - src) + (1 - dst.a) * half4(src.aaa - src.rgb, 0); }");
+    return multiplied ? tints : covers;
+}
+
+static bool Costly(const std::vector<Layer>& siblings, const Layer& l) {
+    return HasRepeat(l) || EffectsApply(siblings, l) || std::any_of(l.inner().begin(), l.inner().end(), [&](const Layer& c) { return Costly(l.inner(), c); });
+}
+
+static bool HasMediaPicture(const std::vector<Layer>& siblings, const Layer& l, double timeMs, const MediaPictures& pictures);
+
 void DrawShuttered(SkCanvas* canvas, const std::vector<Layer>& siblings, const Layer& l, double timeMs,
                    const MediaPictures& pictures, const Override& ov, const ShutterBlur& shutter) {
-    const double open = 1000.0 / std::max(gScene ? gScene->fps : 30, 1) * shutter.angle / 360;
+    const double frame = 1000.0 / std::max(gScene ? gScene->fps : 30, 1), open = frame * shutter.angle / 360;
     Override sample = ov;
     sample.shuttered = true;
     const Frozen frozen{l.id, timeMs, shutter.position, shutter.scale, shutter.rotation};
     const bool restricted = !(shutter.position && shutter.scale && shutter.rotation);
     FrozenScope scope(restricted ? &frozen : gFrozen);
     SkPaint composite;
+    SkRect body;
+    bool held = false;
     const double lead = shutter.trailing ? 0 : open / 2;
+    Placement now{};
+    const std::vector<Smear> smears = Smears(siblings, l, timeMs, frame, &now);
+    const bool straight = !smears.empty();
     if (shutter.fast) {
-        const SkPoint middle = ShapePath(l, l.localTime(timeMs)).getBounds().center();
-        const SkVector moved = SiblingMatrix(siblings, l, timeMs + lead).mapPoint(middle) -
-                               SiblingMatrix(siblings, l, timeMs + lead - open).mapPoint(middle);
-        sk_sp<SkImageFilter> smear = SmearFilter(moved);
-        composite.setImageFilter(smear && shutter.trailing ? SkImageFilters::Offset(-moved.fX / 2, -moved.fY / 2, smear) : smear);
+        const SkRect box = ShapePath(l, l.localTime(timeMs)).getBounds();
+        int parts = 0;
+        float soft = 0;
+        for (const Smear& s : smears) parts |= s.parts, soft = std::max(soft, s.soft);
+        std::vector<RasterTurn> turns = smears.size() == 1 ? smears[0].turns : std::vector<RasterTurn>();
+        const Placement before = smears.size() == 1 ? smears[0].before : straight ? PlacedBefore(siblings, l, timeMs, frame, parts, &turns) : now;
+        const auto shownAt = [&](float u) { return Rastered(l, MatrixOf(Between(now, before, u), l, l.localTime(timeMs)), TurnsBetween(l, timeMs, turns, u), l.localTime(timeMs)); };
+        const SkMatrix from = straight ? shownAt(soft / 2) : ShownMatrix(siblings, l, timeMs + lead - open);
+        const SkMatrix to = straight ? shownAt(-soft / 2) : ShownMatrix(siblings, l, timeMs + lead);
+        const SkVector moved = to.mapPoint(box.center()) - from.mapPoint(box.center());
+        SkPoint corners[4];
+        box.toQuad(corners);
+        float bend = 0;
+        for (const SkPoint& p : corners) bend = std::max(bend, (to.mapPoint(p) - from.mapPoint(p) - moved).length());
+        held = canvas->getTotalMatrix().hasPerspective() && TiltedBounds(canvas, siblings, l, timeMs, &body);
+        const SkRect seen = held ? body : canvas->getLocalClipBounds();
+        sk_sp<SkImageFilter> sweep = bend >= 1 ? SweepFilter(ShownMatrix(siblings, l, timeMs), from, to, box, seen, canvas->getTotalMatrix().getMaxScale()) : nullptr;
+        if (sweep && held) sweep = SkImageFilters::Crop(body.makeOutset(moved.length() + bend, moved.length() + bend), std::move(sweep));
+        sk_sp<SkImageFilter> smear = sweep ? nullptr : SmearFilter(moved, seen);
+        composite.setImageFilter(sweep ? sweep : smear && shutter.trailing ? SkImageFilters::Offset(-moved.fX / 2, -moved.fY / 2, smear) : smear);
         if (!composite.getImageFilter()) return DrawOne(canvas, siblings, l, timeMs, pictures, sample);
     }
-    if (ov.blend || !IsNormal(l.blending)) {
+    const bool parted = DrawnGlow().layer == l.id;
+    if (parted) {
+        if (DrawnGlow().cover) composite.setBlender(CoverBlender(gEffects->glow(l, timeMs) == 2));
+        else composite.setBlendMode(SkBlendMode::kPlus);
+        sample.blend = true;
+        sample.mode = SkBlendMode::kSrcOver;
+    } else if (ov.blend || !IsNormal(l.blending)) {
         if (ov.blend) composite.setBlendMode(ov.mode);
-        else SetBlend(&composite, l.blending);
+        else SetBlend(&composite, l, ShownOpacity(l, timeMs));
         sample.blend = true;
         sample.mode = SkBlendMode::kSrcOver;
     }
     if (shutter.fast) {
-        canvas->saveLayer(nullptr, &composite);
+        const bool tiled = !canvas->getTotalMatrix().hasPerspective() && EffectsApply(siblings, l) && gEffects->overhang && gEffects->overhang(l, timeMs) < 0;
+        SkRect frame = canvas->getLocalClipBounds();
+        const int saved = canvas->save();
+        if (tiled && GroupFrame(siblings, l, timeMs, SiblingMatrix(siblings, l, timeMs), {}, &frame)) canvas->clipRect(frame, true);
+        canvas->saveLayer(held ? &body : nullptr, &composite);
+        const int64_t wide = tiled ? SetWideLayer(l.id) : 0;
         DrawOne(canvas, siblings, l, timeMs, pictures, sample);
-        canvas->restore();
+        if (tiled) SetWideLayer(wide);
+        canvas->restoreToCount(saved);
         return;
     }
-    const auto at = [&](double u) { return std::clamp(timeMs + lead - open * (1 - u), (double)l.startTime, (double)l.endTime); };
-    const bool steady = Steady(siblings, l, at(0), at(1));
-    int samples = shutter.samples;
-    if (shutter.adaptive && !steady) samples = std::clamp((int)std::ceil(Reach(siblings, l, timeMs + lead - open / 2, open) / 2), samples, 64);
+    if (straight && !canvas->getTotalMatrix().hasPerspective()) return DrawStraight(canvas, siblings, l, timeMs, pictures, sample, composite, now, smears);
+    const auto at = [&](double u) {
+        const double when = timeMs + lead - open * (1 - u);
+        return shutter.anyTime ? when : std::clamp(when, (double)l.startTime, (double)l.endTime);
+    };
+    const AnyTimeScope anyTimeScope(shutter.anyTime);
+    const RasterMotion raster = RasterMotionOf(siblings, l);
+    const bool turns = raster != RasterMotion::kNone && AnyRasterAnim(l, [&](const Anim& a) { return !a.steady(l.localTime(at(0)), l.localTime(at(1))); });
+    const bool steady = turns ? false : (l.kind == "embedScene" || (!l.keyedPoints && !TextAnimated(l) && l.steps.empty())) && StillGroup(siblings, l, at(0), at(1))
+                        ? true : Steady(siblings, l, at(0), at(1));
+    const bool heavyPass = l.kind == "embedScene" || HasRepeat(l) || EffectsApply(siblings, l) || RealisticModel(l);
+    int samples = shutter.adaptive && heavyPass ? std::min(shutter.samples, 8) : shutter.samples;
+    bool far = false;
+    if (shutter.adaptive && !steady) {
+        const float reach = Reach(siblings, l, timeMs + lead - open / 2, open);
+        far = reach > 3;
+        samples = std::clamp((int)std::ceil(reach / 2), samples, heavyPass ? samples : 64);
+    }
+    const auto visibleAt = [&](double when) {
+        if (!l.activeAt(when) && !shutter.anyTime) return false;
+        const float u = l.localTime(when);
+        const float opacity = std::clamp(ov.unitOpacity ? ov.alpha : l.opacity.get(0, u, 1) * MotionOpacity(l, when) * ov.alpha, 0.0f, 1.0f);
+        return opacity > 0;
+    };
     const SkPoint middle = ShapePath(l, l.localTime(timeMs)).getBounds().center();
     const auto gap = [&](int from, int to) {
         if (steady) return SkVector{0, 0};
-        return SiblingMatrix(siblings, l, at((double)to / samples)).mapPoint(middle) - SiblingMatrix(siblings, l, at((double)from / samples)).mapPoint(middle);
+        return ShownMatrix(siblings, l, at((double)to / samples)).mapPoint(middle) - ShownMatrix(siblings, l, at((double)from / samples)).mapPoint(middle);
     };
-    if (l.kind == "embedScene" || HasRepeat(l) || EffectsApply(siblings, l)) {
-        canvas->saveLayer(SkCanvas::SaveLayerRec(nullptr, &composite, SkCanvas::kF16ColorType));
+    if (SeesPrevious(siblings, l) && !parted) {
+        SkDevice* device = SkCanvasPriv::TopDevice(canvas);
+        SkMatrix fromDevice;
+        Override own = ov;
+        own.shuttered = true;
+        if (steady || !device || !device->localToDevice().invert(&fromDevice)) return DrawOne(canvas, siblings, l, timeMs, pictures, own);
+        const SkMatrix toDevice = device->localToDevice();
+        SkIRect region = SkIRect::MakeWH(device->width(), device->height());
+        const float reach = toDevice.hasPerspective() || l.blending == "mask" || (ov.blend && ov.mode == SkBlendMode::kSrc) ? INFINITY : DrawnReach(l, timeMs);
+        if (std::isfinite(reach)) {
+            SkRect swept = SkRect::MakeEmpty(), drawn;
+            for (int i = 0; i <= samples; i++) {
+                const SkMatrix placed = SiblingMatrix(siblings, l, at((double)i / samples));
+                const float grow = reach * std::max(placed.getMaxScale(), 1.0f) + 2;
+                if (ContentRect(l, at((double)i / samples), placed, &drawn, true, false, SIZE_MAX)) swept.join(drawn.makeOutset(grow, grow));
+            }
+            if (!region.intersect(toDevice.mapRect(swept).roundOut())) return;
+        }
+        const bool plain = !ov.blend && IsNormal(l.blending) && !l.projected && !ShadowOn(l) && std::none_of(l.borders.begin(), l.borders.end(), [](const Edge& e) { return e.enabled; });
+        if (plain && gEffects->glow && gEffects->glow(l, timeMs)) {
+            for (const bool cover : {true, false}) {
+                const GlowPart outer = SetGlowPart({l.id, cover});
+                DrawShuttered(canvas, siblings, l, timeMs, pictures, ov, shutter);
+                SetGlowPart(outer);
+            }
+            return;
+        }
+        const sk_sp<SkSpecialImage> snap = device->snapSpecial(region, true);
+        if (!snap) return DrawOne(canvas, siblings, l, timeMs, pictures, own);
+        const sk_sp<SkImage> back = snap->asImage();
+        SkRect body;
+        const SkRect shown = ContentRect(l, timeMs, SiblingMatrix(siblings, l, timeMs), &body, true, false, SIZE_MAX) ? toDevice.mapRect(body) : SkRect::MakeEmpty();
+        const float spacing = std::clamp(std::min(shown.width(), shown.height()) / 2, 1.0f, 2.0f) / std::max(toDevice.getMaxScale(), 1e-3f);
+        const int64_t budget = std::max<int64_t>(samples, (int64_t)64 * 1920 * 1080 / std::max<int64_t>((int64_t)region.width() * region.height(), 1));
+        int dense = (int)std::min<int64_t>(std::clamp((int)std::ceil(Reach(siblings, l, timeMs + lead - open / 2, open) / spacing), samples, 256), budget);
+        const Behind behind = ShownBehind(l, l.localTime(timeMs));
+        const bool alone = dense > 16 && raster != RasterMotion::kSampled && behind != Behind::kMixed && !toDevice.hasPerspective() && !(gEffects->spills && gEffects->spills(l, timeMs)) && HasMediaPicture(siblings, l, timeMs, pictures);
+        const SkMatrix local = canvas->getTotalMatrix();
+        canvas->save();
+        SkRect frame = canvas->getLocalClipBounds();
+        const bool framed = alone && !ShadowOn(l) && gEffects->overhang && gEffects->overhang(l, timeMs) < 0 && GroupFrame(siblings, l, timeMs, local, {}, &frame);
+        if (framed) canvas->clipRect(frame, true);
+        if (alone) {
+            dense = 16;
+            own.blend = true;
+            own.mode = SkBlendMode::kSrc;
+        }
+        canvas->concat(fromDevice);
+        canvas->clipRect(SkRect::Make(region));
+        canvas->setMatrix(local);
+        SkPaint replace;
+        replace.setBlendMode(SkBlendMode::kSrc);
+        canvas->saveLayer(SkCanvas::SaveLayerRec(nullptr, alone ? &composite : &replace, SkCanvas::kF16ColorType));
+        const SkDevice* sum = SkCanvasPriv::TopDevice(canvas);
+        const SkMatrix view = sum->localToDevice();
+        const SkRect box = ShapePath(l, l.localTime(timeMs)).getBounds();
+        SkRect inside = SkMatrix::Concat(view, fromDevice).mapRect(SkRect::Make(region));
+        if (framed && view.rectStaysRect() && !inside.intersect(SkRect::Make(view.mapRect(frame).roundIn()))) dense = 0;
+        SkPaint add;
+        add.setBlendMode(SkBlendMode::kPlus);
+        for (int i = 0; i < dense;) {
+            double when = at((i + 0.5) / dense);
+            int same = 1;
+            while (i + same < dense && at((i + same + 0.5) / dense) == when) same++;
+            if (Hurry()) {
+                same = dense - i;
+                when = at((i + 0.5 * same) / dense);
+            }
+            if (alone && !visibleAt(when)) { i += same; continue; }
+            const float scale[20] = {1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, (float)same / dense, 0};
+            if (!alone) add.setColorFilter(SkColorFilters::Matrix(scale));
+            else {
+                add.setAlphaf((float)same / dense);
+                const auto placed = [&](double time) { return SkMatrix::Concat(view, ShownMatrix(siblings, l, time)); };
+                sk_sp<SkImageFilter> smear = SweepFilter(placed(when), placed(at((double)i / dense)), placed(at((double)(i + same) / dense)), box, inside, 1, true, behind == Behind::kStays);
+                add.setImageFilter(smear ? SkImageFilters::Compose(std::move(smear), SkImageFilters::Crop(inside, SkTileMode::kClamp, nullptr)) : nullptr);
+                canvas->setMatrix(sum->deviceToGlobal());
+            }
+            const int saved = canvas->saveLayer(nullptr, &add);
+            canvas->setMatrix(local);
+            if (alone && ShadowOn(l)) canvas->saveLayer(nullptr, nullptr);
+            canvas->save();
+            canvas->concat(fromDevice);
+            canvas->drawImageRect(back, SkRect::Make(snap->subset()), SkRect::Make(region), SkSamplingOptions(), nullptr, SkCanvas::kStrict_SrcRectConstraint);
+            canvas->restore();
+            DrawOne(canvas, siblings, l, when, pictures, own);
+            canvas->restoreToCount(saved);
+            Pulse();
+            i += same;
+        }
+        canvas->restore();
+        canvas->restore();
+        return;
+    }
+    if (steady) {
+        if (!visibleAt(at(0.5))) return;
+        if (!ov.blend && IsNormal(l.blending)) return DrawOne(canvas, siblings, l, at(0.5), pictures, sample);
+        canvas->saveLayer(nullptr, &composite);
+        DrawOne(canvas, siblings, l, at(0.5), pictures, sample);
+        canvas->restore();
+        return;
+    }
+    bool anyVisible = false;
+    for (int i = 0; i < samples; i++) {
+        if (visibleAt(at((i + 0.5) / samples))) { anyVisible = true; break; }
+    }
+    if (!anyVisible) return;
+    const bool chip = canvas->recordingContext() || canvas->recorder();
+    if (shutter.adaptive && (chip ? heavyPass || far : Costly(siblings, l)) && raster != RasterMotion::kSampled && MovesAsPicture(l, timeMs) && !canvas->getTotalMatrix().hasPerspective()) {
+        const auto opacityAt = [&](double when) {
+            return visibleAt(when) ? std::clamp(ov.unitOpacity ? ov.alpha : l.opacity.get(0, l.localTime(when), 1) * MotionOpacity(l, when) * ov.alpha, 0.0f, 1.0f) : 0.0f;
+        };
+        const int steps = std::clamp(samples, 8, 16);
+        std::vector<SkMatrix> path, back;
+        std::vector<float> share;
+        for (int i = 0; i <= steps; i++) path.push_back(ShownMatrix(siblings, l, at((double)i / steps)));
+        for (int i = 0; i < steps; i++) share.push_back(opacityAt(at((i + 0.5) / steps)));
+        const SkMatrix drawn = ShownMatrix(siblings, l, timeMs);
+        const float spread = DrawnReach(l, timeMs);
+        SkMatrix undo;
+        SkRect seen = canvas->getLocalClipBounds(), body;
+        const bool flat = drawn.invert(&undo) && !drawn.hasPerspective() && std::none_of(path.begin(), path.end(), [&](const SkMatrix& m) {
+            SkMatrix from;
+            if (m.hasPerspective() || !m.invert(&from)) return true;
+            back.push_back(SkMatrix::Concat(drawn, from));
+            return false;
+        });
+        const bool bounded = flat && composite.asBlendMode() != SkBlendMode::kDstIn && std::isfinite(spread) && ContentRect(l, timeMs, drawn, &body, true, false, SIZE_MAX);
+        if (bounded) {
+            const float grow = spread * std::max(drawn.getMaxScale(), 1.0f) + 4;
+            body.outset(grow, grow);
+            SkRect swept = SkRect::MakeEmpty();
+            for (const SkMatrix& m : path) swept.join(SkMatrix::Concat(m, undo).mapRect(body));
+            if (!seen.intersect(swept)) return;
+        }
+        Override whole = sample;
+        whole.unitOpacity = true;
+        whole.alpha = 1;
+        if (flat && DrawSmeared(canvas, siblings, l, timeMs, pictures, whole, composite, drawn, {{back, share, body, 0}}, seen, bounded, 0.6f * samples, chip ? INFINITY : 3.0f * samples)) return;
+    }
+    if (turns && shutter.adaptive) samples = std::clamp((int)std::ceil(Reach(siblings, l, timeMs + lead - open / 2, open) / 2), samples, 24);
+    if (heavyPass) {
+        const SkMatrix toDevice = canvas->getTotalMatrix();
+        const float effectReach = toDevice.hasPerspective() ? INFINITY : DrawnReach(l, timeMs);
+        SkRect swept = SkRect::MakeEmpty();
+        bool hasBounds = std::isfinite(effectReach);
+        float maxMove = 0;
+        if (hasBounds) {
+            SkRect drawn;
+            for (int i = 0; i < samples;) {
+                const double when = at((i + 0.5) / samples);
+                int same = 1;
+                while (i + same < samples && at((i + same + 0.5) / samples) == when) same++;
+                if (visibleAt(when)) {
+                    const SkMatrix placed = SiblingMatrix(siblings, l, when);
+                    const float move = gap(i, i + same).length();
+                    maxMove = std::max(maxMove, move);
+                    const float grow = effectReach * std::max(placed.getMaxScale(), 1.0f) + move + 4;
+                    if (ContentRect(l, when, placed, &drawn, true, false, SIZE_MAX)) swept.join(drawn.makeOutset(grow, grow));
+                    else { hasBounds = false; break; }
+                }
+                i += same;
+            }
+            if (hasBounds && swept.isEmpty()) return;
+        }
+        canvas->saveLayer(SkCanvas::SaveLayerRec(hasBounds ? &swept : nullptr, &composite, SkCanvas::kF16ColorType));
         SkPaint add;
         add.setBlendMode(SkBlendMode::kPlus);
         for (int i = 0; i < samples;) {
-            const double when = at((i + 0.5) / samples);
+            double when = at((i + 0.5) / samples);
             int same = 1;
             while (i + same < samples && (steady || at((i + same + 0.5) / samples) == when)) same++;
+            if (Hurry()) {
+                same = samples - i;
+                when = at((i + 0.5 * same) / samples);
+            }
+            if (!visibleAt(when)) { i += same; continue; }
             const float weight = (float)same / samples;
             const float scale[20] = {1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, weight, 0};
+            const SkVector moved = gap(i, i + same);
             add.setColorFilter(SkColorFilters::Matrix(scale));
-            add.setImageFilter(SmearFilter(gap(i, i + same)));
-            canvas->saveLayer(nullptr, &add);
+            add.setImageFilter(SmearFilter(moved, canvas->getLocalClipBounds()));
+            SkRect box;
+            const SkRect* limit = nullptr;
+            if (hasBounds) {
+                const SkMatrix placed = SiblingMatrix(siblings, l, when);
+                if (ContentRect(l, when, placed, &box, true, false, SIZE_MAX)) {
+                    const float grow = effectReach * std::max(placed.getMaxScale(), 1.0f) + moved.length() + 4;
+                    box.outset(grow, grow);
+                    limit = &box;
+                }
+            }
+            canvas->saveLayer(limit, &add);
             DrawOne(canvas, siblings, l, when, pictures, sample);
             canvas->restore();
-            if (gBreak) (*gBreak)();
+            Pulse();
             i += same;
         }
         canvas->restore();
@@ -1514,12 +2594,18 @@ void DrawShuttered(SkCanvas* canvas, const std::vector<Layer>& siblings, const L
     struct Taken { Recorded r; float share; SkVector move; };
     std::vector<Taken> taken;
     SkRect all = SkRect::MakeEmpty();
-    bool bounded = true;
+    bool bounded = true, tilted = Tilts(l);
     for (int i = 0; i < samples;) {
-        const double when = at((i + 0.5) / samples);
+        double when = at((i + 0.5) / samples);
         int same = 1;
         while (i + same < samples && (steady || at((i + same + 0.5) / samples) == when)) same++;
-        Recorded r = RecordInDevice(canvas, area, [&](SkCanvas* c) { DrawOne(c, siblings, l, when, pictures, sample); });
+        if (Hurry()) {
+            same = samples - i;
+            when = at((i + 0.5 * same) / samples);
+        }
+        Recorded r = RecordInDevice(canvas, area, tilted, [&](SkCanvas* c) { DrawOne(c, siblings, l, when, pictures, sample); });
+        tilted = r.tilted;
+        if (tilted) r.bounded = TiltedBounds(canvas, siblings, l, when, &r.bounds);
         bounded = bounded && r.bounded;
         all.join(r.bounds);
         taken.push_back({std::move(r), (float)same / samples, gap(i, i + same)});
@@ -1534,20 +2620,129 @@ void DrawShuttered(SkCanvas* canvas, const std::vector<Layer>& siblings, const L
     for (const auto& [r, share, move] : taken) {
         const float scale[20] = {1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, share, 0};
         add.setColorFilter(SkColorFilters::Matrix(scale));
-        add.setImageFilter(SmearFilter(move));
+        add.setImageFilter(SmearFilter(move, canvas->getLocalClipBounds()));
         const SkRect spread = r.bounds.makeOutset(move.length(), move.length());
         canvas->saveLayer(bounded ? &spread : nullptr, &add);
         PlayInDevice(canvas, r.picture.get());
         canvas->restore();
-        if (gBreak) (*gBreak)();
+        Pulse();
     }
     canvas->restore();
 }
 
+static SkVector LeadOffset(const Layer& l, double ms) {
+    const std::vector<Keyframe>& k = l.location.keys;
+    if (k.size() < 2 || k[0].t > 0 || !(k[1].t > k[0].t) || l.endTime <= l.startTime || !(ms < 0)) return {0, 0};
+    const double per = ms / ((k[1].t - k[0].t) * (l.endTime - l.startTime));
+    const auto step = [&](size_t i) { return i < k[0].v.size() && i < k[1].v.size() ? (float)((k[1].v[i] - k[0].v[i]) * per) : 0.0f; };
+    return {step(0), step(1)};
+}
+
+static bool HasMediaPicture(const std::vector<Layer>& siblings, const Layer& l, double timeMs, const MediaPictures& pictures) {
+    if (l.fillType != "media") return true;
+    if (l.sprite) {
+        const ResolvedSprite s = ResolveSprite(&siblings, l, timeMs);
+        if (s.active && pictures(s.uri, l.id)) return true;
+    }
+    return pictures(l.mediaUri, l.id) != nullptr;
+}
+
 void DrawOne(SkCanvas* canvas, const std::vector<Layer>& siblings, const Layer& l, double timeMs,
              const MediaPictures& pictures, const Override& ov) {
-    if (!l.activeAt(timeMs) || l.kind == "nullobj" || l.kind == "camera" || l.kind == "light") return;
-    if (l.fillType == "media" && !pictures(l.mediaUri, l.id)) return;
+    if ((!l.activeAt(timeMs) && !(ov.shuttered && ShutterAnyTime())) || l.kind == "nullobj" || l.kind == "camera" || l.kind == "light") return;
+    if (!HasMediaPicture(siblings, l, timeMs, pictures)) return;
+    TimeSlice slice;
+    if (!ov.sliced && TimeSliceOf(l, timeMs, &slice)) {
+        Override plain = ov;
+        plain.sliced = true;
+        const bool grouped = !ov.blend && !IsNormal(l.blending) && (slice.feather > 0 || !SeesPrevious(siblings, l));
+        if (grouped) {
+            SkPaint composite;
+            SetBlend(&composite, l, ShownOpacity(l, timeMs));
+            canvas->saveLayer(nullptr, &composite);
+            plain.blend = true;
+            plain.mode = SkBlendMode::kSrcOver;
+        }
+        const float t = l.localTime(timeMs);
+        const bool trailed = l.fillType == "media" && l.video && gEffects && gEffects->slice && std::none_of(l.effects.begin(), l.effects.end(), [&](const LayerEffect& e) {
+            return !e.hidden && e.id == "absent.videofeedback" && Setting(e, "trails", t, 0) >= 0.5f;
+        });
+        const float w = gScene ? (float)gScene->width : 0, h = gScene ? (float)gScene->height : 0;
+        const int n = slice.count;
+        const float far = 1e6f, radius = std::hypot(w, h) / 2;
+        const auto edge = [&](int i, float size) { return i <= 0 ? -far : i >= n ? far : size * i / n; };
+        const bool radial = slice.direction >= 4;
+        const float turn = (slice.direction >= 2 && !radial ? 90.0f : 0.0f) + slice.angle;
+        const float rad = turn * 3.14159265f / 180.0f, ax = std::cos(rad), ay = std::sin(rad);
+        const float span = radial ? radius : std::abs(w * ax) + std::abs(h * ay);
+        const bool rotated = !radial && slice.angle != 0;
+        const bool soft = slice.feather > 0 && n > 1;
+        SkPaint plus;
+        plus.setBlendMode(SkBlendMode::kPlus);
+        if (soft) canvas->saveLayer(nullptr, nullptr);
+        for (int k = 0; k < n; k++) {
+            const int i = slice.direction % 2 ? n - 1 - k : k;
+            canvas->save();
+            if (soft) {
+                canvas->saveLayer(nullptr, &plus);
+            } else if (rotated) {
+                const float lo = i <= 0 ? -far : -span / 2 + span * i / n, hi = i >= n - 1 ? far : -span / 2 + span * (i + 1) / n;
+                canvas->rotate(turn, w / 2, h / 2);
+                canvas->clipRect(SkRect::MakeLTRB(w / 2 + lo, -far, w / 2 + hi, far));
+                canvas->rotate(-turn, w / 2, h / 2);
+            } else if (slice.direction < 2) {
+                canvas->clipRect(SkRect::MakeLTRB(edge(i, w), -far, edge(i + 1, w), far));
+            } else if (slice.direction < 4) {
+                canvas->clipRect(SkRect::MakeLTRB(-far, edge(i, h), far, edge(i + 1, h)));
+            } else {
+                if (i > 0) canvas->clipPath(SkPath::Circle(w / 2, h / 2, radius * i / n), SkClipOp::kDifference);
+                if (i < n - 1) canvas->clipPath(SkPath::Circle(w / 2, h / 2, radius * (i + 1) / n));
+            }
+            const double shift = slice.offset + (double)slice.frames * k;
+            const double at = shift == 0 ? timeMs : std::clamp(timeMs + 1000.0 * shift / Fps(), (double)l.startTime, (double)l.endTime);
+            if (shift != 0 && trailed) {
+                const MediaPictures earlier = [&](const std::string& uri, int64_t id) {
+                    sk_sp<SkImage> image = id == l.id && uri == l.mediaUri ? gEffects->slice(uri, id, k, n - 1, slice.offset != 0) : nullptr;
+                    return image ? image : pictures(uri, id);
+                };
+                DrawOne(canvas, siblings, l, at, earlier, plain);
+            } else {
+                DrawOne(canvas, siblings, l, at, pictures, plain);
+            }
+            if (soft) {
+                const float step = span / n, ramp = std::max(slice.feather * step, 1e-3f);
+                const float lo = radial ? step * i : -span / 2 + step * i, hi = lo + step;
+                std::vector<float> stops;
+                std::vector<SkColor4f> colors;
+                const auto add = [&](float at, SkColor4f c) { stops.push_back(at); colors.push_back(c); };
+                const float a = i > 0 ? lo - ramp / 2 : lo - ramp, b = i < n - 1 ? hi + ramp / 2 : hi + ramp;
+                const SkColor4f clear = {0, 0, 0, 0}, solid = {0, 0, 0, 1};
+                if (i > 0) { add(a, clear); add(lo + ramp / 2, solid); } else add(a, solid);
+                if (i < n - 1) { add(hi - ramp / 2, solid); add(b, clear); } else add(b, solid);
+                const float first = stops.front(), length = std::max(stops.back() - first, 1e-3f);
+                for (float& p : stops) p = std::clamp((p - first) / length, 0.0f, 1.0f);
+                sk_sp<SkShader> mask;
+                if (radial) {
+                    const float outer = std::max(first + length, 1e-3f);
+                    for (float& p : stops) p = std::clamp((first + p * length) / outer, 0.0f, 1.0f);
+                    mask = SkShaders::RadialGradient({w / 2, h / 2}, outer, SkGradient(SkGradient::Colors(colors, stops, SkTileMode::kClamp), {}));
+                } else {
+                    const SkPoint pts[2] = {{w / 2 + ax * first, h / 2 + ay * first}, {w / 2 + ax * (first + length), h / 2 + ay * (first + length)}};
+                    mask = SkShaders::LinearGradient(pts, SkGradient(SkGradient::Colors(colors, stops, SkTileMode::kClamp), {}));
+                }
+                SkPaint cut;
+                cut.setShader(mask);
+                cut.setBlendMode(SkBlendMode::kDstIn);
+                canvas->drawPaint(cut);
+                canvas->restore();
+            }
+            canvas->restore();
+            Pulse();
+        }
+        if (soft) canvas->restore();
+        if (grouped) canvas->restore();
+        return;
+    }
     if (!ov.feedback) for (const LayerEffect& e : l.effects) {
         if (e.hidden || e.id != "absent.videofeedback") continue;
         const float t = l.localTime(timeMs);
@@ -1595,10 +2790,21 @@ void DrawOne(SkCanvas* canvas, const std::vector<Layer>& siblings, const Layer& 
         }
         Override plain = ov;
         plain.feedback = true;
+        const bool grouped = !ov.blend && !IsNormal(l.blending) && !SeesPrevious(siblings, l);
+        if (grouped) {
+            SkPaint composite;
+            SetBlend(&composite, l, ShownOpacity(l, timeMs));
+            canvas->saveLayer(nullptr, &composite);
+            plain.blend = true;
+            plain.mode = SkBlendMode::kSrcOver;
+        }
         const bool inward = shrink < 1;
         float gain = 1;
         if (const sk_sp<SkImage> shown = trails && l.fillType == "media" ? pictures(l.mediaUri, l.id) : nullptr) {
-            gain = SkMatrix::Concat(canvas->getTotalMatrix(), placed).getMaxScale() * std::max(bounds.width() / shown->width(), bounds.height() / shown->height());
+            const SkRect src = MediaSourceRect(l, shown->width(), shown->height());
+            const float w = src.isEmpty() ? (float)shown->width() : src.width();
+            const float h = src.isEmpty() ? (float)shown->height() : src.height();
+            gain = SkMatrix::Concat(canvas->getTotalMatrix(), placed).getMaxScale() * std::max(bounds.width() / w, bounds.height() / h);
         }
         if (inward) DrawOne(canvas, siblings, l, timeMs, pictures, plain);
         const int n = (int)matrices.size();
@@ -1624,29 +2830,51 @@ void DrawOne(SkCanvas* canvas, const std::vector<Layer>& siblings, const Layer& 
                 DrawOne(canvas, siblings, l, at, pictures, plain);
             }
             canvas->restore();
-            if (gBreak) (*gBreak)();
+            Pulse();
         }
         if (!inward) DrawOne(canvas, siblings, l, timeMs, pictures, plain);
+        if (grouped) canvas->restore();
         return;
     }
     Echo echo;
     if (!ov.echoed && EchoOf(l, timeMs, &echo)) {
         Override plain = ov;
         plain.echoed = true;
+        const bool grouped = !ov.blend && !IsNormal(l.blending) && !SeesPrevious(siblings, l);
+        if (grouped) {
+            SkPaint composite;
+            SetBlend(&composite, l, ShownOpacity(l, timeMs));
+            canvas->saveLayer(nullptr, &composite);
+            plain.blend = true;
+            plain.mode = SkBlendMode::kSrcOver;
+        }
         auto past = [&](int i) {
             Override faded = plain;
             faded.alpha = ov.alpha * (1 + (echo.alpha - 1) * i / echo.count);
-            const double at = std::clamp(timeMs - 1000.0 * echo.seconds * i / echo.count, (double)l.startTime, (double)l.endTime);
+            const double want = timeMs - 1000.0 * echo.seconds * i / echo.count;
+            const double at = std::clamp(want, (double)l.startTime, (double)l.endTime);
+            SkVector early = echo.standard && want < at ? LeadOffset(l, std::max(want, at - 2000.0 / Fps()) - at) : SkVector{0, 0};
+            for (const Layer& s : siblings) {
+                if (l.parent == 0 || s.id != l.parent || &s == &l || early.isZero()) continue;
+                const Placement p = Effective(siblings, s, at, 1);
+                const SkV4 o = Turn(p.rotation) * p.tilt * SkV4{early.fX * p.scale.fX, early.fY * p.scale.fY, 0, 0};
+                early = {o.x, o.y};
+                break;
+            }
+            canvas->save();
+            canvas->translate(early.fX, early.fY);
             DrawOne(canvas, siblings, l, at, pictures, faded);
-            if (gBreak) (*gBreak)();
+            canvas->restore();
+            Pulse();
         };
         if (!echo.atop) for (int i = echo.count; i >= 1; i--) past(i);
         DrawOne(canvas, siblings, l, timeMs, pictures, plain);
         if (echo.atop) for (int i = 1; i <= echo.count; i++) past(i);
+        if (grouped) canvas->restore();
         return;
     }
     ShutterBlur shutter;
-    if (!ov.shuttered && ShutterBlurOf(l, timeMs, &shutter) && !SeesPrevious(siblings, l)) {
+    if (!ov.shuttered && ShutterBlurOf(l, timeMs, &shutter) && !(shutter.fast && SeesPrevious(siblings, l))) {
         DrawShuttered(canvas, siblings, l, timeMs, pictures, ov, shutter);
         return;
     }
@@ -1655,7 +2883,7 @@ void DrawOne(SkCanvas* canvas, const std::vector<Layer>& siblings, const Layer& 
     if (!(opacity > 0)) return;
     const bool group = l.kind == "embedScene";
     bool decorated = false;
-    const bool pixelEdged = PixelEdged(l, pictures);
+    const bool pixelEdged = EdgedByPixels(siblings, l, pictures);
     for (const Edge& e : l.borders) decorated |= ShaderBorder(l, e, t, pixelEdged);
     const bool shadow = ShadowOn(l);
     decorated = decorated || shadow || EffectsApply(siblings, l);
@@ -1683,7 +2911,7 @@ void DrawOne(SkCanvas* canvas, const std::vector<Layer>& siblings, const Layer& 
             }
         }
     };
-    const bool spilled = EffectsApply(siblings, l) && gEffects->spills && gEffects->spills(l);
+    const bool spilled = EffectsApply(siblings, l) && gEffects->spills && gEffects->spills(l, timeMs);
     if (!group && !decorated && !blended && !spilled && (opacity >= 1 || !overlaps)) {
         DrawContent(canvas, siblings, l, timeMs, opacity, false, pictures, repeated ? &copies : nullptr);
         centredBorders(canvas, opacity);
@@ -1691,27 +2919,46 @@ void DrawOne(SkCanvas* canvas, const std::vector<Layer>& siblings, const Layer& 
         SkPaint layerPaint;
         layerPaint.setAlphaf(opacity);
         if (ov.blend) layerPaint.setBlendMode(ov.mode);
-        else SetBlend(&layerPaint, l.blending);
+        else if (spilled && !blended && opacity >= 1) layerPaint.setBlendMode(SkBlendMode::kSrc);
+        else SetBlend(&layerPaint, l, opacity);
         if (shadow) {
             const Edge& s = l.shadow;
             const float sigma = std::max(s.size.get(0, t, 4), 0.0f) * 0.5f;
-            const SkColor4f color = ColorAt(s.color, t, kBlack, std::clamp(s.opacity.get(0, t, 1), 0.0f, 1.0f));
-            layerPaint.setImageFilter(SkImageFilters::DropShadow(s.offset.get(0, t, 3), s.offset.get(1, t, 3), sigma, sigma,
-                                                                 color, nullptr, nullptr));
+            const auto above = [](const std::vector<float>& v) { return !v.empty() && v[0] > 1; };
+            const bool strong = above(s.opacity.value) || std::any_of(s.opacity.keys.begin(), s.opacity.keys.end(), [&](const Keyframe& k) { return above(k.v); });
+            const float alpha = std::clamp(s.opacity.get(0, t, 1), 0.0f, strong ? 5.0f : 1.0f);
+            const SkColor4f color = ColorAt(s.color, t, kBlack, std::min(alpha, 1.0f));
+            if (alpha <= 1) {
+                layerPaint.setImageFilter(SkImageFilters::DropShadow(s.offset.get(0, t, 3), s.offset.get(1, t, 3), sigma, sigma,
+                                                                     color, nullptr, nullptr));
+            } else {
+                const float m[20] = {0, 0, 0, 0, color.fR, 0, 0, 0, 0, color.fG, 0, 0, 0, 0, color.fB, 0, 0, 0, color.fA * alpha, 0};
+                auto dense = SkImageFilters::ColorFilter(SkColorFilters::Matrix(m), SkImageFilters::Blur(sigma, sigma, nullptr));
+                layerPaint.setImageFilter(SkImageFilters::Merge(SkImageFilters::Offset(s.offset.get(0, t, 3), s.offset.get(1, t, 3), dense), nullptr));
+            }
         }
-        const bool sees = SeesPrevious(siblings, l);
+        const bool sees = SeesPrevious(siblings, l) && DrawnGlow().layer != l.id;
         if (!group && !sees && !spilled && !repeated && !EffectsApply(siblings, l)) {
             const SkRect area = SkRect::MakeLTRB(-1e6f, -1e6f, 1e6f, 1e6f);
-            const Recorded r = RecordInDevice(canvas, area, [&](SkCanvas* c) {
+            Recorded r = RecordInDevice(canvas, area, Tilts(l), [&](SkCanvas* c) {
                 DrawContent(c, siblings, l, timeMs, 1, decorated, pictures, repeated ? &copies : nullptr);
                 centredBorders(c, 1);
             });
+            if (r.tilted) r.bounded = TiltedBounds(canvas, siblings, l, timeMs, &r.bounds);
             canvas->saveLayer(r.bounded ? &r.bounds : nullptr, &layerPaint);
             PlayInDevice(canvas, r.picture.get());
             canvas->restore();
             return;
         }
-        canvas->saveLayer(SkCanvas::SaveLayerRec(nullptr, &layerPaint, sees ? SkCanvas::kInitWithPrevious_SaveLayerFlag : 0));
+        const bool hasBorder = std::any_of(l.borders.begin(), l.borders.end(), [](const Edge& e) { return e.enabled; });
+        if (spilled && gEffects->lifted(l) && !group && !blended && opacity >= 1 && !shadow && !centred && !repeated && !l.projected && !hasBorder) {
+            DrawContent(canvas, siblings, l, timeMs, 1, decorated, pictures, nullptr);
+            return;
+        }
+        SkRect box;
+        const bool held = !sees && canvas->getTotalMatrix().hasPerspective() && TiltedBounds(canvas, siblings, l, timeMs, &box);
+        if (sees) KeepLayer(canvas);
+        canvas->saveLayer(SkCanvas::SaveLayerRec(held ? &box : nullptr, &layerPaint, sees ? SkCanvas::kInitWithPrevious_SaveLayerFlag : 0));
         DrawContent(canvas, siblings, l, timeMs, 1, decorated, pictures, repeated ? &copies : nullptr);
         centredBorders(canvas, 1);
         canvas->restore();
@@ -1720,7 +2967,62 @@ void DrawOne(SkCanvas* canvas, const std::vector<Layer>& siblings, const Layer& 
 
 }
 
+PageScope::PageScope(int64_t group, int64_t page) : group(group), page(page), outer(gPage) { gPage = this; }
+PageScope::~PageScope() { gPage = outer; }
+
+std::vector<int64_t> GroupPages(const Layer& group) {
+    std::vector<int64_t> pages;
+    for (const Layer& l : group.inner()) {
+        if (!l.hidden && !CutsBelow(l) && l.kind != "camera" && l.kind != "light" && l.kind != "nullobj" && l.kind != "audio") pages.push_back(l.id);
+    }
+    return pages;
+}
+
+SkRect PageBounds(const Layer& group, int64_t page) {
+    const std::vector<Layer>& all = group.inner();
+    const auto own = std::find_if(all.begin(), all.end(), [&](const Layer& l) { return l.id == page; });
+    if (own == all.end()) return SkRect::MakeEmpty();
+    const double start = own->startTime;
+    std::vector<Layer> storage;
+    const std::vector<Layer>& list = SeeLayers(all, group.innerWidth, group.innerHeight, false, std::max(1, (int)group.retiming.fps), start, false, &storage) ? storage : all;
+    const auto seen = std::find_if(list.begin(), list.end(), [&](const Layer& l) { return l.id == page; });
+    SkRect box = seen == list.end() ? SkRect::MakeEmpty() : SelectionBounds(*seen, start, SiblingMatrix(list, *seen, start));
+    if (!box.isFinite() || (group.fixedPrecompose && !box.intersect(SkRect::MakeWH((float)group.innerWidth, (float)group.innerHeight)))) return SkRect::MakeEmpty();
+    return box;
+}
+
+static thread_local const Shifted* gShifted = nullptr;
+Shifted::Shifted(const SkCanvas* canvas, SkVector by, SkCanvas* target) : canvas(canvas), by(by), target(target), outer(gShifted) { gShifted = this; }
+Shifted::~Shifted() { gShifted = outer; }
+SkVector Shifted::Of(const SkCanvas* canvas) {
+    for (const Shifted* s = gShifted; s; s = s->outer) if (s->canvas == canvas) return s->by;
+    return {0, 0};
+}
+SkCanvas* Shifted::Target(SkCanvas* canvas) {
+    for (const Shifted* s = gShifted; s; s = s->outer) if (s->canvas == canvas) canvas = s->target;
+    return canvas;
+}
+
 void SetLayerBreak(const std::function<void()>* each) { gBreak = each; }
+void SetBreakEvery(bool every) { gBreakEvery = every; }
+const std::function<void()>* LayerBreak() { return gBreak; }
+void KeepLayer(SkCanvas* canvas) { if ((gBreak || gSettle) && gEffects && gEffects->keep) gEffects->keep(canvas); }
+static std::atomic<bool> gTight{false};
+void SetMemoryTight(bool tight) { gTight.store(tight, std::memory_order_relaxed); }
+bool MemoryTight() { return gTight.load(std::memory_order_relaxed); }
+
+void SetPreviewSettle(const std::function<void()>* settle) {
+    gSettle = settle;
+    gStopPreview.store(false, std::memory_order_relaxed);
+}
+
+void StopPreview() { gStopPreview.store(true, std::memory_order_relaxed); }
+
+int64_t TiltedDraws() { return gTilted; }
+
+int64_t LayerWork() { return gWork.load(std::memory_order_relaxed); }
+
+void NoteWork() { gWork.fetch_add(1, std::memory_order_relaxed); }
 
 bool ParticleEffect(const std::string& id) { return id == kParticles; }
 
@@ -1730,7 +3032,13 @@ void SetLayerEffects(const LayerEffects* effects, const Scene* scene, bool world
     gWorld = world;
 }
 
+sk_sp<SkImage> PictureCut(const std::string& uri, const SkImage* whole, SkIRect* box) {
+    return gEffects && gEffects->cut ? gEffects->cut(uri, whole, box) : nullptr;
+}
+
 bool WorldView() { return gWorld; }
+
+bool InsideGroup() { return gGroupDepth > 0; }
 
 bool EffectOwnerMatrix(int64_t owner, double timeMs, SkMatrix* matrix) {
     if (!gEffectList) return false;
@@ -1744,6 +3052,8 @@ bool EffectOwnerMatrix(int64_t owner, double timeMs, SkMatrix* matrix) {
 }
 
 int ProjectFps() { return Fps(); }
+
+SkSize ProjectSize() { return gScene ? SkSize::Make(gScene->width, gScene->height) : SkSize::MakeEmpty(); }
 
 const std::vector<Layer>* EffectSiblings() { return gEffectList; }
 
@@ -1794,7 +3104,9 @@ bool TextGuideBelow(const Layer& layer, float t, SkPath* path) {
 
 void ParseStyle(const XmlNode& n, Layer* l) {
     l->blending = AttrOf(n, "blending");
+    l->premulBlend = AttrOf(n, "blendSource") == "premul";
     l->clippingMask = AttrOf(n, "clippingMask") == "true";
+    l->ignoresCamera = AttrOf(n, "ignoreCamera") == "true";
     l->parent = strtoll(AttrOf(n, "parent").c_str(), nullptr, 10);
     l->pathLayer = strtoll(AttrOf(n, "pathLayer").c_str(), nullptr, 10);
     for (const auto& c : n.children) {
@@ -1863,11 +3175,12 @@ static bool Contains(const std::vector<Layer>& siblings, const Layer& l, double 
 
 static bool CutoutContains(const Layer& l, float t, const SkPath& path, const SkImage& mask, SkPoint local, float scale) {
     SkPixmap pixels;
-    const SkRect dst = MediaRect(l, path.getBounds(), mask.width(), mask.height());
-    if (dst.isEmpty() || !mask.peekPixels(&pixels)) return path.contains(local.fX, local.fY);
+    const SkRect src = MediaSourceRect(l, mask.width(), mask.height());
+    const SkRect dst = MediaRect(l, path.getBounds(), src.width(), src.height());
+    if (dst.isEmpty() || src.isEmpty() || !mask.peekPixels(&pixels)) return path.contains(local.fX, local.fY);
     auto seen = [&](SkPoint q) {
-        const int x = (int)std::floor((q.fX - dst.left()) / dst.width() * pixels.width());
-        const int y = (int)std::floor((q.fY - dst.top()) / dst.height() * pixels.height());
+        const int x = (int)std::floor(src.left() + (q.fX - dst.left()) / dst.width() * src.width());
+        const int y = (int)std::floor(src.top() + (q.fY - dst.top()) / dst.height() * src.height());
         return x >= 0 && y >= 0 && x < pixels.width() && y < pixels.height() && path.contains(q.fX, q.fY) && pixels.getAlphaf(x, y) >= 0.5f;
     };
     if (seen(local)) return true;
@@ -1880,12 +3193,25 @@ static bool CutoutContains(const Layer& l, float t, const SkPath& path, const Sk
     return false;
 }
 
+static bool CropFrame(const Layer& l, float t, SkRect* box, size_t before = SIZE_MAX) {
+    const auto end = l.effects.begin() + (ptrdiff_t)std::min(before, l.effects.size());
+    const bool on = std::any_of(l.effects.begin(), end, [&](const LayerEffect& e) {
+        return !e.hidden && e.id == "absent.crop" && (e.value("left", t, 0) > 0 || e.value("top", t, 0) > 0 || e.value("right", t, 0) > 0 || e.value("bottom", t, 0) > 0);
+    });
+    if (on) *box = CroppedBox(l, t, before);
+    return on;
+}
+
 static bool ContainsOne(const std::vector<Layer>& siblings, const Layer& l, double timeMs, SkPoint p, const MediaPictures& masks) {
     const SkMatrix matrix = SiblingMatrix(siblings, l, timeMs);
     SkMatrix inverse;
+    if (SkRect cut; l.kind == "model" && !CropFrame(l, l.localTime(timeMs), &cut) && ModelAt(l, timeMs, p)) return true;
     if (!matrix.invert(&inverse)) return false;
     if (matrix.hasPerspective() && !(inverse.mapPointToHomogeneous(p).fZ > 0)) return false;
     const SkPoint local = inverse.mapPoint(p);
+    SkRect crop;
+    if (CropFrame(l, l.localTime(timeMs), &crop) && !crop.contains(local.fX, local.fY)) return false;
+    if (BrushMasked(l) && BrushMaskHides(l, local)) return false;
     if (l.kind == "drawing") return DrawingContains(l, local);
     if (l.kind != "embedScene") {
         const float t = l.localTime(timeMs);
@@ -1916,58 +3242,101 @@ static float DrawnOutset(const Layer& l, float t) {
     return std::isfinite(most) ? most : 0;
 }
 
-static bool ContentRect(const Layer& l, double timeMs, const SkMatrix& matrix, SkRect* out, bool drawn = false) {
-    const SkPath shape = ShapePath(l, l.localTime(timeMs));
+static bool ContentRect(const Layer& l, double timeMs, const SkMatrix& matrix, SkRect* out, bool drawn = false, bool cropped = false, size_t before = SIZE_MAX, bool inked) {
+    const float t = l.localTime(timeMs);
+    const SkPath shape = ShapePath(l, t);
     if (shape.isEmpty()) return false;
-    const float grow = drawn ? DrawnOutset(l, l.localTime(timeMs)) : 0;
-    *out = matrix.mapRect(shape.getBounds().makeOutset(grow, grow));
+    const SkRect frame = matrix.mapRect(shape.getBounds());
+    SkRect crop;
+    const bool cut = cropped && CropFrame(l, t, &crop, before);
+    float grow = drawn ? DrawnOutset(l, t) * (inked ? 2 : 1) : 0;
+    SkRect body = cut ? crop : shape.getBounds();
+    if (inked && l.text) body.join(TextInkBounds(l));
+    if (inked) for (const FreehandStroke& s : l.strokes) grow = std::max(grow, s.width);
+    *out = matrix.mapRect(body.makeOutset(grow, grow));
     if (l.kind != "embedScene") return true;
     const double innerTime = NestedTime(l, timeMs);
-    if (innerTime >= 0 && (l.innerBackground >> 24) != 0) return true;
+    const bool backed = innerTime >= 0 && (l.innerBackground >> 24) != 0;
+    if (inked ? l.fixedPrecompose : backed) return true;
     const SkMatrix origin = SkMatrix::Concat(matrix, SkMatrix::Translate(-l.innerWidth / 2.0f, -l.innerHeight / 2.0f));
-    float left = INFINITY, top = INFINITY, right = -INFINITY, bottom = -INFINITY;
+    SkRect content = backed ? frame : SkRect::MakeEmpty();
+    bool any = backed;
     SkRect child;
     for (const Layer& c : l.inner()) {
         if (innerTime < 0 || !c.activeAt(innerTime) || c.kind == "nullobj" || c.kind == "camera" || c.kind == "light") continue;
-        if (!ContentRect(c, innerTime, SkMatrix::Concat(origin, SiblingMatrix(l.inner(), c, innerTime)), &child, drawn)) continue;
-        left = std::min(left, child.fLeft);
-        top = std::min(top, child.fTop);
-        right = std::max(right, child.fRight);
-        bottom = std::max(bottom, child.fBottom);
+        if (inked && Unseen(c, innerTime)) continue;
+        const bool tiled = drawn && gEffects && gEffects->wraps && gEffects->wraps(c);
+        if (!ContentRect(c, innerTime, SkMatrix::Concat(origin, SiblingMatrix(l.inner(), c, innerTime)), &child, drawn, cropped && !tiled, SIZE_MAX, inked)) continue;
+        if (tiled && !frame.contains(child) && !c.projected && DrawnOutset(c, c.localTime(innerTime)) == 0 && Effective(l.inner(), c, innerTime, 0).tilt == SkM44()) {
+            const auto last = std::find_if(c.effects.rbegin(), c.effects.rend(), [](const LayerEffect& e) { return !e.hidden; });
+            if (last != c.effects.rend() && last->id == "absent.tiles") child = frame;
+        }
+        if (c.blending == "mask") {
+            if (any && !content.intersect(child)) any = false;
+            continue;
+        }
+        if (c.blending == "exclude") continue;
+        if (any) content.join(child);
+        else content = child;
+        any = true;
     }
-    if (left <= right && top <= bottom) *out = SkRect::MakeLTRB(left, top, right, bottom);
-    return true;
+    if (any && (!(cut || (drawn && l.fixedPrecompose)) || content.intersect(*out))) *out = content;
+    return any || !inked;
 }
 
-SkRect SelectionBounds(const Layer& layer, double timeMs, const SkMatrix& matrix) {
+static SkRect FrameBounds(const Layer& layer, double timeMs, const SkMatrix& matrix, bool cropped) {
     if (matrix.hasPerspective()) {
         SkPoint corners[4];
-        SelectionBounds(layer, timeMs, SkMatrix::I()).toQuad(corners);
+        FrameBounds(layer, timeMs, SkMatrix::I(), cropped).toQuad(corners);
         for (int i = 0; i < 4; i++) {
             const SkPoint3 h = matrix.mapPointToHomogeneous(corners[i]);
-            if (!(h.fZ >= 1)) return SkRect::MakeEmpty();
+            if (!(h.fZ >= kNearPlane)) return SkRect::MakeEmpty();
             corners[i] = {h.fX / h.fZ, h.fY / h.fZ};
         }
         SkRect bounds;
         bounds.setBounds({corners, 4});
         return bounds.isFinite() ? bounds : SkRect::MakeEmpty();
     }
-    if (layer.kind != "embedScene") return ShapePath(layer, layer.localTime(timeMs)).makeTransform(matrix).getBounds();
+    if (layer.kind != "embedScene") {
+        const float t = layer.localTime(timeMs);
+        SkRect crop;
+        return cropped && CropFrame(layer, t, &crop) ? matrix.mapRect(crop) : ShapePath(layer, t).makeTransform(matrix).getBounds();
+    }
     SkRect bounds = SkRect::MakeEmpty();
-    ContentRect(layer, timeMs, matrix, &bounds);
+    ContentRect(layer, timeMs, matrix, &bounds, false, cropped);
     return bounds;
 }
 
-SkRect DrawnBounds(const Layer& layer, double timeMs, const SkMatrix& matrix) {
-    if (matrix.hasPerspective() || layer.kind != "embedScene") return SelectionBounds(layer, timeMs, matrix);
+SkRect SelectionBounds(const Layer& layer, double timeMs, const SkMatrix& matrix) { return FrameBounds(layer, timeMs, matrix, true); }
+
+SkRect DrawnBounds(const Layer& layer, double timeMs, const SkMatrix& matrix, size_t before) {
+    if (matrix.hasPerspective() || layer.kind != "embedScene") return FrameBounds(layer, timeMs, matrix, false);
     SkRect bounds = SkRect::MakeEmpty();
-    ContentRect(layer, timeMs, matrix, &bounds, true);
+    ContentRect(layer, timeMs, matrix, &bounds, true, true, before);
     return bounds;
+}
+
+SkRect WholeContent(const Layer& layer) {
+    if (layer.kind != "embedScene") return ShapePath(layer, 0).getBounds();
+    SkRect all = SkRect::MakeEmpty();
+    const SkMatrix origin = SkMatrix::Translate(-layer.innerWidth / 2.0f, -layer.innerHeight / 2.0f);
+    for (const Layer& c : layer.inner()) {
+        if (c.kind == "nullobj" || c.kind == "camera" || c.kind == "light" || c.kind == "audio") continue;
+        const SkRect own = WholeContent(c);
+        std::vector<double> times{(double)c.startTime};
+        const auto add = [&](const Keyframe& k) { times.push_back(c.startTime + (double)k.t * (c.endTime - c.startTime)); };
+        for (const Anim* a : {&c.location, &c.pivot, &c.scale, &c.rotation}) {
+            for (size_t i = 0; i + 1 < a->keys.size(); i += std::max<size_t>(a->keys.size() / 16, 1)) add(a->keys[i]);
+            if (!a->keys.empty()) add(a->keys.back());
+        }
+        for (double at : times) all.join(SkMatrix::Concat(origin, SiblingMatrix(layer.inner(), c, at)).mapRect(own));
+    }
+    return all;
 }
 
 bool ContentIconBounds(const Layer& layer, SkRect* bounds) {
     if (layer.kind == "drawing") *bounds = DrawingBounds(layer).getBounds();
-    else if (layer.kind == "embedScene") *bounds = SelectionBounds(layer, 0, SkMatrix::I());
+    else if (layer.kind == "embedScene") *bounds = FrameBounds(layer, 0, SkMatrix::I(), false);
     else return false;
     return true;
 }
@@ -1983,38 +3352,65 @@ void DrawContentIcon(SkCanvas* canvas, const Layer& layer, const MediaPictures& 
 static std::mutex gOrientedLock;
 static std::set<std::string> gOrientedIds;
 
-void NoteOrientedEffect(const std::string& id) {
+void NoteOrientedEffect(const std::string& id, bool oriented) {
     std::lock_guard<std::mutex> hold(gOrientedLock);
-    gOrientedIds.insert(id);
+    if (oriented) gOrientedIds.insert(id);
+    else gOrientedIds.erase(id);
+}
+
+bool FacesForward(const Layer& l) {
+    std::lock_guard<std::mutex> hold(gOrientedLock);
+    return std::any_of(l.effects.begin(), l.effects.end(), [](const LayerEffect& e) { return !e.hidden && gOrientedIds.count(e.id); });
 }
 
 static void FaceForward(std::vector<Layer>* seen) {
-    std::lock_guard<std::mutex> hold(gOrientedLock);
-    if (gOrientedIds.empty()) return;
-    for (Layer& l : *seen) {
-        if (l.projected && std::any_of(l.effects.begin(), l.effects.end(), [](const LayerEffect& e) { return !e.hidden && gOrientedIds.count(e.id); })) {
-            l.projected = false;
-        }
-    }
+    for (Layer& l : *seen) l.projected = l.projected && !FacesForward(l);
 }
 
-static const std::vector<Layer>& SeenProject(const Scene& scene, double timeMs, std::vector<Layer>* storage) {
-    if (!SeeLayers(scene.layers, scene.width, scene.height, true, scene.fps, timeMs, scene.depthOrder, storage, scene.depthOrder && scene.pieceOrder)) return scene.layers;
+static const std::vector<Layer>& SeenProject(const Scene& scene, const std::vector<Layer>& layers, double timeMs, std::vector<Layer>* storage) {
+    if (!SeeLayers(layers, scene.width, scene.height, true, scene.fps, timeMs, scene.depthOrder, storage, scene.depthOrder && scene.pieceOrder)) return layers;
     FaceForward(storage);
     SplitSeen(storage, timeMs);
     return *storage;
 }
 
+static bool ProjectBody(const Scene& scene, const Layer& camera, double timeMs, SkPoint seen[5]) {
+    SkM44 eye, lens;
+    if (!camera.activeAt(timeMs) || !SpaceViewMatrices(scene.width, scene.height, &eye, &lens)) return false;
+    const CameraBody body = BodyOf(scene, camera, timeMs);
+    for (int i = 0; i < 5; i++) {
+        const SkV3& at = i < 4 ? body.corners[i] : body.eye;
+        const SkV4 c = (lens * eye).map(at.x, at.y, at.z, 1);
+        if (!(c.w >= 1)) return false;
+        seen[i] = {c.x / c.w, c.y / c.w};
+    }
+    return true;
+}
+
+SkRect SeenBounds(const Scene& scene, const Layer& layer, double timeMs) {
+    if (SkPoint seen[5]; SpaceViewOn() && layer.kind == "camera") return ProjectBody(scene, layer, timeMs, seen) ? SkRect::BoundsOrEmpty(seen) : SkRect::MakeEmpty();
+    if (SpaceViewOn() && layer.kind == "model") return ModelBounds(Sighted(scene.layers, layer, scene.width, scene.height, timeMs, scene.depthOrder), timeMs);
+    return SelectionBounds(layer, timeMs, WorldMatrix(scene, layer, timeMs));
+}
+
 int64_t TopLayerAt(const Scene& scene, double timeMs, float x, float y, const MediaPictures& masks) {
-    std::vector<Layer> storage;
-    const std::vector<Layer>& list = SeenProject(scene, timeMs, &storage);
+    std::vector<Layer> spread, storage;
+    const std::vector<Layer>& list = SeenProject(scene, SpreadCopies(scene.layers, timeMs, &spread) ? spread : scene.layers, timeMs, &storage);
     for (auto it = list.rbegin(); it != list.rend(); ++it) {
         if (depth::Inside(it->sight.cuts, {x, y}) && Contains(list, *it, timeMs, {x, y}, scene.width, scene.height, masks)) return it->id;
+    }
+    if (SpaceViewOn()) {
+        for (auto it = scene.layers.rbegin(); it != scene.layers.rend(); ++it) {
+            SkPoint p[5];
+            if (it->kind != "camera" || !ProjectBody(scene, *it, timeMs, p)) continue;
+            for (int i = 0; i < 4; i++) if (InTriangle({x, y}, p[4], p[i], p[(i + 1) % 4]) || (i < 2 && InTriangle({x, y}, p[0], p[i + 1], p[i + 2]))) return it->id;
+        }
+        return 0;
     }
     if (CameraViewOn()) return 0;
     for (auto it = scene.layers.rbegin(); it != scene.layers.rend(); ++it) {
         SkPoint frame[4];
-        if (it->kind == "camera" && it->activeAt(timeMs) && CameraFrame(scene.layers, *it, scene.width, scene.height, timeMs, frame) &&
+        if (it->kind == "camera" && it->activeAt(timeMs) && CameraFrame(scene.layers, *it, scene.width, scene.height, timeMs, frame, scene.depthOrder) &&
             SkPath::Polygon({frame, 4}, true).contains(x, y)) return it->id;
     }
     return 0;
@@ -2022,15 +3418,16 @@ int64_t TopLayerAt(const Scene& scene, double timeMs, float x, float y, const Me
 
 SkMatrix WorldMatrix(const Scene& scene, const Layer& layer, double timeMs) {
     std::vector<Layer> storage;
-    const std::vector<Layer>& list = SeenProject(scene, timeMs, &storage);
+    const std::vector<Layer>& list = SeenProject(scene, scene.layers, timeMs, &storage);
     for (const Layer& l : list) if (l.id == layer.id) return SiblingMatrix(list, l, timeMs);
     return SiblingMatrix(scene.layers, layer, timeMs);
 }
 
 bool SelectionQuad(const Scene& scene, const Layer& layer, double timeMs, SkPoint corners[4], const LayerEffects* effects) {
-    SelectionBounds(layer, timeMs, SkMatrix::I()).toQuad(corners);
+    const float mark = std::min(scene.width, scene.height) * 0.1f;
+    (layer.kind == "nullobj" ? SkRect::MakeLTRB(-mark, -mark, mark, mark) : SelectionBounds(layer, timeMs, SkMatrix::I())).toQuad(corners);
     std::vector<Layer> storage;
-    const std::vector<Layer>& list = SeenProject(scene, timeMs, &storage);
+    const std::vector<Layer>& list = SeenProject(scene, scene.layers, timeMs, &storage);
     const auto seen = std::find_if(list.begin(), list.end(), [&](const Layer& l) { return l.id == layer.id; });
     const SkMatrix m = seen != list.end() ? SiblingMatrix(list, *seen, timeMs) : SiblingMatrix(scene.layers, layer, timeMs);
     if (!m.hasPerspective()) {
@@ -2038,7 +3435,7 @@ bool SelectionQuad(const Scene& scene, const Layer& layer, double timeMs, SkPoin
         if (effects && effects->turn) effects->turn(seen != list.end() ? *seen : layer, timeMs, corners);
         return true;
     }
-    constexpr float kNear = 1;
+    constexpr float kNear = kNearPlane;
     SkPoint3 h[4], out[4];
     bool placed[4] = {};
     for (int i = 0; i < 4; i++) h[i] = m.mapPointToHomogeneous(corners[i]);
@@ -2068,8 +3465,48 @@ bool SelectionQuad(const Scene& scene, const Layer& layer, double timeMs, SkPoin
     return std::all_of(corners, corners + 4, [](const SkPoint& c) { return c.isFinite(); });
 }
 
+const Layer* LookTarget(const std::vector<Layer>& siblings, const Layer& camera) {
+    if (camera.camera.lookAt == 0) return nullptr;
+    for (const Layer& s : siblings) if (s.id == camera.camera.lookAt && s.id != camera.id) return &s;
+    return nullptr;
+}
+
 Placement EffectivePlacement(const std::vector<Layer>& siblings, const Layer& layer, double timeMs) {
     return Effective(siblings, layer, timeMs, 0);
+}
+
+bool SpreadCopies(const std::vector<Layer>& layers, double timeMs, std::vector<Layer>* out) {
+    constexpr size_t kMostCopies = 256;
+    if (std::none_of(layers.begin(), layers.end(), Spreads)) return false;
+    out->clear();
+    for (size_t i = 0; i < layers.size(); i++) {
+        const Layer& l = layers[i];
+        out->push_back(l);
+        const LayerEffect* e = l.activeAt(timeMs) && Spreads(l) ? CopiesOn(l) : nullptr;
+        if (!e) continue;
+        out->back().copy.on = true;
+        while (!l.clippingMask && i + 1 < layers.size() && layers[i + 1].clippingMask) out->push_back(layers[++i]);
+        const float t = l.localTime(timeMs);
+        const auto count = [&](const char* name, float fallback) { return std::clamp((int)std::lround(std::min(Setting(*e, name, t, fallback), 1000.0f)), 1, (int)kMostCopies); };
+        const int across = count("countX", 3), down = count("countY", 1), deep = count("countZ", 3);
+        const bool mirrored[3] = {Setting(*e, "mirrorX", t, 0) > 0.5f, Setting(*e, "mirrorY", t, 0) > 0.5f, Setting(*e, "mirrorZ", t, 0) > 0.5f};
+        const bool aside[2] = {l.pivot.get(0, t, 0) != 0, l.pivot.get(1, t, 0) != 0};
+        size_t made = 1;
+        for (int z = 0; z < deep; z++) for (int y = 0; y < down; y++) for (int x = 0; x < across; x++) for (int flips = 0; flips < 8 && made < kMostCopies; flips++) {
+            if (x + y + z + flips == 0) continue;
+            if ((flips & 1 && !(mirrored[0] && (x || aside[0]))) || (flips & 2 && !(mirrored[1] && (y || aside[1]))) || (flips & 4 && !(mirrored[2] && z))) continue;
+            out->push_back(l);
+            out->back().copy = {x, y, z, flips, true};
+            made++;
+        }
+    }
+    return true;
+}
+
+bool StillPicture(const Scene& scene, double from, double to, int64_t selected, const LayerEffects& effects) {
+    if (!(from <= to)) return false;
+    const Layer* chosen = selected ? scene.layer(selected) : nullptr;
+    return (!chosen || SteadyPlacement(scene.layers, *chosen, from, to, 0)) && StillList(scene.layers, from, to, effects, 0);
 }
 
 namespace {
@@ -2082,13 +3519,26 @@ bool InheritEffects(const std::vector<Layer>& layers, std::vector<Layer>* out) {
     *out = layers;
     for (Layer& l : *out) {
         int64_t up = l.parent;
+        std::vector<int64_t> seen{l.id};
         for (int depth = 0; up != 0 && depth < kMaxParentDepth; depth++) {
-            auto parent = std::find_if(layers.begin(), layers.end(), [&](const Layer& p) { return p.id == up && p.id != l.id; });
+            if (std::find(seen.begin(), seen.end(), up) != seen.end()) break;
+            seen.push_back(up);
+            auto parent = std::find_if(layers.begin(), layers.end(), [&](const Layer& p) { return p.id == up; });
             if (parent == layers.end()) break;
+            const double from = parent->startTime, span = parent->endTime - parent->startTime, own = std::max(1, l.endTime - l.startTime);
+            const auto retime = [&](float t) { return (float)((from + t * span - l.startTime) / own); };
             for (const LayerEffect& e : parent->effects) {
                 if (!Shared(e)) continue;
-                l.effects.push_back(e);
-                l.effects.back().owner = parent->id;
+                LayerEffect& copy = l.effects.emplace_back(e);
+                copy.owner = parent->id;
+                copy.ownerStart = parent->startTime;
+                for (Property& p : copy.props) {
+                    for (Keyframe& k : p.anim.keys) k.t = retime(k.t);
+                    p.anim.lead.t = retime(p.anim.lead.t);
+                    p.anim.loopPause = (float)(p.anim.loopPause * span / own);
+                    p.anim.linkStart = l.startTime;
+                    p.anim.linkEnd = l.startTime + (int)own;
+                }
             }
             up = parent->parent;
         }
@@ -2101,9 +3551,10 @@ bool Mixable(const std::vector<Layer>& layers, const Layer& l, double timeMs) {
     if (std::any_of(l.borders.begin(), l.borders.end(), [](const Edge& e) { return e.enabled; })) return false;
     Echo echo;
     ShutterBlur shutter;
-    if (EchoOf(l, timeMs, &echo) || ShutterBlurOf(l, timeMs, &shutter)) return false;
+    TimeSlice slice;
+    if (EchoOf(l, timeMs, &echo) || ShutterBlurOf(l, timeMs, &shutter) || TimeSliceOf(l, timeMs, &slice)) return false;
     const bool effects = EffectsApply(layers, l);
-    if (effects && (gEffects->lifted(l) || gEffects->behind(l) || (gEffects->spills && gEffects->spills(l)))) return false;
+    if (effects && (gEffects->lifted(l) || gEffects->behind(l) || (gEffects->spills && gEffects->spills(l, timeMs)))) return false;
     const float t = l.localTime(timeMs);
     int last = -1;
     bool emits = false, deep = false, tinted = false;
@@ -2134,12 +3585,12 @@ void Collect(SkCanvas* canvas, const std::vector<Layer>& layers, const Layer& l,
     if (!l.activeAt(timeMs)) return;
     const float t = l.localTime(timeMs);
     const float opacity = std::clamp(l.opacity.get(0, t, 1) * MotionOpacity(l, timeMs), 0.0f, 1.0f);
-    if (!(opacity > 0) || (l.fillType == "media" && !pictures(l.mediaUri, l.id))) return;
+    if (!(opacity > 0) || !HasMediaPicture(layers, l, timeMs, pictures)) return;
     pass->target = &l;
     pass->depth = l.sight.depth;
     pass->perPixel = DepthPerPixel(l, timeMs);
     pass->look = SkPaint();
-    SetBlend(&pass->look, l.blending);
+    SetBlend(&pass->look, l, opacity);
     SeenFlat(l, timeMs, &pass->flat);
     {
         depth::Scope scope(pass);
@@ -2148,10 +3599,105 @@ void Collect(SkCanvas* canvas, const std::vector<Layer>& layers, const Layer& l,
     pass->target = nullptr;
 }
 
+struct Shade {
+    float strength = 0, softness = 0;
+    SkRect area = SkRect::MakeEmpty();
+    std::deque<Cast> casts;
+};
+
+std::vector<Shade> ShadesOn(const std::vector<Layer>& layers, const LightSet& lights, const Layer& l, double timeMs) {
+    std::vector<Shade> shades;
+    if (!TakesShadow(l, timeMs) || SeesPrevious(layers, l)) return shades;
+    float clear = 1, blur = 0;
+    depth::Flat flat;
+    SkRect area = SkRect::MakeEmpty();
+    if (SeenFlat(l, timeMs, &flat) && flat.count >= 3) {
+        area = SkRect::BoundsOrEmpty({flat.corners.data(), (size_t)flat.count});
+        const float room = 2 + 0.1f * std::max(area.width(), area.height());
+        area.outset(room, room);
+    }
+    for (size_t k = l.sight.layer->effects.size(); k < l.effects.size(); k++) {
+        const LayerEffect& e = l.effects[k];
+        if (e.id == "absent.solid") clear *= 1 - e.value("amount", 0, 0);
+        else if (e.id == "absent.blur") blur += e.value("strength", 0, 0);
+    }
+    for (int i = 0; i < lights.count; i++) {
+        const Light& light = lights.lights[(size_t)i];
+        if (!light.shadow || !(clear > 0)) continue;
+        Shade shade{light.strength * clear, light.softness + 2 * blur, area, {}};
+        for (const Layer& thrower : *l.sight.layers) {
+            if (CutsBelow(thrower)) continue;
+            Cast& cast = shade.casts.emplace_back();
+            if (!CastOnto(l, thrower, light, timeMs, &cast) ||
+                (!area.isEmpty() && !cast.area.isEmpty() && !SkRect::Intersects(area, cast.area.makeOutset(2 * shade.softness * cast.soft.fX, 2 * shade.softness * cast.soft.fY)))) shade.casts.pop_back();
+            else if (SeesPrevious(layers, cast.layer)) cast.layer.effects.clear();
+        }
+        if (!shade.casts.empty()) shades.push_back(std::move(shade));
+    }
+    return shades;
+}
+
+void DrawShades(SkCanvas* canvas, const std::vector<Layer>& layers, const std::vector<Shade>& shades, double timeMs, const MediaPictures& pictures) {
+    for (const Shade& shade : shades) {
+        const float black[20] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, shade.strength, 0};
+        SkPaint dark;
+        dark.setBlendMode(SkBlendMode::kSrcATop);
+        dark.setColorFilter(SkColorFilters::Matrix(black));
+        canvas->save();
+        if (!shade.area.isEmpty()) canvas->clipRect(shade.area);
+        canvas->saveLayer(nullptr, &dark);
+        const auto near = [](float x, float y) { return std::max(x, y) <= 1.25f * std::min(x, y); };
+        std::vector<char> drawn(shade.casts.size());
+        for (size_t i = 0; i < shade.casts.size(); i++) {
+            if (drawn[i]) continue;
+            const Cast& first = shade.casts[i];
+            std::vector<const Cast*> together;
+            SkRect area = SkRect::MakeEmpty();
+            bool bounded = true, solid = false;
+            for (size_t k = i; k < shade.casts.size(); k++) {
+                const Cast& cast = shade.casts[k];
+                if (drawn[k] || (k > i && (!first.edge.empty() || !cast.edge.empty() || !near(first.soft.fX, cast.soft.fX) || !near(first.soft.fY, cast.soft.fY)))) continue;
+                drawn[k] = 1;
+                together.push_back(&cast);
+                bounded = bounded && !cast.area.isEmpty();
+                area.join(cast.area);
+                solid = solid || cast.layer.kind == "model";
+            }
+            const float least = solid ? 0.5f * PixelUnit(canvas) : 0, soft = shade.softness / 2;
+            SkPaint blur;
+            if (soft > 0 || least > 0) blur.setImageFilter(SkImageFilters::Blur(std::clamp(soft * first.soft.fX, least, 500.0f), std::clamp(soft * first.soft.fY, least, 500.0f), nullptr));
+            canvas->save();
+            if (!first.edge.empty()) depth::Clip(canvas, first.edge.data(), (int)first.edge.size());
+            canvas->saveLayer(bounded ? &area : nullptr, &blur);
+            for (const Cast* cast : together) {
+                canvas->save();
+                canvas->concat(cast->onto);
+                if (cast->cut) {
+                    const SkM44 before = canvas->getLocalToDevice();
+                    canvas->concat(SiblingMatrix(layers, cast->layer, timeMs));
+                    canvas->clipPath(cast->part, true);
+                    canvas->setMatrix(before);
+                }
+                Override plain;
+                plain.blend = !IsNormal(cast->layer.blending);
+                plain.shuttered = true;
+                DrawOne(canvas, layers, cast->layer, timeMs, pictures, plain);
+                canvas->restore();
+            }
+            canvas->restore();
+            canvas->restore();
+            Pulse();
+        }
+        canvas->restore();
+        canvas->restore();
+    }
+}
+
 void DrawList(SkCanvas* canvas, const std::vector<Layer>& listed, int width, int height, bool top, double timeMs,
-              const MediaPictures& pictures) {
-    std::vector<Layer> inherited, storage;
-    const std::vector<Layer>& source = InheritEffects(listed, &inherited) ? inherited : listed;
+              const MediaPictures& pictures, int64_t only) {
+    std::vector<Layer> inherited, spread, storage;
+    const std::vector<Layer>& whole = InheritEffects(listed, &inherited) ? inherited : listed;
+    const std::vector<Layer>& source = SpreadCopies(whole, timeMs, &spread) ? spread : whole;
     const bool pieces = gScene && gScene->depthOrder && gScene->pieceOrder;
     const bool seen = SeeLayers(source, width, height, top, gScene ? gScene->fps : 30, timeMs, gScene && gScene->depthOrder, &storage, pieces);
     if (seen) FaceForward(&storage);
@@ -2159,22 +3705,34 @@ void DrawList(SkCanvas* canvas, const std::vector<Layer>& listed, int width, int
     const std::vector<Layer>& layers = seen ? storage : source;
     const std::vector<Layer>* const outer = gEffectList;
     gEffectList = &layers;
+    LightSet lights;
+    if (seen && std::any_of(source.begin(), source.end(), [](const Layer& l) { return l.castsShadows; })) lights = SceneLights(source, timeMs);
+    const bool shaded = std::any_of(lights.lights.begin(), lights.lights.end(), [](const Light& l) { return l.shadow; });
     const auto drawStackOf = [&](size_t i, size_t end) {
         const Layer& base = layers[i];
-        if (end == i + 1) {
+        const std::vector<Shade> shades = shaded ? ShadesOn(layers, lights, base, timeMs) : std::vector<Shade>();
+        if (end == i + 1 && shades.empty()) {
             DrawOne(canvas, layers, base, timeMs, pictures, Override());
-            if (top && gBreak && EffectsApply(layers, base)) (*gBreak)();
+            if (base.activeAt(timeMs) && (gBreakEvery || EffectsApply(layers, base) || ReadsBelow(base))) Pulse();
             return;
         }
         if (!base.activeAt(timeMs)) return;
         const float t = base.localTime(timeMs);
         SkPaint stack;
         stack.setAlphaf(std::clamp(base.opacity.get(0, t, 1) * MotionOpacity(base, timeMs), 0.0f, 1.0f));
-        SetBlend(&stack, base.blending);
-        canvas->saveLayer(nullptr, &stack);
+        SetBlend(&stack, base, ShownOpacity(base, timeMs));
+        Echo echo;
+        TimeSlice slice;
+        const bool seeded = SeesPrevious(layers, base) && !EchoOf(base, timeMs, &echo) && !TimeSliceOf(base, timeMs, &slice) && !base.effect("absent.videofeedback") &&
+                            HasMediaPicture(layers, base, timeMs, pictures);
+        SkRect hold;
+        const bool held = end == i + 1 && !seeded && TiltedBounds(canvas, layers, base, timeMs, &hold);
+        if (seeded) KeepLayer(canvas);
+        canvas->saveLayer(SkCanvas::SaveLayerRec(held ? &hold : nullptr, &stack, seeded ? SkCanvas::kInitWithPrevious_SaveLayerFlag : 0));
         Override plain;
         plain.blend = true;
         plain.unitOpacity = true;
+        if (seeded) plain.mode = SkBlendMode::kSrc;
         DrawOne(canvas, layers, base, timeMs, pictures, plain);
         Override clipped;
         clipped.blend = true;
@@ -2186,10 +3744,12 @@ void DrawList(SkCanvas* canvas, const std::vector<Layer>& listed, int width, int
                 DrawOne(canvas, layers, layers[k], timeMs, pictures, clipped);
                 continue;
             }
+            KeepLayer(canvas);
             canvas->saveLayer(SkCanvas::SaveLayerRec(nullptr, &atop, SkCanvas::kInitWithPrevious_SaveLayerFlag));
             DrawOne(canvas, layers, layers[k], timeMs, pictures, Override());
             canvas->restore();
         }
+        DrawShades(canvas, layers, shades, timeMs, pictures);
         canvas->restore();
     };
     const auto drawStack = [&](size_t i, size_t end) {
@@ -2205,8 +3765,14 @@ void DrawList(SkCanvas* canvas, const std::vector<Layer>& listed, int width, int
         while (end < layers.size() && layers[end].clippingMask) end++;
         return end;
     };
-    const bool mixing = seen && pieces;
+    const bool mixing = seen && pieces && !only;
+    bool chosen = false;
     for (size_t i = 0; i < layers.size();) {
+        chosen = layers[i].id == only || (chosen && CutsBelow(layers[i]));
+        if (only && !chosen) {
+            i = after(i);
+            continue;
+        }
         if (!mixing || layers[i].sight.run == 0) {
             const size_t end = after(i);
             drawStack(i, end);
@@ -2223,7 +3789,7 @@ void DrawList(SkCanvas* canvas, const std::vector<Layer>& listed, int width, int
             if (idle) continue;
             if (end == i + 1 && Mixable(layers, l, timeMs)) {
                 Collect(canvas, layers, l, timeMs, pictures, &pass);
-                if (gBreak && EffectsApply(layers, l)) (*gBreak)();
+                if (EffectsApply(layers, l)) Pulse();
             } else {
                 depth::Flat flat;
                 SeenFlat(l, timeMs, &flat);
@@ -2235,6 +3801,46 @@ void DrawList(SkCanvas* canvas, const std::vector<Layer>& listed, int width, int
     gEffectList = outer;
 }
 
+}
+
+void DrawThrowers(SkCanvas* canvas, const Layer& model, const Lamp& lamp, double timeMs, const MediaPictures& pictures) {
+    static const sk_sp<SkRuntimeEffect> effect = SkRuntimeEffect::MakeForShader(SkString("uniform float3 plane; half4 main(float2 p) { return half4(half3(saturate(dot(plane, float3(p, 1)))), 1); }")).effect;
+    const Sight& s = model.sight;
+    if (!effect || !s.layers) return;
+    const std::vector<Layer>& siblings = gEffectList ? *gEffectList : *s.layers;
+    struct Thrown {
+        Layer layer;
+        depth::Flat flat;
+    };
+    std::vector<Thrown> list;
+    for (const Layer& l : *s.layers) {
+        if (CutsBelow(l) || !ThrowsShadow(s, l, timeMs)) continue;
+        Thrown one{LitLayer(s, l, lamp), {}};
+        if (!SeenFlat(one.layer, timeMs, &one.flat)) continue;
+        if (SeesPrevious(siblings, one.layer)) one.layer.effects.clear();
+        list.push_back(std::move(one));
+    }
+    std::stable_sort(list.begin(), list.end(), [](const Thrown& a, const Thrown& b) { return a.flat.q < b.flat.q; });
+    for (const Thrown& one : list) {
+        Override plain;
+        plain.blend = !IsNormal(one.layer.blending);
+        plain.shuttered = true;
+        if (one.layer.kind == "model") {
+            DrawOne(canvas, siblings, one.layer, timeMs, pictures, plain);
+            continue;
+        }
+        const bool sloped = one.flat.count >= 3;
+        SkRuntimeShaderBuilder b(effect);
+        b.uniform("plane") = SkV3{(float)(sloped ? one.flat.plane[0] : 0) * lamp.span, (float)(sloped ? one.flat.plane[1] : 0) * lamp.span,
+                                  (float)((sloped ? one.flat.plane[2] : one.flat.q) - lamp.from) * lamp.span};
+        SkPaint code;
+        code.setShader(b.makeShader());
+        code.setBlendMode(SkBlendMode::kSrcIn);
+        canvas->saveLayer(SkCanvas::SaveLayerRec(nullptr, nullptr, SkCanvas::kF16ColorType));
+        DrawOne(canvas, siblings, one.layer, timeMs, pictures, plain);
+        canvas->drawPaint(code);
+        canvas->restore();
+    }
 }
 
 void DrawLayerList(SkCanvas* canvas, const Scene& scene, const std::vector<Layer>& layers, double timeMs, const MediaPictures& pictures) {

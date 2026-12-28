@@ -5,7 +5,6 @@ import android.net.Uri
 import app.absentmotion.desk.DeskMedia
 import app.absentmotion.engine.EngineThread
 import app.absentmotion.engine.variableRate
-import app.absentmotion.pc.engine.FfmpegVideoSource
 import app.absentmotion.export.Smoothing
 import app.absentmotion.export.FrameInterpolation
 import app.absentmotion.export.MotionBlur
@@ -59,8 +58,8 @@ class DeskEngineFeaturesTest {
 
     @Test fun exportBlendFlowAndBlurChangeVideo() = runBlocking {
         val video = out.resolve("smooth.mp4")
-        val process = ProcessBuilder(DeskMedia.ffmpeg, "-nostdin", "-v", "error", "-y", "-i", "../testdata/media/test-video.mp4",
-            "-t", "0.8", "-vf", "scale=64:36,fps=5", "-c:v", "mpeg4", "-an", video.path).start()
+        val process = ProcessBuilder(app.absentmotion.Judge.ffmpeg, "-nostdin", "-v", "error", "-y", "-i", "../testdata/media/test-video.mp4",
+            "-t", "0.8", "-vf", "scale=64:36,fps=5", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-an", video.path).start()
         assertEquals(0, process.waitFor())
         val uri = Uri.fromFile(video).toString()
         val xml = """<scene title="x" width="64" height="36" totalTime="800" fps="10" bgcolor="#ff000000"><media uri="$uri" type="video/mp4" width="64" height="36" duration="800000" fps="5"/><shape id="1" startTime="0" endTime="800" fillType="media" fillVideo="$uri" outTime="800" mediaFillMode="stretch" s=".rect"><transform><location value="32,18,0"/></transform><property name="size" type="vec2" value="32,18"/></shape></scene>"""
@@ -74,6 +73,65 @@ class DeskEngineFeaturesTest {
         } finally { engine.close() }
     }
 
+    private fun movingBox(name: String, frames: Int, box: (Int) -> Int?): String {
+        val folder = out.resolve(name).also { it.deleteRecursively(); it.mkdirs() }
+        for (k in 0 until frames) {
+            val image = BufferedImage(320, 180, BufferedImage.TYPE_INT_RGB)
+            for (y in 0 until 180) for (x in 0 until 320) image.setRGB(x, y, if (box(k) == null) 0xe0c040 + (x / 20 + y / 20) % 2 * 0x100030 else 0x102030 + (x / 9 * 7 + y / 11 * 13) % 5 * 0x060606)
+            box(k)?.let { left -> for (y in 70 until 110) for (x in left until left + 40) image.setRGB(x, y, if ((x - left) / 8 % 2 == 0) 0xffffff else 0xd0d0d0) }
+            ImageIO.write(image, "png", folder.resolve("%02d.png".format(k)))
+        }
+        val video = out.resolve("$name.mp4")
+        val process = ProcessBuilder(app.absentmotion.Judge.ffmpeg, "-nostdin", "-v", "error", "-y", "-framerate", "10", "-i", folder.resolve("%02d.png").path,
+            "-c:v", "libx264", "-crf", "6", "-pix_fmt", "yuv420p", video.path).start()
+        assertEquals(0, process.waitFor())
+        val uri = Uri.fromFile(video).toString()
+        val length = frames * 100
+        return """<scene title="x" width="320" height="180" totalTime="${length * 4}" fps="40" bgcolor="#ff000000"><media uri="$uri" type="video/mp4" width="320" height="180" duration="${length * 1000}" fps="10"/><shape id="1" startTime="0" endTime="${length * 4}" fillType="media" fillVideo="$uri" outTime="$length" speed="0.25" mediaFillMode="stretch" s=".rect"><transform><location value="160,90,0"/></transform><property name="size" type="vec2" value="160,90"/></shape></scene>"""
+    }
+
+    private val slow = Smoothing(FrameInterpolation.Flow, slow = true)
+
+    @Test fun quickSlowMotionMovesTheBoxInsteadOfMixingTwoPictures() = runBlocking {
+        val xml = movingBox("box", 5) { 60 + it * 32 }
+        val engine = EngineThread(0xff000000.toInt(), context)
+        try {
+            for (step in listOf(5, 6, 7, 9, 10, 11)) {
+                val pixels = engine.exportSession(xml, slow, 40) { still(step * 100, 320, 180) }!!
+                fun light(x: Int) = pixels[(90 * 320 + x) * 4 + 1].toInt() and 255
+                val left = 60 + step * 8
+                assertTrue("step $step: the box is drawn at $left", (left + 4 until left + 36).all { light(it) > 180 })
+                assertTrue("step $step: nothing is left beside it", ((0 until left - 4) + (left + 44 until 320)).count { light(it) >= 90 } <= 3)
+            }
+        } finally { engine.close() }
+    }
+
+    @Test fun quickSlowMotionShowsNoPictureBetweenTwoShots() = runBlocking {
+        val xml = movingBox("cut", 4) { if (it < 2) 60 + it * 32 else null }
+        val engine = EngineThread(0xff000000.toInt(), context)
+        try {
+            val (before, first, second, third, after) = engine.exportSession(xml, slow, 40) { listOf(400, 500, 600, 700, 800).map { still(it, 320, 180)!! } }
+            assertTrue("the first quarter still shows the old shot", first.contentEquals(before))
+            assertTrue("from the middle on the new shot is shown", second.contentEquals(after) && third.contentEquals(after))
+            assertTrue(!before.contentEquals(after))
+        } finally { engine.close() }
+    }
+
+    @Test fun picturesOfOnePairAreTheSameInAnyOrder() = runBlocking {
+        val xml = movingBox("order", 4) { 40 + it * 24 }
+        val engine = EngineThread(0xff000000.toInt(), context)
+        try {
+            for (setting in listOf(slow, Smoothing(FrameInterpolation.Flow), slow.copy(blur = MotionBlur.High))) {
+                val times = listOf(100, 200, 300, 500, 600)
+                val together = engine.exportSession(xml, setting, 40) { times.map { still(it, 320, 180)!! } }
+                for ((k, time) in times.withIndex()) {
+                    val alone = engine.exportSession(xml, setting, 40) { still(time, 320, 180) }!!
+                    assertTrue("$setting at $time", alone.contentEquals(together[k]))
+                }
+            }
+        } finally { engine.close() }
+    }
+
     @Test fun fastMotionBlurIsOneSmoothStreak() = runBlocking {
         val xml = """<scene title="mb" width="640" height="120" totalTime="1000" fps="30" bgcolor="#ff000000"><shape id="1" startTime="0" endTime="999" fillType="color" mediaFillMode="fill" s=".rect"><transform><location><kf t="0" v="-300,60,0"/><kf t="1" v="7000,60,0"/></location></transform><fillColor value="#ffffffff"/><property name="size" type="vec2" value="20,40"/><effect id="absent.motionblur" hidden="false"/></shape></scene>"""
         val engine = EngineThread(0xff000000.toInt(), context)
@@ -83,14 +141,14 @@ class DeskEngineFeaturesTest {
             val stripes = steps.zipWithNext().count { (a, b) -> a * b < 0 }
             assertTrue("the streak shows $stripes stripes", stripes <= 2)
             fun lit(x: Int) = pixels[(60 * 640 + x) * 4].toInt() and 0xff
-            assertTrue("the blur trails behind the layer like Alight's", lit(190) < 8 && lit(100) > 20)
+            assertTrue("the blur is centred on the layer like Alight's", lit(100) > 20 && lit(190) > 20 && lit(320) < 8)
         } finally { engine.close() }
     }
 
     @Test fun smoothingKeepsHigherRateSourceFrames() = runBlocking {
         val video = out.resolve("thirty.mp4")
-        val process = ProcessBuilder(DeskMedia.ffmpeg, "-nostdin", "-v", "error", "-y", "-i", "../testdata/media/test-video.mp4",
-            "-t", "0.5", "-vf", "scale=64:36", "-c:v", "mpeg4", "-an", video.path).start()
+        val process = ProcessBuilder(app.absentmotion.Judge.ffmpeg, "-nostdin", "-v", "error", "-y", "-i", "../testdata/media/test-video.mp4",
+            "-t", "0.5", "-vf", "scale=64:36", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-an", video.path).start()
         assertEquals(0, process.waitFor())
         val uri = Uri.fromFile(video).toString()
         val xml = """<scene title="x" width="64" height="36" totalTime="500" fps="10" bgcolor="#ff000000"><media uri="$uri" type="video/mp4" width="64" height="36" duration="500000" fps="30"/><shape id="1" startTime="0" endTime="500" fillType="media" fillVideo="$uri" outTime="500" mediaFillMode="stretch" s=".rect"><transform><location value="32,18,0"/></transform><property name="size" type="vec2" value="32,18"/></shape></scene>"""
@@ -104,8 +162,8 @@ class DeskEngineFeaturesTest {
 
     @Test fun nestedVideoIsDrawnAndSmoothed() = runBlocking {
         val video = out.resolve("nested.mp4")
-        val process = ProcessBuilder(DeskMedia.ffmpeg, "-nostdin", "-v", "error", "-y", "-i", "../testdata/media/test-video.mp4",
-            "-t", "0.8", "-vf", "scale=64:36,fps=5", "-c:v", "mpeg4", "-an", video.path).start()
+        val process = ProcessBuilder(app.absentmotion.Judge.ffmpeg, "-nostdin", "-v", "error", "-y", "-i", "../testdata/media/test-video.mp4",
+            "-t", "0.8", "-vf", "scale=64:36,fps=5", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-an", video.path).start()
         assertEquals(0, process.waitFor())
         val uri = Uri.fromFile(video).toString()
         val xml = """<scene title="x" width="64" height="36" totalTime="800" fps="10" bgcolor="#ff000000"><media uri="$uri" type="video/mp4" width="64" height="36" duration="800000" fps="5"/><embedScene id="2" startTime="0" endTime="800"><transform><location value="32,18,0"/></transform><scene width="64" height="36" totalTime="800" fps="10" retime="off" bgcolor="#00000000"><shape id="1" startTime="0" endTime="800" fillType="media" fillVideo="$uri" outTime="800" mediaFillMode="stretch" s=".rect"><transform><location value="32,18,0"/></transform><property name="size" type="vec2" value="32,18"/></shape></scene></embedScene></scene>"""
@@ -121,14 +179,14 @@ class DeskEngineFeaturesTest {
     @Test fun variableRateFramesAreDecodedAtTheirTimestamps() = runBlocking {
         val source = File("../testdata/media/test-video.mp4").absoluteFile
         val video = out.resolve("variable.mkv")
-        val process = ProcessBuilder(DeskMedia.ffmpeg, "-nostdin", "-v", "error", "-y", "-i", source.path, "-vf",
-            "select=eq(n\\,0)+eq(n\\,3)+eq(n\\,12),scale=64:36", "-fps_mode", "vfr", "-c:v", "ffv1", video.path).start()
+        val process = ProcessBuilder(app.absentmotion.Judge.ffmpeg, "-nostdin", "-v", "error", "-y", "-i", source.path, "-vf",
+            "select=eq(n\\,0)+eq(n\\,3)+eq(n\\,12),scale=64:36", "-fps_mode", "vfr", "-c:v", "libx264", "-pix_fmt", "yuv420p", video.path).start()
         assertEquals(0, process.waitFor())
         val uri = Uri.fromFile(video).toString()
         val timestamps = VideoSources.timestamps(context, uri)
         assertEquals(3, timestamps.size)
         assertTrue(timestamps.variableRate())
-        FfmpegVideoSource(video, DeskMedia.ffmpeg, DeskMedia.ffprobe).use { reader ->
+        MediaEngine.current.videoSource(video).use { reader ->
             val first = reader.frameExact(timestamps[0])!!.rgba
             val second = reader.frameExact(timestamps[1])!!.rgba
             val third = reader.frameExact(timestamps[2])!!.rgba
@@ -143,12 +201,40 @@ class DeskEngineFeaturesTest {
         } finally { engine.close() }
     }
 
+    @Test fun lateVideoStreamsAreReadOnTheirOwnClock() = runBlocking {
+        val video = out.resolve("late-video.mkv").also { it.delete() }
+        val process = ProcessBuilder(app.absentmotion.Judge.ffmpeg, "-nostdin", "-v", "error", "-y", "-itsoffset", "0.5", "-f", "lavfi", "-i", "testsrc=size=64x48:rate=10:duration=2",
+            "-f", "lavfi", "-i", "sine=duration=2.5", "-c:v", "ffv1", "-c:a", "pcm_s16le", video.path).start()
+        assertEquals(0, process.waitFor())
+        val stamps = VideoSources.timestamps(context, Uri.fromFile(video).toString())
+        assertEquals(0L, stamps[0])
+        MediaEngine.current.videoSource(video).use { reader ->
+            val first = reader.frameExact(stamps[0])!!.rgba.copyOf()
+            val fifth = reader.frameExact(stamps[5])!!.rgba.copyOf()
+            assertTrue(!first.contentEquals(fifth))
+            assertTrue(reader.frame(0)!!.rgba.contentEquals(first))
+            assertTrue(reader.frame(500)!!.rgba.contentEquals(fifth))
+        }
+    }
+
+    @Test fun hdrClipsAreNotCompressedAsSdr() {
+        val hlg = out.resolve("hlg.mp4").also { it.delete() }
+        val made = ProcessBuilder(app.absentmotion.Judge.ffmpeg, "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=64x48:rate=10:duration=1",
+            "-vf", "format=yuv420p10le,setparams=color_trc=arib-std-b67:color_primaries=bt2020:colorspace=bt2020nc", "-c:v", "libx264", hlg.path).start()
+        assertEquals(0, made.waitFor())
+        val small = out.resolve("hlg-small.mp4").also { it.delete() }
+        MediaEngine.current.compress(hlg, app.absentmotion.tools.VideoJob(64, 48, 10, 200_000, 0, false, 0), false, 1_000_000, small, 0, 0, {}) { true }
+        val color = ProcessBuilder(app.absentmotion.Judge.ffprobe, "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=color_space,color_transfer,color_primaries", "-of", "csv=p=0", small.path)
+            .start().inputStream.bufferedReader().readText().trim()
+        assertEquals("bt2020nc,arib-std-b67,bt2020", color)
+    }
+
     @Test fun highRateVideoKeepsItsFrameRate() {
         val video = out.resolve("high-rate.mkv")
-        val process = ProcessBuilder(DeskMedia.ffmpeg, "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=64x48:rate=240",
+        val process = ProcessBuilder(app.absentmotion.Judge.ffmpeg, "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=64x48:rate=240",
             "-frames:v", "24", "-c:v", "ffv1", video.path).start()
         assertEquals(0, process.waitFor())
-        FfmpegVideoSource(video, DeskMedia.ffmpeg, DeskMedia.ffprobe).use { reader ->
+        MediaEngine.current.videoSource(video).use { reader ->
             assertTrue(reader.info.fps > 200)
             val first = reader.frame(0)!!.rgba.copyOf()
             val later = reader.frame(25)!!.rgba.copyOf()
@@ -179,11 +265,11 @@ class DeskEngineFeaturesTest {
             ImageIO.write(image, "png", out.resolve("track-$frame.png"))
         }
         val video = out.resolve("track.mkv")
-        val process = ProcessBuilder(DeskMedia.ffmpeg, "-nostdin", "-v", "error", "-y", "-framerate", "5", "-i", out.resolve("track-%d.png").path,
-            "-c:v", "ffv1", video.path).start()
+        val process = ProcessBuilder(app.absentmotion.Judge.ffmpeg, "-nostdin", "-v", "error", "-y", "-framerate", "5", "-i", out.resolve("track-%d.png").path,
+            "-c:v", "libx264", "-crf", "10", "-pix_fmt", "yuv420p", video.path).start()
         assertEquals(0, process.waitFor())
         FrameReader(context, Uri.fromFile(video).toString()).use { reader ->
-            MotionTracker(listOf(Pt(48f, 48f))).use { tracker ->
+            MotionTracker(listOf(Pt(48f, 48f)), MotionTracker.model(context)).use { tracker ->
                 var end: TrackResult? = null
                 assertEquals(5, reader.read(reader.timestamps.toList()) { _, frame -> end = tracker.track(frame.luma(1)) })
                 assertTrue(end != null && !end!!.lost)

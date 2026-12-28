@@ -1,6 +1,7 @@
 package app.absentmotion.ui.home
 
 import android.content.ClipData
+import app.absentmotion.ui.AppDialog
 import android.content.ClipboardManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,10 +23,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -51,6 +50,7 @@ import app.absentmotion.library.CrashLogs
 import app.absentmotion.platform.DialogStatusBarIcons
 import app.absentmotion.platform.LocalContext
 import app.absentmotion.platform.sheetDialogProperties
+import app.absentmotion.ui.adaptive.LocalAdaptiveSpace
 import app.absentmotion.ui.editor.PhoneScreen
 import app.absentmotion.ui.export.ExportIcons
 import app.absentmotion.ui.theme.Am
@@ -66,32 +66,38 @@ fun CrashLogsScreen(onClose: () -> Unit) {
             DialogStatusBarIcons(darkIcons = Am.Card.luminance() > 0.5f)
             Box(Modifier.fillMaxSize().background(Am.SheetBg)) {
                 val shown = open
-                if (shown == null) CrashList(onClose) { open = it } else CrashDetails(shown) { open = null }
+                if (LocalAdaptiveSpace.current?.wide == true && shown != null) {
+                    Row(Modifier.fillMaxSize()) {
+                        Box(Modifier.weight(0.42f).fillMaxSize()) { CrashList(onClose, { open = null }) { open = it } }
+                        Box(Modifier.weight(0.58f).fillMaxSize()) { CrashDetails(shown) { open = null } }
+                    }
+                } else if (shown == null) CrashList(onClose, { open = null }) { open = it } else CrashDetails(shown) { open = null }
             }
         }
     }
 }
 
 @Composable
-private fun CrashList(onClose: () -> Unit, onOpen: (CrashEntry) -> Unit) {
+private fun CrashList(onClose: () -> Unit, onCleared: () -> Unit, onOpen: (CrashEntry) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var cleared by remember { mutableIntStateOf(0) }
     var asking by remember { mutableStateOf(false) }
     val logs by produceState<List<CrashEntry>?>(null, cleared) { value = withContext(Dispatchers.IO) { CrashLogs.list(context) } }
-    if (asking) AlertDialog(
+    if (asking) AppDialog(
         onDismissRequest = { asking = false },
         title = { Text(stringResource(R.string.crash_logs_delete_all), color = Am.Navy) },
         confirmButton = {
-            TextButton({
+            DialogPill(stringResource(R.string.delete)) {
                 asking = false
                 scope.launch {
                     withContext(Dispatchers.IO) { CrashLogs.clear(context) }
                     cleared++
+                    onCleared()
                 }
-            }) { Text(stringResource(R.string.delete), color = Am.Navy) }
+            }
         },
-        dismissButton = { TextButton({ asking = false }) { Text(stringResource(R.string.cancel), color = Am.Navy) } },
+        dismissButton = { DialogPill(stringResource(R.string.cancel), primary = false) { asking = false } },
         containerColor = Am.Card,
     )
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {

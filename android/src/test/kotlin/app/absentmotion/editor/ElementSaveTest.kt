@@ -65,13 +65,14 @@ class ElementSaveTest {
                 layer("nullobj", 4, null, listOf(prop("location", 0f to "220,200,0"))),
                 layer("shape", 5, 4, listOf(prop("location", 0f to "10,0,0"))),
             )))
-        val saved = host.elementNodes(host.layer(9)!!, null).map(::Layer).associateBy { it.id }
-        val child = saved.getValue(5)
-        assertNull(child.node["parent"])
-        assertEquals(230f, child.x(0), 1e-3f)
-        assertEquals(360f, child.x(1000), 1e-3f)
-        assertEquals(2f, child.at(1000, 30).scale[0], 1e-3f)
-        assertEquals(295f, child.x(500), 1e-2f)
+        val nodes = host.elementNodes(host.layer(9)!!, null)
+        val scene = sceneOf(*nodes.toTypedArray())
+        val child = scene.layer(5)!!
+        assertEquals("4", child.node["parent"])
+        assertEquals(230f, scene.place(child, 0).x, 1e-3f)
+        assertEquals(360f, scene.place(child, 1000).x, 1e-3f)
+        assertEquals(2f, scene.place(child, 1000).sx, 1e-3f)
+        assertEquals(295f, scene.place(child, 500).x, 1e-2f)
     }
     @Test fun aTrimmedOrHiddenGroupIsSavedWholeSoItsCutAndVisibilityStay() {
         val inner = listOf(layer("shape", 5, null, listOf(prop("location", 0f to "300,200,0"))))
@@ -80,6 +81,17 @@ class ElementSaveTest {
         val hidden = group(prop("location", 0f to "200,200,0"), inner = inner).with("hidden", "true")
         assertEquals("true", sceneOf(hidden).let { it.elementNodes(it.layer(9)!!, null).single()["hidden"] })
         assertEquals("shape", sceneOf(group(prop("location", 0f to "200,200,0"), inner = inner)).let { it.elementNodes(it.layer(9)!!, null).single().name })
+    }
+
+    @Test fun aGroupWithDepthIsSavedWholeSoItsPiecesKeepTheirPerspective() {
+        fun saved(group: XmlNode) = sceneOf(group).let { it.elementNodes(it.layer(9)!!, null).single().name }
+        val flat = layer("shape", 5, null, listOf(prop("location", 0f to "300,200,0")))
+        val deep = layer("shape", 5, null, listOf(prop("location", 0f to "300,200,-400")))
+        val diving = layer("shape", 5, null, listOf(prop("location", 0f to "300,200,0", 1f to "300,200,-100")))
+        val tilted = layer("shape", 5, null, listOf(prop("location", 0f to "300,200,0"), prop("tilt", 0f to "0,30")))
+        assertEquals("shape", saved(group(prop("location", 0f to "200,200,0"), inner = listOf(flat))))
+        for (piece in listOf(deep, diving, tilted)) assertEquals("embedScene", saved(group(prop("location", 0f to "200,200,0"), inner = listOf(piece))))
+        assertEquals("embedScene", saved(group(prop("location", 0f to "200,200,80"), inner = listOf(flat))))
     }
 
     @Test fun boundsAreSampledBetweenKeyframesSoALongRotatingBarIsNotCropped() {

@@ -25,6 +25,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
@@ -147,33 +148,37 @@ internal fun TurnTab(state: EditorState, layer: Layer, turn: Turn) {
         }
     }
     Box(
-        Modifier.fillMaxSize().pointerInput(state) {
-            awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false)
-                var fingers = 1
-                var moved = false
-                do {
-                    val event = awaitPointerEvent()
-                    fingers = maxOf(fingers, event.changes.size)
-                    if (!moved) moved = fingers > 1 || (event.changes.first().position - down.position).getDistance() > viewConfiguration.touchSlop
-                    if (moved) {
-                        state.turner?.invoke(if (fingers > 1) Offset.Zero else event.calculatePan() / density, if (fingers > 1) event.calculateRotation() else 0f)
-                        event.changes.forEach { it.consume() }
-                    }
-                } while (event.changes.any { it.pressed })
-                if (moved) state.endGesture()
-            }
+        Modifier.fillMaxSize().then(app.absentmotion.platform.dragPastEdge()).pointerInput(state) {
+            turnGestures(state)
         },
     ) {
         TrackpadCorners()
         Text(stringResource(R.string.drag_here_to_rotate_in_3d), Modifier.align(Alignment.Center).padding(horizontal = 22.px), color = PanelCaption, maxLines = 1, softWrap = false, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(9.sp, 15.sp, 0.5.sp))
         Column(Modifier.align(Alignment.TopCenter).padding(top = 17.px)) {
             Row(horizontalArrangement = Arrangement.spacedBy(20.px)) {
-                for (i in 0..2) NumberBox(formatFixed(values[i], 1) + "º", if (turn.linked(i, axis)) Am.Accent else Am.OnDark, Modifier.width(177.px).height(70.px), fontSize = 13.5f) { openKeypad(i) }
+                for (i in 0..2) NumberBox(formatFixed(values[i], 1) + "º", if (turn.linked(i, axis)) Am.Accent else Am.OnDark, Modifier.width(177.px).height(70.px), fontSize = 13.5f, onSelect = { axis = i }) { openKeypad(i) }
             }
             Row(Modifier.height(23.px), Arrangement.spacedBy(20.px)) {
                 for (label in labels) Caption(label, Modifier.width(177.px).fillMaxHeight())
             }
         }
+    }
+}
+
+internal suspend fun PointerInputScope.turnGestures(state: EditorState) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        var fingers = 1
+        var moved = false
+        do {
+            val event = awaitPointerEvent()
+            fingers = maxOf(fingers, event.changes.size)
+            if (!moved) moved = fingers > 1 || (event.changes.first().position - down.position).getDistance() > viewConfiguration.touchSlop
+            if (moved) {
+                state.turner?.invoke(if (fingers > 1) Offset.Zero else event.calculatePan() / density, if (fingers > 1) event.calculateRotation() else 0f)
+                event.changes.forEach { it.consume() }
+            }
+        } while (event.changes.any { it.pressed })
+        if (moved) state.endGesture()
     }
 }

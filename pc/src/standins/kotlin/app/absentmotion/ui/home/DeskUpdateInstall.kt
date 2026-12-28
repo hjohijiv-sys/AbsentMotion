@@ -97,7 +97,7 @@ nohup "${'$'}launcher" >/dev/null 2>&1 &
 """
 
 internal fun windowsScript(pid: Long, msi: String, launcher: String, result: String, log: String): String {
-    fun quoted(text: String) = "'" + text.replace("'", "''") + "'"
+    fun quoted(text: String) = "'" + text.replace(Regex("['\u2018-\u201B]")) { it.value + it.value } + "'"
     return """${'$'}ErrorActionPreference = 'SilentlyContinue'
 ${'$'}pidToWait = $pid
 ${'$'}msi = ${quoted(msi)}
@@ -116,7 +116,7 @@ function Leftovers { Get-Process | Where-Object { ${'$'}_.Path -and ${'$'}_.Path
 Leftovers | ForEach-Object { ${'$'}_.CloseMainWindow() | Out-Null }
 for (${'$'}i = 0; ${'$'}i -lt 50 -and (Leftovers); ${'$'}i++) { Start-Sleep -Milliseconds 100 }
 Leftovers | Stop-Process -Force
-${'$'}run = Start-Process -FilePath 'msiexec.exe' -ArgumentList @('/i', ('"' + ${'$'}msi + '"'), ('INSTALLDIR="' + ${'$'}folder + '"'), '/passive', '/norestart', '/L*v', ('"' + ${'$'}log + '"')) -Wait -PassThru
+${'$'}run = Start-Process -FilePath 'msiexec.exe' -ArgumentList @('/i', ('"' + ${'$'}msi + '"'), ('INSTALLDIR="' + ${'$'}folder.TrimEnd('\') + '"'), '/passive', '/norestart', '/L*v', ('"' + ${'$'}log + '"')) -Wait -PassThru
 Set-Content -LiteralPath ${'$'}result -Value ('exit ' + ${'$'}run.ExitCode)
 if (-not (Test-Path -LiteralPath ${'$'}launcher)) {
     ${'$'}entry = Get-ChildItem 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall', 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall' | Get-ItemProperty | Where-Object { ${'$'}_.DisplayName -eq 'AbsentMotion' -and ${'$'}_.InstallLocation } | Select-Object -First 1
@@ -142,7 +142,7 @@ internal object UpdateInstall {
     fun supports(file: File, site: InstallSite? = installSite()): Boolean {
         val name = file.name.lowercase()
         return when (site?.kind) {
-            InstallKind.Msi -> name.endsWith(".msi")
+            InstallKind.Msi -> name.endsWith(".msi") || name.endsWith("-setup.exe")
             InstallKind.Setup -> name.endsWith(".ampack")
             InstallKind.MacApp -> name.endsWith("-update.zip")
             InstallKind.Tarball -> name.endsWith(".tar.gz")
@@ -156,7 +156,11 @@ internal object UpdateInstall {
         result.delete()
         work.mkdirs()
         return when (site.kind) {
-            InstallKind.Msi -> PendingInstall(windowsCommand(windowsScript(pid, file.path, site.target.path, result.path, File(work, INSTALL_LOG).path)), result)
+            InstallKind.Msi -> if (file.name.lowercase().endsWith("-setup.exe")) {
+                run(listOf(file.path, "--probe"))
+                PendingInstall(listOf(file.path, "--update", "--payload", file.path, "--wait-pid", pid.toString(), "--dir", site.target.parentFile.path,
+                    "--result", result.path, "--log", File(work, INSTALL_LOG).path), result)
+            } else PendingInstall(windowsCommand(windowsScript(pid, file.path, site.target.path, result.path, File(work, INSTALL_LOG).path)), result)
             InstallKind.Setup -> {
                 val setup = File(work, SETUP_EXE)
                 File(site.target.parentFile, SETUP_EXE).copyTo(setup, overwrite = true)
@@ -225,7 +229,8 @@ internal object UpdateInstall {
         if (helper?.isAlive == true) return null
         install.result?.let { runCatching { it.delete() } }
         val process = try {
-            ProcessBuilder(detached(install.command)).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start()
+            ProcessBuilder(detached(install.command)).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                .apply { environment().remove("APPIMAGE"); environment().remove("APPDIR"); environment().remove("_JPACKAGE_LAUNCHER") }.start()
         } catch (e: IOException) {
             return startFailure(e.message.orEmpty())
         }
@@ -269,10 +274,12 @@ internal object UpdateInstall {
     }
 
     fun failureOf(raw: String): String? {
-        val text = raw.lines().map { it.trim() }.lastOrNull { it.isNotEmpty() }.orEmpty()
+        val lines = raw.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        val text = lines.lastOrNull().orEmpty()
         return when {
             text.isEmpty() || text == "ok" || text.startsWith("ok ") -> null
-            text == "started" || text.startsWith("stage") -> "the updater was stopped"
+            text == "started" || text.startsWith("stage") || text.startsWith("held by ") -> "the updater was stopped"
+            text == "fail files were in use" -> lines.lastOrNull { it.startsWith("held by ") }?.let { "files were in use (" + it.removePrefix("held by ").trim() + ")" } ?: "files were in use"
             text.startsWith("fail") -> text.removePrefix("fail").trim().ifEmpty { "unknown" }
             text.startsWith("exit") -> text.removePrefix("exit").trim().takeIf { it !in setOf("0", "3010") }?.let { "installer code " + it.ifEmpty { "unknown" } }
             else -> "unknown"

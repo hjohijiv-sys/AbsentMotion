@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <iosfwd>
 #include <vector>
 
 struct ANativeWindow;
@@ -16,6 +17,7 @@ struct SnapGuide {
     bool vertical;
     float at;
     bool wide;
+    bool operator==(const SnapGuide&) const = default;
 };
 
 struct PreviewOptions {
@@ -26,9 +28,15 @@ struct PreviewOptions {
     std::vector<int64_t> ids;
     std::vector<SnapGuide> guides;
     float refPx = 0;
+    int madeFor = 0;
+    bool operator==(const PreviewOptions&) const = default;
 };
 
+constexpr int kSamePicture = 100;
+
 struct Target;
+struct VideoCopy;
+void FinishVideoCopy(VideoCopy* copy);
 
 struct FrameCrop {
     int left = 0, top = 0, right = 0, bottom = 0;
@@ -38,6 +46,7 @@ struct InterpolationParams {
     int divisor = 4, levels = 5, iterations = 6, warps = 1;
     float alpha = 0.15f;
     int fuse = 4;
+    bool slow = false;
     bool operator==(const InterpolationParams&) const = default;
 };
 
@@ -61,6 +70,8 @@ struct MoshParams {
 };
 
 void SetPipelineDir(const std::string& dir);
+int MemoryState();
+int GraphicsMegabytes();
 
 class Engine {
 public:
@@ -75,13 +86,18 @@ public:
 
     virtual std::string timing(Target* target) = 0;
 
-    virtual bool setScene(const std::string& xml, std::string* error) = 0;
+    virtual bool setScene(const std::string& xml, std::string* error, bool keepHeld = false) = 0;
+    virtual bool setScene(std::istream& source, std::string* error, bool keepHeld = false) = 0;
 
+    virtual void setAudio(int64_t source, std::vector<uint8_t> data) = 0;
     virtual std::string loadEffect(const std::string& xml) = 0;
+
+    virtual void forgetHeld() = 0;
 
     virtual int maxPictureSize() const = 0;
     virtual bool setPicture(const std::string& uri, int64_t layerId, AHardwareBuffer* buffer,
-                            const void* pixels, int width, int height, size_t rowBytes, bool opaque, int colorStandard = 0, int colorRange = 0, const FrameCrop& crop = {}) = 0;
+                            const void* pixels, int width, int height, size_t rowBytes, bool opaque, int colorStandard = 0, int colorRange = 0, const FrameCrop& crop = {},
+                            VideoCopy** later = nullptr, bool* small = nullptr) = 0;
     virtual bool setVideoFrame(const std::string& uri, int64_t layerId, int64_t pts, AHardwareBuffer* buffer, int colorStandard = 0, int colorRange = 0, const FrameCrop& crop = {}) = 0;
     virtual bool interpolateVideo(const std::string& uri, int64_t layerId, const SmoothRequest& request, const InterpolationParams& params) = 0;
     virtual int moshStart(const std::string& uri, int64_t layerId, const std::vector<int64_t>& pts, const MoshParams& params) = 0;
@@ -97,7 +113,10 @@ public:
 
     virtual void setCameraView(bool on) = 0;
 
+    virtual void setSpaceView(bool on, float yaw, float pitch, float distance, float panX, float panY, float panZ) = 0;
+
     virtual void setAccurateBlur(bool on) = 0;
+    virtual void setMoving(bool on) = 0;
 
     virtual int renderFrame(Target* target, double timeMs, uint32_t background, int64_t presentTimeNs) = 0;
 
@@ -114,6 +133,8 @@ public:
 
     virtual bool layerBounds(int64_t layerId, double timeMs, float ltrb[4]) = 0;
 
+    virtual std::vector<float> modelJoints(int64_t layerId, double timeMs) = 0;
+
     virtual int64_t hitTest(float x, float y, double timeMs) = 0;
 
     virtual bool still(double timeMs, int width, int height, std::vector<uint8_t>* rgba) = 0;
@@ -123,6 +144,10 @@ public:
     virtual bool shapeIcon(const std::string& xml, int size, uint32_t color, std::vector<uint8_t>* rgba) = 0;
 
     virtual bool layerOutline(int64_t layerId, double timeMs, std::string* svg) = 0;
+
+    virtual std::vector<float> textGlyphs(int64_t layerId, double timeMs) = 0;
+
+    virtual bool setTextGlyphs(int64_t layerId, const std::vector<float>& values) = 0;
 };
 
 }

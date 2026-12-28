@@ -95,15 +95,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import app.absentmotion.ui.HoldName
 
 private val Dim get() = Am.OnScrim.copy(alpha = 0.4f)
 private val Track get() = Am.OnScrim.copy(alpha = 0.3f)
 private const val MaxSide = 2048
 
 @Composable
-internal fun ExportMediaPreview(kind: ExportKind, uris: List<Uri>, large: Boolean = false, onTap: (() -> Unit)? = null) {
+internal fun ExportMediaPreview(kind: ExportKind, uris: List<Uri>, large: Boolean = false, onTap: (() -> Unit)? = null, window: IntRange? = null) {
+    if (uris.isEmpty()) return
     when(kind) {
-        ExportKind.Video -> VideoPreview(uris.first(), large, onTap)
+        ExportKind.Video -> VideoPreview(uris.first(), large, onTap, window)
         ExportKind.Gif -> GifPreview(uris.first())
         ExportKind.Frame, ExportKind.FrameAs -> StillImage(uris.first())
         ExportKind.Sequence -> SequencePreview(uris)
@@ -120,30 +122,33 @@ private fun Modifier.fadeInWhen(ready: Boolean, from: Float = 0f): Modifier {
 @Composable
 private fun StillImage(uri: Uri, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    var bitmap by remember { mutableStateOf<ImageBitmap?>(null) }
-    LaunchedEffect(uri) { loadImage(context, uri)?.let { bitmap = it } }
+    var bitmap by remember(uri) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(uri) { bitmap = loadImage(context, uri) }
     Box(modifier.fillMaxSize().fadeInWhen(bitmap != null)) {
         bitmap?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
     }
 }
 
+internal fun previewSample(side: Int): Int = maxOf(1, (side + MaxSide - 1) / MaxSide)
+
 private suspend fun loadImage(context: Context, uri: Uri): ImageBitmap? = withContext(Dispatchers.IO) {
     runCatching {
         (if (Build.VERSION.SDK_INT >= 28) ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
-            decoder.setTargetSampleSize(maxOf(1, maxOf(info.size.width, info.size.height) / MaxSide))
+            decoder.setTargetSampleSize(previewSample(maxOf(info.size.width, info.size.height)))
         } else sampledBitmap(MaxSide) { context.contentResolver.openInputStream(uri) })?.asImageBitmap()
     }.getOrNull()
 }
 
 @Composable
 private fun SequencePreview(uris: List<Uri>) {
-    var index by remember { mutableIntStateOf(0) }
+    var index by remember(uris) { mutableIntStateOf(0) }
+    val at = index.coerceIn(0, uris.lastIndex)
     Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f).fillMaxWidth()) { StillImage(uris[index]) }
+        Box(Modifier.weight(1f).fillMaxWidth()) { StillImage(uris[at]) }
         Row(Modifier.fillMaxWidth().height(62.dp), verticalAlignment = Alignment.CenterVertically) {
-            StepButton(ExportIcons.Prev, stringResource(R.string.export_previous), index > 0) { index-- }
-            Text("${index + 1} / ${uris.size}", Modifier.weight(1f), color = Am.OnScrim, fontSize = 13.sp, textAlign = TextAlign.Center)
-            StepButton(ExportIcons.Next, stringResource(R.string.export_next), index < uris.size - 1) { index++ }
+            StepButton(ExportIcons.Prev, stringResource(R.string.export_previous), at > 0) { index = at - 1 }
+            Text("${at + 1} / ${uris.size}", Modifier.weight(1f), color = Am.OnScrim, fontSize = 13.sp, textAlign = TextAlign.Center)
+            StepButton(ExportIcons.Next, stringResource(R.string.export_next), at < uris.lastIndex) { index = at + 1 }
         }
     }
 }
@@ -152,6 +157,7 @@ private fun SequencePreview(uris: List<Uri>) {
 private fun StepButton(icon: ImageVector, description: String, enabled: Boolean, onClick: () -> Unit) {
     Box(Modifier.size(62.dp).clickable(enabled = enabled, onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(icon, description, tint = animatedColor(if (enabled) Am.OnScrim else Dim))
+        HoldName(description)
     }
 }
 
@@ -199,7 +205,8 @@ private fun FilePreview(uri: Uri) {
 }
 
 @Composable
-private fun VideoPreview(uri: Uri, large: Boolean = false, onTap: (() -> Unit)? = null) {
+private fun VideoPreview(uri: Uri, large: Boolean = false, onTap: (() -> Unit)? = null, window: IntRange? = null) {
+    val from = window?.first ?: 0
     val context = LocalContext.current
     var facts by remember { mutableStateOf<VideoFacts?>(null) }
     var ready by remember { mutableStateOf(false) }
@@ -214,16 +221,16 @@ private fun VideoPreview(uri: Uri, large: Boolean = false, onTap: (() -> Unit)? 
     var surface by remember { mutableStateOf<Surface?>(null) }
     val asked = remember { arrayOfNulls<MediaPlayer>(1) }
     var sourced by remember { mutableStateOf<MediaPlayer?>(null) }
-    val player = remember(attempt, stopped) {
+    val player = remember(uri, attempt, stopped) {
         if (stopped) null else MediaPlayer().apply {
             setOnPreparedListener {
-                durationMs = it.duration
-                it.seekTo(positionMs.coerceAtLeast(1).toLong(), MediaPlayer.SEEK_CLOSEST)
+                durationMs = window?.let { w -> (minOf(w.last, it.duration) - w.first).coerceAtLeast(1) } ?: it.duration
+                it.seekTo((from + positionMs).coerceAtLeast(1).toLong(), MediaPlayer.SEEK_CLOSEST)
                 ready = true
                 failed = false
                 if (playWhenReady) { playWhenReady = false; it.start(); playing = true }
             }
-            setOnCompletionListener { playing = false; positionMs = 0; it.seekTo(1, MediaPlayer.SEEK_CLOSEST) }
+            setOnCompletionListener { playing = false; positionMs = 0; it.seekTo(from.coerceAtLeast(1).toLong(), MediaPlayer.SEEK_CLOSEST) }
             setOnErrorListener { _, what, extra ->
                 Log.w("AMExport", "the result player failed ($what, $extra)")
                 ready = false; playing = false; failed = true
@@ -257,10 +264,13 @@ private fun VideoPreview(uri: Uri, large: Boolean = false, onTap: (() -> Unit)? 
             attempt++
         }
     }
-    LaunchedEffect(uri) { facts = withContext(Dispatchers.IO) { videoFacts(context, uri) } }
+    LaunchedEffect(uri) { facts = withContext(Dispatchers.IO) { videoFacts(context, uri, from * 1000L) } }
     LaunchedEffect(playing) {
         while (playing) {
-            if (!scrubbing) current?.let { positionMs = it.currentPosition }
+            if (!scrubbing) current?.let {
+                positionMs = (it.currentPosition - from).coerceAtLeast(0)
+                if (window != null && positionMs >= durationMs) { it.pause(); playing = false; positionMs = 0; it.seekTo(from.coerceAtLeast(1).toLong(), MediaPlayer.SEEK_CLOSEST) }
+            }
             delay(50)
         }
     }
@@ -269,7 +279,7 @@ private fun VideoPreview(uri: Uri, large: Boolean = false, onTap: (() -> Unit)? 
         val observer = LifecycleEventObserver { _, e ->
             when (e) {
                 Lifecycle.Event.ON_PAUSE -> if (playing) { current?.pause(); playing = false }
-                Lifecycle.Event.ON_STOP -> { current?.takeIf { ready }?.let { positionMs = it.currentPosition }; stopped = true }
+                Lifecycle.Event.ON_STOP -> { current?.takeIf { ready }?.let { positionMs = (it.currentPosition - from).coerceAtLeast(0) }; stopped = true }
                 Lifecycle.Event.ON_START -> stopped = false
                 else -> {}
             }
@@ -329,6 +339,7 @@ private fun VideoPreview(uri: Uri, large: Boolean = false, onTap: (() -> Unit)? 
                 Crossfade(playing, animationSpec = Motion.fast(), label = "play") {
                     Icon(if (it) ExportIcons.Pause else ExportIcons.Play, stringResource(if (it) R.string.export_pause else R.string.export_play), Modifier.size(if (large) 38.dp else 24.dp), tint = Am.OnScrim)
                 }
+                HoldName(stringResource(if (playing) R.string.export_pause else R.string.export_play))
             }
             SeekBar(
                 if (durationMs > 0) positionMs / durationMs.toFloat() else 0f,
@@ -336,14 +347,14 @@ private fun VideoPreview(uri: Uri, large: Boolean = false, onTap: (() -> Unit)? 
                     if (ready) {
                         scrubbing = true
                         positionMs = (f * durationMs).toInt()
-                        current?.seekTo(positionMs.toLong(), MediaPlayer.SEEK_CLOSEST)
+                        current?.seekTo((from + positionMs).toLong(), MediaPlayer.SEEK_CLOSEST)
                     }
                 },
                 onDone = { scrubbing = false },
                 Modifier.weight(1f).fillMaxHeight(),
                 large,
             )
-            Text("${time(positionMs)} / ${time(durationMs)}", Modifier.width(if (large) 132.dp else 92.dp), color = Am.OnScrim, fontSize = if (large) 18.sp else 13.sp, textAlign = TextAlign.Center, maxLines = 1)
+            Text("${time(positionMs)} / ${time(durationMs)}", Modifier.width((if (large) 132.dp else 92.dp) * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)), color = Am.OnScrim, fontSize = if (large) 18.sp else 13.sp, textAlign = TextAlign.Center, maxLines = 1)
         } }
     }
 }
@@ -352,7 +363,7 @@ private class VideoFacts(val aspect: Float, val still: ImageBitmap?)
 
 private fun time(ms: Int) = "%d:%02d".format(Locale.ROOT, ms / 60000, ms / 1000 % 60)
 
-private fun videoFacts(context: Context, uri: Uri): VideoFacts {
+private fun videoFacts(context: Context, uri: Uri, atUs: Long = 0): VideoFacts {
     val reader = MediaMetadataRetriever()
     try {
         reader.setDataSource(context, uri)
@@ -362,7 +373,7 @@ private fun videoFacts(context: Context, uri: Uri): VideoFacts {
         val w = if (sideways) codedHeight else coded
         val h = if (sideways) coded else codedHeight
         val scale = minOf(1f, StillSide.toFloat() / maxOf(w, h))
-        val still = runCatching { reader.scaledFrame(0, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, (w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1)) }
+        val still = runCatching { reader.scaledFrame(atUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, (w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1)) }
             .onFailure { Log.w("AMExport", "cannot read a still of the export", it) }.getOrNull()
         return VideoFacts(w.toFloat() / h, still?.asImageBitmap())
     } catch (e: RuntimeException) {

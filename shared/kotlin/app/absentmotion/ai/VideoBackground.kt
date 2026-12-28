@@ -25,6 +25,8 @@ import app.absentmotion.model.floats
 import app.absentmotion.model.formatFloats
 import app.absentmotion.model.fpsText
 import app.absentmotion.model.loopStart
+import app.absentmotion.model.VideoTiming
+import app.absentmotion.model.remapped
 import java.io.Closeable
 import java.io.File
 import java.util.concurrent.TimeUnit
@@ -48,10 +50,18 @@ internal fun matteBitrate(width: Int, height: Int): Int = (width.toLong() * heig
 
 internal val Layer.processFromMs: Int get() = minOf(mediaFill?.inTime ?: 0, loopStart ?: Int.MAX_VALUE)
 
+internal val Layer.processToMs: Int get() {
+    val out = mediaFill?.outTime ?: Int.MAX_VALUE
+    if (node["loop"] == "true" || remapped || endTime <= startTime) return out
+    val shown = kotlin.math.ceil(VideoTiming(this).mediaMs((endTime - startTime).toDouble()))
+    return if (shown.isFinite() && shown > processFromMs) minOf(out.toDouble(), shown).toInt() else out
+}
+
 internal fun Layer.matteSeconds(media: MediaDeclaration): Double {
-    val fill = mediaFill ?: return 0.0
-    if (fill.outTime == Int.MAX_VALUE && media.duration <= 0) return MAX_MATTE_SECONDS.toDouble()
-    val end = if (fill.outTime == Int.MAX_VALUE) media.duration / 1000.0 else fill.outTime.toDouble()
+    if (mediaFill == null) return 0.0
+    val to = processToMs
+    if (to == Int.MAX_VALUE && media.duration <= 0) return MAX_MATTE_SECONDS.toDouble()
+    val end = if (to == Int.MAX_VALUE) media.duration / 1000.0 else to.toDouble()
     return ((end - processFromMs) / 1000).coerceAtLeast(0.0)
 }
 
@@ -105,19 +115,27 @@ internal fun Yuv.argbInto(out: IntArray, outWidth: Int, outHeight: Int, standard
     val ys = if (fullRange) 1f else 255f / 219
     val cs = if (fullRange) 1f else 255f / 224
     val yo = if (fullRange) 0f else 16f
+    val columns = IntArray(outWidth) { ((it + 0.5f) * width / outWidth).toInt().coerceIn(0, width - 1) + left }
     for (j in 0 until outHeight) {
         val sy = ((j + 0.5f) * height / outHeight).toInt().coerceIn(0, height - 1) + top
         val cy = sy / 2
+        var shown = -1
+        var red = 0f
+        var green = 0f
+        var blue = 0f
         for (i in 0 until outWidth) {
-            val sx = ((i + 0.5f) * width / outWidth).toInt().coerceIn(0, width - 1) + left
+            val sx = columns[i]
             val cx = sx / 2
+            if (cx != shown) {
+                shown = cx
+                val cb = ((u.get(cy * uvRow + cx * uvPixel).toInt() and 0xFF) - 128) * cs
+                val cr = ((v.get(cy * uvRow + cx * uvPixel).toInt() and 0xFF) - 128) * cs
+                red = 2 * (1 - kr) * cr
+                blue = 2 * (1 - kb) * cb
+                green = (2 * kr * (1 - kr) * cr + 2 * kb * (1 - kb) * cb) / kg
+            }
             val luma = ((y.get(sy * yRow + sx * yPixel).toInt() and 0xFF) - yo) * ys
-            val cb = ((u.get(cy * uvRow + cx * uvPixel).toInt() and 0xFF) - 128) * cs
-            val cr = ((v.get(cy * uvRow + cx * uvPixel).toInt() and 0xFF) - 128) * cs
-            val r = luma + 2 * (1 - kr) * cr
-            val b = luma + 2 * (1 - kb) * cb
-            val g = luma - (2 * kr * (1 - kr) * cr + 2 * kb * (1 - kb) * cb) / kg
-            out[j * outWidth + i] = (0xFF shl 24) or (channel(r) shl 16) or (channel(g) shl 8) or channel(b)
+            out[j * outWidth + i] = (0xFF shl 24) or (channel(luma + red) shl 16) or (channel(luma - green) shl 8) or channel(luma + blue)
         }
     }
 }
@@ -125,23 +143,25 @@ internal fun Yuv.argbInto(out: IntArray, outWidth: Int, outHeight: Int, standard
 private fun channel(v: Float): Int = v.roundToInt().coerceIn(0, 255)
 
 internal val MatteFollowedEffects = setOf(
-    "absent.autoshake", "absent.bend", "absent.box", "absent.bulge", "absent.pagecurl", "absent.scatterrepeat",
+    "absent.autoshake", "absent.bend", "absent.bones", "absent.box", "absent.brokenglass", "absent.bulge", "absent.pagecurl", "absent.scatterrepeat",
     "absent.circularripple", "absent.cross", "absent.cube", "absent.curl",
-    "absent.cylinder", "absent.puppet", "absent.displacementmap", "absent.echo", "absent.ellipsoid",
+    "absent.cylinder", "absent.puppet", "absent.displacementmap", "absent.echo", "absent.timeslice", "absent.ellipsoid", "absent.facetrack",
     "absent.flip", "absent.fractalwarp", "absent.glass", "absent.glitch",
     "absent.gridrepeat", "absent.heart", "absent.hexagontilerotate", "absent.hexagontileshift",
     "absent.hexagontiling", "absent.hexprism", "absent.hollowbox", "absent.innerbulge",
     "absent.kaleidoscope", "absent.linearrepeat", "absent.liquidglass", "absent.magnifybackground", "absent.mirror",
-    "absent.movealongpath", "absent.noisedisplace", "absent.octahedron", "absent.offset",
+    "absent.movealongpath", "absent.noisedisplace", "absent.objecttrack", "absent.octahedron", "absent.offset",
     "absent.ominoglass", "absent.oscillate", "absent.parenthelper", "absent.polar", "absent.polardisplacement",
     "absent.pulsesize", "absent.pyramid", "absent.radialrepeat",
-    "absent.randomdisplace", "absent.randomjitter", "absent.rasterextrude", "absent.rastertransform", "absent.reorient360",
-    "absent.repeat", "absent.repeatalongpath", "absent.ripple", "absent.scaleassist", "absent.scatter3d", "absent.scatterfield", "absent.fracture3d", "absent.videofeedback",
+    "absent.randomdisplace", "absent.randomjitter", "absent.rasterextrude", "absent.rastertransform", "absent.reorient360", "absent.ring",
+    "absent.repeat", "absent.repeatalongpath", "absent.ripple", "absent.scaleassist", "absent.scatter3d", "absent.stabilizer", "absent.scatterfield", "absent.fracture3d", "absent.videofeedback", "absent.spritecorruption", "absent.codedisintegration", "absent.pixelsort", "absent.bitwisecorruption",
     "absent.shutterblur", "absent.spherize", "absent.spin", "absent.squeeze",
     "absent.starpolyhedron", "absent.starprism", "absent.stretch", "absent.stretchaxis",
     "absent.swing", "absent.tile", "absent.tilerotate", "absent.tiles",
     "absent.tileshift", "absent.torus", "absent.tunnel", "absent.turbulentdisplace",
     "absent.twirl", "absent.viewer360", "absent.wavewarp",
+    "absent.audioreact", "absent.directionalecho", "absent.fisheye", "absent.flagwave", "absent.popcorn", "absent.quickshake",
+    "absent.book3d", "absent.copies3d", "absent.monitor3d", "absent.phone3d", "absent.tablet3d",
 )
 
 private val MatteTimeAttributes = listOf("startTime", "endTime", "inTime", "outTime", "speed", "loop", "loopIn", "parent")
@@ -154,6 +174,10 @@ private fun keyNumber(name: String, value: String) = XmlNode("property", linkedM
 private fun lumaKey(edge: Boolean) = XmlNode("effect", linkedMapOf("id" to LUMA_KEY, "hidden" to "false"), MatteEdge().key().let { (threshold, softness) ->
     listOf(keyNumber("threshold", if (edge) formatFloats(floatArrayOf(threshold)) else "0.03"), keyNumber("softness", if (edge) formatFloats(floatArrayOf(softness)) else "0.94"))
 })
+
+internal val Layer.keyedMatte: Boolean get() = effects.any { it["id"] == LUMA_KEY }
+
+internal val Layer.codedMatte: Boolean get() = node[MATTE_EDGE] != null
 
 internal val Layer.cutoutMatte: Layer?
     get() = nested?.layers?.getOrNull(1)?.takeIf { matte -> matte.node[MATTE_EDGE] != null && matte.effects.any { it["id"] == LUMA_KEY } && aiMarks.any { it.kind == AiKind.Video } }
@@ -349,9 +373,27 @@ internal class MatteEncoder private constructor(private val codec: MediaCodec, p
 
 internal class VideoMatte(val media: AiMedia, val frameWidth: Int, val frameHeight: Int)
 
+internal suspend fun uprightMatte(matte: suspend (IntArray, Int, Int) -> ByteArray, pixels: IntArray, width: Int, height: Int, orientation: Int): ByteArray {
+    val turn = ((orientation % 360) + 360) % 360
+    if (turn != 90 && turn != 180 && turn != 270) return matte(pixels, width, height)
+    val sideways = turn != 180
+    val alpha = matte(IntArray(pixels.size) { pixels[storedIndex(it, width, height, turn)] }, if (sideways) height else width, if (sideways) width else height)
+    if (alpha.size != pixels.size) return alpha
+    val back = ByteArray(alpha.size)
+    for (i in back.indices) back[storedIndex(i, width, height, turn)] = alpha[i]
+    return back
+}
+
+internal fun storedIndex(upright: Int, width: Int, height: Int, turn: Int): Int = when (turn) {
+    90 -> (height - 1 - upright % height) * width + upright / height
+    180 -> width * height - 1 - upright
+    270 -> (upright % height) * width + width - 1 - upright / height
+    else -> upright
+}
+
 internal object VideoBackground {
     suspend fun run(context: Context, layer: Layer, media: MediaDeclaration, side: Int, keep: List<Tap>, progress: AiProgress): VideoMatte {
-        if (app.absentmotion.platform.PlatformFeatures.desktop) return app.absentmotion.platform.desktopVideoMatte(context, layer, media, side, keep, progress)
+        if (app.absentmotion.platform.PlatformFeatures.desktopAi) return app.absentmotion.platform.desktopVideoMatte(context, layer, media, side, keep, progress)
         val fill = checkNotNull(layer.mediaFill?.takeIf { it.video }) { AppText.get(R.string.ai_select_video_layer) }
         check(media.width > 0 && media.height > 0) { AppText.get(R.string.ai_video_no_size) }
         val seconds = layer.matteSeconds(media)
@@ -367,7 +409,7 @@ internal object VideoBackground {
             var encoded = width to height
             val (frameWidth, frameHeight) = BackgroundRemoval.withFrameMatte(context) { matte ->
                 FrameReader(context, fill.uri).use { reader ->
-                    val stamps = matteStamps(reader.timestamps, layer.processFromMs, fill.outTime)
+                    val stamps = matteStamps(reader.timestamps, layer.processFromMs, layer.processToMs)
                     check(stamps.isNotEmpty()) { AppText.get(R.string.ai_no_video_frames) }
                     var frame = media.width to media.height
                     MatteEncoder.open(file, width, height, fps).use { encoder ->
@@ -382,7 +424,7 @@ internal object VideoBackground {
                         for (batch in stamps.chunked(BATCH)) {
                             reader.read(batch) { pts, yuv ->
                                 frame = yuv.width to yuv.height
-                                val alpha = matte(yuv.argb(w, h, reader.colorStandard, reader.fullRange), w, h)
+                                val alpha = uprightMatte(matte, yuv.argb(w, h, reader.colorStandard, reader.fullRange), w, h, media.orientation)
                                 check(alpha.size == w * h) { AppText.get(R.string.ai_mask_unexpected_size) }
                                 smoother.push(pts, follower?.next(alpha, w, h) ?: alpha)?.let { (p, m) -> encoder.write(p, encodeMatte(m, w, h)) }
                                 done++

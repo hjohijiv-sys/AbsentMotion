@@ -83,22 +83,35 @@ class AudioFxTest {
         assertTrue(reset.bypass)
     }
 
-    private val nativeCounts = mapOf(0 to 13, 1 to 4, 2 to 4, 3 to 6, 4 to 5, 5 to 6, 6 to 5, NativeFx.PITCH to 1)
+    private val nativeCounts = mapOf(0 to 13, 1 to 4, 2 to 4, 3 to 6, 4 to 5, 5 to 6, 6 to 5, NativeFx.PITCH to 1, 9 to 2, 10 to 1, 11 to 3, 12 to 4, 13 to 3)
 
     @Test fun parameterLayoutMatchesTheNativeBridge() {
         val counts = mapOf(FxKind.Eq to 13, FxKind.LowPass to 3, FxKind.HighPass to 3, FxKind.Reverb to 6, FxKind.Echo to 5, FxKind.Compressor to 6, FxKind.Gate to 5,
-            FxKind.HighPitch to 1, FxKind.LowPitch to 1, FxKind.Voice to 9)
+            FxKind.HighPitch to 2, FxKind.LowPitch to 2, FxKind.Voice to 10, FxKind.Vibrato to 2, FxKind.RingModulator to 1, FxKind.BassBoost to 2, FxKind.Rotate8D to 3, FxKind.Harmony to 4, FxKind.Distortion to 3, FxKind.BassTreble to 2)
         assertEquals(FxKind.entries.toSet(), counts.keys)
         for ((kind, count) in counts) {
             assertEquals(kind.xml, count, kind.params.size)
             for (p in kind.params) assertTrue("${kind.xml} ${p.key}", p.default in p.min..p.max && (!p.log || p.min > 0f))
         }
-        for (kind in FxKind.entries.filter { it.units == 1 && it != FxKind.HighPitch && it != FxKind.LowPitch })
+        for (kind in FxKind.entries.filter { it.units == 1 && it.id >= 0 && it != FxKind.HighPitch && it != FxKind.LowPitch })
             assertEquals(kind, FxKind.entries.single { it.id == kind.id })
-        val spec = FxKind.entries.map { AudioFx.of(it) }.spec()!!
-        assertEquals(spec.kinds.sumOf { 2 + nativeCounts.getValue(it) }, spec.values.size)
-        assertEquals(FxKind.entries.sumOf { it.units }, spec.kinds.size)
+        for (kinds in FxKind.entries.partition { it != FxKind.Voice }.toList()) {
+            val spec = kinds.map { AudioFx.of(it) }.spec()!!
+            assertEquals(spec.kinds.sumOf { 2 + nativeCounts.getValue(it) }, spec.values.size)
+            assertEquals(kinds.sumOf { it.units }, spec.kinds.size)
+        }
         assertTrue((List(MAX_AUDIO_FX + 3) { AudioFx.of(FxKind.Eq) }).spec()!!.kinds.size == MAX_AUDIO_FX)
+    }
+
+    @Test fun bassBoostIsALowShelfWithAnUpperBassLiftOnTheEqualizer() {
+        val spec = listOf(AudioFx.of(FxKind.BassBoost, "amount" to 12f, "freq" to 90f)).spec()!!
+        assertArrayEquals(intArrayOf(FxKind.Eq.id), spec.kinds)
+        assertEquals(0f, spec.values[1])
+        assertEquals(90f, spec.values[2])
+        assertEquals(12f, spec.values[3])
+        assertEquals(144f, spec.values[4], 1e-3f)
+        assertEquals(7.2f, spec.values[5], 1e-3f)
+        assertEquals(1f, listOf(AudioFx.of(FxKind.BassBoost, "amount" to 0f)).spec()!!.values[1])
     }
 
     @Test fun pitchEffectsAndVoiceFiltersBecomeNativeUnits() {

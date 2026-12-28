@@ -47,9 +47,11 @@ fun failureText(summary: String, failure: Throwable): String {
 
 enum class AppLanguage(val tag: String, val nativeName: String) {
     English("en", "English"),
+    EnglishUk("en-GB", "English (UK)"),
     Indonesian("id", "Bahasa Indonesia"),
     Hindi("hi", "हिन्दी"),
     Portuguese("pt-BR", "Português (Brasil)"),
+    PortuguesePortugal("pt-PT", "Português (Portugal)"),
     Spanish("es", "Español (Latinoamérica)"),
     SpanishSpain("es-ES", "Español (España)"),
     Filipino("fil", "Filipino"),
@@ -70,17 +72,21 @@ enum class AppLanguage(val tag: String, val nativeName: String) {
     German("de", "Deutsch"),
     Italian("it", "Italiano"),
     Polish("pl", "Polski"),
-    Ukrainian("uk", "Українська");
+    Dutch("nl", "Nederlands"),
+    Ukrainian("uk", "Українська"),
+    Tamil("ta", "தமிழ்"),
+    Romanian("ro", "Română"),
+    Telugu("te", "తెలుగు");
 
     val language: String get() = tag.substringBefore('-')
     val region: String? get() = tag.substringAfter('-', "").ifEmpty { null }
 
     companion object {
         fun match(tags: List<String>): AppLanguage? = tags.firstNotNullOfOrNull { tag ->
-            val parts = tag.trim().replace('_', '-').split('-')
+            val parts = tag.trim().replace('_', '-').substringBefore("-u-").substringBefore("-x-").split('-')
             val language = canonical(parts[0].lowercase())
-            val region = parts.drop(1).firstOrNull { it.length == 2 && it.all(Char::isLetter) }?.uppercase()
-                .let { if (language == "zh") chineseRegion(parts.drop(1).firstOrNull { it.length == 4 }, it) else it }
+            val region = parts.drop(1).firstOrNull { it.length == 2 && it.all(Char::isLetter) || it.length == 3 && it.all(Char::isDigit) }?.uppercase()
+                .let { if (language == "zh") chineseRegion(parts.drop(1).firstOrNull { it.length == 4 }, it) else writtenAs(language, it) }
             entries.firstOrNull { it.language == language && it.region != null && it.region == region }
                 ?: entries.firstOrNull { it.language == language && it.region == null }
                 ?: entries.firstOrNull { it.language == language }
@@ -105,7 +111,7 @@ enum class AppLanguage(val tag: String, val nativeName: String) {
 
 fun phoneLanguage(context: Context): AppLanguage = AppLanguage.preselect(listOf(java.util.Locale.getDefault().toLanguageTag()))
 
-fun currentLanguage(context: Context): AppLanguage = AppLanguage.match(listOfNotNull(context.getSharedPreferences("language", Context.MODE_PRIVATE).getString("tag", null))) ?: AppLanguage.English
+fun currentLanguage(context: Context): AppLanguage = AppLanguage.match(listOfNotNull(context.getSharedPreferences("language", Context.MODE_PRIVATE).getString("tag", null))) ?: Strings.loaded
 
 internal fun chosenTags(appLocales: List<String>?, legacy: String?): List<String> = appLocales?.ifEmpty { null } ?: listOfNotNull(legacy)
 

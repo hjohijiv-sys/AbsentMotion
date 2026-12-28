@@ -13,6 +13,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.After
 import org.junit.Assume
 import org.junit.Test
 import java.io.File
@@ -21,7 +22,11 @@ import java.nio.file.Files
 class DeskUpdateInstallTest {
     private val posix = !System.getProperty("os.name").lowercase().startsWith("windows")
 
-    private fun folder(): File = Files.createTempDirectory("am-update").toFile().also { it.deleteOnExit() }
+    private val made = mutableListOf<File>()
+
+    private fun folder(): File = Files.createTempDirectory("am-update").toFile().also { made += it }
+
+    @After fun clean() = made.forEach { it.deleteRecursively() }
 
     private fun script(dir: File) = File(dir, "swap.sh").apply { writeText(POSIX_SWAP); setExecutable(true) }
 
@@ -96,6 +101,9 @@ class DeskUpdateInstallTest {
         assertNull(UpdateInstall.failureOf("started\nok\n"))
         assertNull(UpdateInstall.failureOf("started\nok 5.0.6\n"))
         assertEquals("files were in use", UpdateInstall.failureOf("started\nfail files were in use\n"))
+        assertEquals("files were in use (NVIDIA Share, Medal)", UpdateInstall.failureOf("started\nstage swap\nheld by NVIDIA Share, Medal\nfail files were in use\n"))
+        assertTrue(app.absentmotion.ui.home.failureReason(android.content.Context(), "files were in use (NVIDIA Share, Medal)").endsWith("in use by NVIDIA Share, Medal"))
+        assertTrue(app.absentmotion.ui.home.failureReason(android.content.Context(), UpdateInstall.failureOf("started\nstage verify\nfail security software blocked or removed a file\n")!!).startsWith("Windows Security or another antivirus"))
         assertEquals("the updater was stopped", app.absentmotion.ui.home.updateOutcome(null, "5.0.6", "5.0.5"))
         assertNull(app.absentmotion.ui.home.updateOutcome(null, "5.0.6", "5.0.6"))
         assertNull(app.absentmotion.ui.home.updateOutcome(null, null, "5.0.5"))
@@ -190,6 +198,12 @@ class DeskUpdateInstallTest {
         assertTrue(UpdateInstall.supports(File("AbsentMotion-5.0.3-macos-arm64-update.zip"), app.absentmotion.ui.home.InstallSite(InstallKind.MacApp, folderOnly)))
         assertFalse(UpdateInstall.supports(File("AbsentMotion-5.0.3-macos-arm64.dmg"), app.absentmotion.ui.home.InstallSite(InstallKind.MacApp, folderOnly)))
         assertFalse(UpdateInstall.supports(File("a.msi"), null))
+        val msi = app.absentmotion.ui.home.InstallSite(InstallKind.Msi, File(folderOnly, "AbsentMotion.exe"))
+        assertTrue(UpdateInstall.supports(File("AbsentMotion-5.3.0-windows-x64-setup.exe"), msi))
+        assertTrue(UpdateInstall.supports(File("AbsentMotion-5.3.0-windows-x64.msi"), msi))
+        assertFalse(UpdateInstall.supports(File("AbsentMotion-5.3.0-windows-x64.ampack"), msi))
+        assertEquals(listOf(".exe", ".msi"), app.absentmotion.ui.home.installerExtensions("Windows 11", msi))
+        assertEquals(listOf(".ampack", ".msi"), app.absentmotion.ui.home.installerExtensions("Windows 11", app.absentmotion.ui.home.InstallSite(InstallKind.Setup, File(folderOnly, "AbsentMotion.exe"))))
     }
 
     @Test fun theLastResultIsReportedOnceAndOnlyWhenItFailed() {
@@ -302,8 +316,9 @@ class DeskUpdateInstallTest {
         val script = windowsScript(4321L, "C:\\Users\\O'Neil\\a b\\AbsentMotion-5.0.3.msi", "C:\\Apps\\AbsentMotion.exe", "C:\\r\\update-result.txt", "C:\\r\\log.txt")
         assertTrue(script.contains("\$pidToWait = 4321"))
         assertTrue(script.contains("'C:\\Users\\O''Neil\\a b\\AbsentMotion-5.0.3.msi'"))
+        assertTrue(windowsScript(1L, "C:\\D\u2019Artagnan\\x.msi", "a", "b", "c").contains("'C:\\D\u2019\u2019Artagnan\\x.msi'"))
         assertTrue(script.contains("/passive") && script.contains("/norestart"))
-        assertTrue(script.contains("('INSTALLDIR=\"' + \$folder + '\"')"))
+        assertTrue(script.contains("('INSTALLDIR=\"' + \$folder.TrimEnd('\\') + '\"')"))
         assertTrue(script.contains("Split-Path -Parent \$launcher"))
         assertTrue(script.contains("Uninstall") && script.contains("InstallLocation"))
         val command = windowsCommand(script)

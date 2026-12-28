@@ -7,7 +7,8 @@ import java.util.concurrent.ConcurrentHashMap
 class DeskStream(
     val index: Int, val type: String, val codec: String, val profile: String, val sampleRate: Int, val channels: Int,
     val width: Int, val height: Int, val fps: Double, val durationUs: Long, val rotation: Int, val transfer: String,
-    val range: String, val primaries: String, val bitRate: Int, val language: String, val startUs: Long = 0,
+    val range: String, val primaries: String, val bitRate: Int, val language: String, val startUs: Long = 0, val space: String = "",
+    val pixels: String = "", val title: String = "",
 ) {
     val mime: String get() = MIMES[codec] ?: if (codec.startsWith("pcm_")) "audio/raw" else "$type/$codec"
 
@@ -25,6 +26,8 @@ class DeskProbe(val streams: List<DeskStream>, val durationUs: Long, val tags: M
     val audio: DeskStream? get() = streams.firstOrNull { it.type == "audio" }
     val video: DeskStream? get() = streams.firstOrNull { it.type == "video" }
 
+    fun shiftUs(sound: DeskStream): Long = ((video ?: sound).startUs - startUs).coerceAtLeast(0)
+
     companion object {
         private val cache = ConcurrentHashMap<String, Pair<String, DeskProbe>>()
 
@@ -32,10 +35,7 @@ class DeskProbe(val streams: List<DeskStream>, val durationUs: Long, val tags: M
             val stamp = "${file.length()}:${file.lastModified()}"
             cache[file.path]?.takeIf { it.first == stamp }?.let { return it.second }
             if (!file.isFile) throw java.io.FileNotFoundException(file.path)
-            val process = ProcessBuilder(DeskMedia.ffprobe, "-v", "error", "-show_streams", "-show_format", "-of", "json", file.path)
-                .redirectError(ProcessBuilder.Redirect.DISCARD).start()
-            val text = process.inputStream.bufferedReader().readText()
-            process.waitFor()
+            val text = app.absentmotion.media.MediaEngine.current.probe(file)
             return parse(JSONObject(text.ifBlank { "{}" })).also { cache[file.path] = stamp to it }
         }
 
@@ -59,6 +59,7 @@ class DeskProbe(val streams: List<DeskStream>, val durationUs: Long, val tags: M
                     s.optString("color_transfer"), s.optString("color_range"), s.optString("color_primaries"),
                     s.optString("bit_rate").toIntOrNull() ?: 0, tags?.optString("language").orEmpty(),
                     s.optString("start_time").toDoubleOrNull()?.takeIf { it.isFinite() }?.let { Math.round(it * 1_000_000) } ?: 0L,
+                    s.optString("color_space"), s.optString("pix_fmt"), tags?.optString("title").orEmpty(),
                 )
             }
             val tags = format?.optJSONObject("tags")?.let { t -> t.keySet().associate { it.lowercase() to t.optString(it) } }.orEmpty()

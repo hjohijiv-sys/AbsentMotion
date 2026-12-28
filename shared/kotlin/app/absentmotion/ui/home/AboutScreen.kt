@@ -1,5 +1,7 @@
 package app.absentmotion.ui.home
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.captionBar
 import androidx.compose.foundation.layout.statusBars
@@ -13,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,9 +59,13 @@ import kotlinx.coroutines.withContext
 import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
 import app.absentmotion.Tier
+import app.absentmotion.ui.HoldName
 
 internal const val HOME_PAGE ="https://github.com/Comett1225/AbsentMotion"
+internal val UPDATE_HOME = if (app.absentmotion.BuildConfig.TESTER) "$HOME_PAGE-Testing" else HOME_PAGE
 internal const val WEBSITE = "https://absentmotion.com/"
+internal const val TIKTOK = "https://www.tiktok.com/@absentmotionapp"
+internal const val YOUTUBE = "https://www.youtube.com/@absentmotion"
 
 internal const val LICENCES_ASSET = "licenses.txt"
 
@@ -79,23 +86,35 @@ fun AboutScreen(settings: app.absentmotion.library.AppSettings, onClose: () -> U
 }
 
 @Composable
-private fun AboutPage(onClose: () -> Unit, onLicences: () -> Unit, onWhatsNew: () -> Unit) {
+internal fun AboutPage(onClose: () -> Unit, onLicences: () -> Unit, onWhatsNew: () -> Unit) {
     val version = appVersion()
     val context = LocalContext.current
     val notes = remember { WhatsNewNotes.currentName(context) }
+    val wide = app.absentmotion.ui.adaptive.LocalAdaptiveSpace.current?.wide == true
     Column(Modifier.fillMaxSize().navigationBarsPadding()) {
         TitleBar(stringResource(R.string.settings_about), HomeIcons.Close, stringResource(R.string.action_close), onClose)
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+        Row(Modifier.weight(1f).fillMaxWidth()) {
+        Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = if (wide) 28.dp else 16.dp)) {
             Spacer(Modifier.height(24.dp))
-            Text("AbsentMotion", color = Am.Navy, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-            if (version.isNotEmpty()) Text(stringResource(if (Tier.compatible) R.string.about_version_compatible else R.string.about_version, version),
-                Modifier.padding(top = 2.dp), color = Am.HomeMid, fontSize = 14.sp)
-            if (notes != null) Box(
-                Modifier.padding(top = 14.dp).heightIn(min = 44.dp).clip(RoundedCornerShape(50)).background(Am.Navy)
-                    .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onWhatsNew).padding(horizontal = 20.dp, vertical = 10.dp),
-                Alignment.Center,
-            ) {
-                Text(stringResource(R.string.whats_new_see, WhatsNewNotes.key(version) ?: notes), color = Am.OnNavy, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val room = maxWidth
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.widthIn(max = room * 0.66f)) {
+                    Text("AbsentMotion", color = Am.Navy, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                    if (version.isNotEmpty()) Text(stringResource(if (Tier.compatible) R.string.about_version_compatible else R.string.about_version, version.keptLeftToRight()),
+                        Modifier.padding(top = 2.dp), color = Am.HomeMid, fontSize = 14.sp)
+                    if (notes != null) Box(
+                        Modifier.padding(top = 14.dp).heightIn(min = 44.dp).clip(RoundedCornerShape(50)).background(Am.Navy)
+                            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onWhatsNew).padding(horizontal = 20.dp, vertical = 10.dp),
+                        Alignment.Center,
+                    ) {
+                        Text(stringResource(R.string.whats_new_see, WhatsNewNotes.key(version) ?: notes), color = Am.OnNavy, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                    }
+                }
+                BoxWithConstraints(Modifier.weight(1f).padding(start = 16.dp), contentAlignment = Alignment.Center) {
+                    app.absentmotion.ui.adaptive.AppLogo(minOf(maxWidth, 104.dp))
+                }
+            }
             }
             Spacer(Modifier.height(20.dp))
             Body(stringResource(R.string.about_licence_line))
@@ -122,6 +141,12 @@ private fun AboutPage(onClose: () -> Unit, onLicences: () -> Unit, onWhatsNew: (
             Spacer(Modifier.height(16.dp))
             Link(stringResource(R.string.about_website), WEBSITE)
             Spacer(Modifier.height(24.dp))
+            Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                BrandButton("TikTok", HomeIcons.TikTok, androidx.compose.ui.graphics.Color.Black, TIKTOK, Modifier.weight(1f))
+                BrandButton("YouTube", HomeIcons.YouTube, YouTubeRed, YOUTUBE, Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(24.dp))
+        }
         }
     }
 }
@@ -129,19 +154,23 @@ private fun AboutPage(onClose: () -> Unit, onLicences: () -> Unit, onWhatsNew: (
 private val RowShape = RoundedCornerShape(7.dp)
 
 private val DiscordBlue = androidx.compose.ui.graphics.Color(0xFF5865F2)
+private val YouTubeRed = androidx.compose.ui.graphics.Color(0xFFE60000)
 
 @Composable
-internal fun DiscordButton(modifier: Modifier = Modifier) {
+internal fun DiscordButton(modifier: Modifier = Modifier) =
+    BrandButton(stringResource(R.string.join_discord), HomeIcons.Discord, DiscordBlue, rememberReportLinks().discord, modifier.fillMaxWidth())
+
+@Composable
+private fun BrandButton(label: String, icon: ImageVector, color: androidx.compose.ui.graphics.Color, url: String, modifier: Modifier) {
     val links = LocalUriHandler.current
-    val found = rememberReportLinks()
     Row(
-        modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(12.dp)).background(DiscordBlue)
-            .clickable(role = androidx.compose.ui.semantics.Role.Button) { runCatching { links.openUri(found.discord) } }.padding(horizontal = 16.dp),
+        modifier.height(52.dp).clip(RoundedCornerShape(12.dp)).background(color)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button) { runCatching { links.openUri(url) } }.padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
     ) {
-        Icon(HomeIcons.Discord, null, Modifier.size(26.dp), tint = androidx.compose.ui.graphics.Color.White)
+        Icon(icon, null, Modifier.size(26.dp), tint = androidx.compose.ui.graphics.Color.White)
         Spacer(Modifier.size(10.dp))
-        Text(stringResource(R.string.join_discord), color = androidx.compose.ui.graphics.Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = androidx.compose.ui.graphics.Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -165,10 +194,12 @@ internal fun TitleBar(
     Box(Modifier.fillMaxWidth().background(Am.Card).windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.captionBar)).height(49.dp)) {
         Box(Modifier.size(44.dp).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
             Icon(icon, description, Modifier.size(24.dp), tint = Am.Navy)
+            HoldName(description)
         }
         Text(title, Modifier.align(Alignment.Center), color = Am.Navy, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         if (action != null) Box(Modifier.align(Alignment.TopEnd).size(44.dp).clickable(onClick = onAction), contentAlignment = Alignment.Center) {
             Icon(action, actionDescription, Modifier.size(24.dp), tint = Am.Navy)
+            HoldName(actionDescription)
         }
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(0.7.dp).background(Am.HomeLine))
     }

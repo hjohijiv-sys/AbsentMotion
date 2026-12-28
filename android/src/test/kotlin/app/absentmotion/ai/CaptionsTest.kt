@@ -27,16 +27,23 @@ class CaptionsTest {
         Word("the", 4030, 4330), Word("phone.", 4330, 4950), Word("Does", 5600, 5800), Word("it", 5800, 5900), Word("work?", 5900, 6400),
     )
 
-    @Test fun wordsBecomeCaptionsOfAtMostNWordsEndingAtSentencesAndPauses() {
+    @Test fun wordsBecomeCaptionsOfAtMostNWordsEndingAtSentencesCommasAndPauses() {
         val chunks = chunkWords(spoken, 4)
         assertEquals(
-            listOf("Hello there, this is", "a quick test of", "automatic captions made on", "the phone.", "Does it work?"),
+            listOf("Hello there,", "this is a quick", "test of automatic captions", "made on the phone.", "Does it work?"),
             chunks.map { it.text },
         )
-        assertEquals(listOf(0 to 1490, 1490 to 2160, 2160 to 4030, 4030 to 4950, 5600 to 6400), chunks.map { it.startMs to it.endMs })
+        assertEquals(listOf(0 to 1110, 1110 to 1790, 1790 to 3770, 3770 to 5100, 5600 to 6550), chunks.map { it.startMs to it.endMs })
         assertEquals(spoken.size, chunkWords(spoken, 1).size)
-        assertEquals(listOf("Hello there, this is a quick test of automatic", "captions made on the phone.", "Does it work?"),
+        assertEquals(listOf("Hello there,", "this is a quick test", "of automatic captions made on the phone.", "Does it work?"),
             chunkWords(spoken, 10).map { it.text })
+    }
+
+    @Test fun longPhrasesAreSplitEvenlyAndNotAfterSmallWords() {
+        val words = "Oh, by the way, this is a friend of mine.".split(' ').mapIndexed { i, w -> Word(w, i * 200, i * 200 + 180) }
+        assertEquals(listOf("Oh, by the way,", "this is", "a friend of mine."), chunkWords(words, 4).map { it.text })
+        val pause = listOf(Word("I", 0, 150), Word("am", 160, 300), Word("Steve", 700, 950), Word("Rogers", 960, 1300), Word("today", 1310, 1600))
+        assertEquals(listOf("I am", "Steve Rogers today"), chunkWords(pause, 4).map { it.text })
     }
 
     @Test fun noCaptionIsLongerThanThreeSeconds() {
@@ -145,6 +152,34 @@ class CaptionsTest {
         assertEquals("Caption 4", again.single().label)
     }
 
+    @Test fun severalChosenClipsAreCaptionedTogetherAndNothingElse() {
+        val a = Layer(XmlNode("audio", linkedMapOf("id" to "1", "src" to "a.m4a", "startTime" to "2000", "endTime" to "3999")))
+        val b = Layer(XmlNode("audio", linkedMapOf("id" to "2", "src" to "b.m4a", "startTime" to "6000", "endTime" to "8999", "hidden" to "true"), listOf(XmlNode("gain", mapOf("value" to "0")))))
+        val c = Layer(XmlNode("audio", linkedMapOf("id" to "3", "src" to "c.m4a", "startTime" to "0", "endTime" to "19999")))
+        val text = Layer(XmlNode("text", linkedMapOf("id" to "4", "startTime" to "0", "endTime" to "999")))
+        val scene = Scene.create("captions", 1080, 1920, 30, 0).add(a).add(b).add(c).add(text)
+        val input = scene.captionInput(listOf(2L, 1L))
+        assertEquals(2000, input.startMs)
+        assertEquals(9000, input.endMs)
+        assertEquals(listOf(1L, 2L), input.scene.layers.map { it.id })
+        assertTrue(input.scene.layers.none { it.hidden || it.node.child("gain") != null })
+        assertEquals(scene, scene.captionInput(emptyList()).scene)
+        assertTrue(runCatching { scene.captionInput(listOf(1L, 4L)) }.isFailure)
+    }
+
+    @Test fun installedModelsShowTheirNameWithoutTheDownloadSize() {
+        val res = java.io.File("../shared/res")
+        val labels = res.listFiles()!!.filter { it.name.startsWith("values") }.flatMap { dir ->
+            val xml = dir.resolve("strings.xml").takeIf { it.isFile }?.readText().orEmpty()
+            listOf("caption_model_standard", "caption_model_precision").mapNotNull { key -> Regex("name=\"$key\">([^<]*)<").find(xml)?.groupValues?.get(1) }
+        }
+        assertTrue("${labels.size}", labels.size >= 52 && labels.size % 2 == 0)
+        for (label in labels) {
+            val name = app.absentmotion.ui.editor.modelName(label)
+            assertTrue(label, name.isNotEmpty() && name.none { it.isDigit() } && name.length < label.length)
+        }
+    }
+
     @Test fun selectedClipKeepsItsTrimSpeedAndProjectPlacementWithoutOtherSound() {
         val clip = Layer(XmlNode("audio", linkedMapOf("id" to "1", "src" to "voice.m4a", "startTime" to "5000", "endTime" to "7999",
             "inTime" to "2000", "outTime" to "8000", "speed" to "2", "hidden" to "true"),
@@ -177,11 +212,11 @@ class CaptionsTest {
         assertEquals(null, app.absentmotion.ui.editor.captionRemainingSeconds(2000, 1f))
     }
 
-    @Test fun bothCaptionDownloadsStayBelowOneHundredMegabytes() {
-        assertTrue(CaptionModel.bytes(false) < 100_000_000)
-        assertTrue(CaptionModel.bytes(true) < 100_000_000)
+    @Test fun captionModelsAreWhisperSmallAndLargeTurbo() {
+        assertEquals("ggml-small-q8_0.bin", CaptionModel.name(false))
+        assertEquals("ggml-large-v3-turbo-q8_0.bin", CaptionModel.name(true))
         assertTrue(CaptionModel.bytes(true) > CaptionModel.bytes(false))
-        assertEquals("ggml-base-q8_0.bin", CaptionModel.name(true))
+        assertEquals(listOf(1, 2), listOf(CaptionModel.heads(false), CaptionModel.heads(true)))
     }
 
     @Test fun theCaptionModelIsKeptOnlyWhenItsSha256Matches() {

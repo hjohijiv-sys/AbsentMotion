@@ -36,6 +36,7 @@ class StallAndProbeTest {
             fail("a stalled export must not finish")
         } catch (e: ExportError) {
             assertTrue(encoderTrouble(e))
+            assertFalse(abandoned(e))
         }
         assertTrue(cleaned.get())
         assertTrue(elapsedMs(start) < 3_000)
@@ -48,7 +49,14 @@ class StallAndProbeTest {
             watched(stallMs = 200) { release.await(30, TimeUnit.SECONDS) }
             fail("a stuck export must not finish")
         } catch (e: ExportError) {
-            assertTrue(encoderTrouble(e))
+            assertFalse(encoderTrouble(e))
+            assertTrue(abandoned(e))
+            val closed = AtomicBoolean()
+            val mix = java.io.Closeable { closed.set(true) }
+            try { closingUnlessAbandoned(mix) { throw e } } catch (_: ExportError) { }
+            assertFalse(closed.get())
+            try { closingUnlessAbandoned(mix) { throw IllegalStateException() } } catch (_: IllegalStateException) { }
+            assertTrue(closed.get())
         } finally {
             release.countDown()
         }
@@ -104,6 +112,30 @@ class StallAndProbeTest {
         } catch (e: IllegalArgumentException) {
             assertEquals(1, runs)
         }
+    }
+
+    @Test fun aCodecThatDiedInTheBackgroundIsRetriedWithAnotherEncoder() = runBlocking {
+        val died = IllegalStateException().apply { stackTrace = arrayOf(StackTraceElement("android.media.MediaCodec", "native_dequeueOutputBuffer", null, -2)) }
+        assertTrue(codecFailed(died))
+        assertTrue(encoderTrouble(RuntimeException(died)))
+        assertFalse(codecFailed(IllegalStateException("frame 3 cannot be read")))
+        assertFalse(codecFailed(ExportError(app.absentmotion.i18n.txt(app.absentmotion.R.string.export_error_codec_busy)).apply { stackTrace = died.stackTrace }))
+        EncoderTrouble.bad.clear()
+        var runs = 0
+        assertEquals("done", retryingEncoder({}) { runs++; EncoderTrouble.last = "encoder $runs"; if (runs == 1) throw died; "done" })
+        assertEquals(setOf("encoder 1"), EncoderTrouble.bad.toSet())
+        EncoderTrouble.bad.clear()
+    }
+
+    @Test fun aClipThePhoneCannotDecodeStopsTheExportWithItsNameInsteadOfBlamingTheEncoder() = runBlocking {
+        val codec = IllegalStateException("Pending dequeue output buffer request cancelled").apply { stackTrace = arrayOf(StackTraceElement("android.media.MediaCodec", "native_dequeueOutputBuffer", "MediaCodec.java", -2)) }
+        val stopped = app.absentmotion.media.videoUnavailable("clip.mp4", codec)
+        assertEquals(app.absentmotion.i18n.txt(app.absentmotion.R.string.media_error_video_unavailable, listOf("clip.mp4:", app.absentmotion.i18n.txt(app.absentmotion.R.string.media_error_read_frames))), stopped.text)
+        var runs = 0
+        val thrown = runCatching { retryingEncoder({}) { runs++; EncoderTrouble.last = "encoder $runs"; throw stopped } }.exceptionOrNull()
+        assertEquals(1, runs)
+        assertTrue(thrown === stopped)
+        assertTrue(app.absentmotion.media.videoUnavailable("clip.mp4", stopped) === stopped)
     }
 
     @Test fun anEncoderListThatThrowsOrHangsGivesUpWithNoAnswer() = runBlocking {

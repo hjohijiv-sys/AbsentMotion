@@ -12,7 +12,7 @@ import org.junit.Test
 class EasingHandlesTest {
     private val ranges: Map<String, List<ClosedFloatingPointRange<Float>?>> = mapOf(
         "cubicBezier" to listOf(0f..1f, -2f..3f, 0f..1f, -2f..3f),
-        "bounce" to listOf(0.02f..1f, 0f..0.95f),
+        "bounce" to listOf(0.02f..1f, 0f..1f),
         "elastic" to listOf(0.02f..0.98f, null, 0f..1f, 0f..1f),
         "cyclic" to listOf(0.02f..1f, 0f..1f, 0.02f..0.98f, 0f..1f, null),
         "random" to List(6) { 0f..1f },
@@ -85,9 +85,9 @@ class EasingHandlesTest {
 
     @Test fun aStraightLineBecomesABezierWhenAHandleIsPulled() {
         val (first, second) = Easing.Linear.handles()
-        assertTrue(first.moved(first.x, first.y).isLinear)
-        assertEquals(Easing("cubicBezier", listOf(0.3f, 0.6f, 1f, 1f)), first.moved(0.3f, 0.6f))
-        assertEquals(Easing("cubicBezier", listOf(0f, 0f, 0.8f, 0.2f)), second.moved(0.8f, 0.2f))
+        assertEquals(Easing("cubicBezier", listOf(0.25f, 0.25f, 0.75f, 0.75f)), first.moved(first.x, first.y))
+        assertEquals(Easing("cubicBezier", listOf(0.3f, 0.6f, 0.75f, 0.75f)), first.moved(0.3f, 0.6f))
+        assertEquals(Easing("cubicBezier", listOf(0.25f, 0.25f, 0.8f, 0.2f)), second.moved(0.8f, 0.2f))
     }
 
     @Test fun handlesFollowTheFinger() {
@@ -97,7 +97,7 @@ class EasingHandlesTest {
         val bounce = Easing("bounce", listOf(0.3f, 0.8f)).handles()[0].moved(0.3f, 0.4f)
         assertEquals(0.375f, bounce.p[0], 1e-5f); assertEquals(0.6f, bounce.p[1], 1e-5f)
         bounce.handles()[0].let { assertEquals(0.3f, it.x, 1e-5f); assertEquals(0.4f, it.y, 1e-5f) }
-        assertEquals(0.4f, Easing("step", listOf(0.25f, 0f)).handles()[0].moved(0.5f, 0.3f).p[0], 1e-6f)
+        assertEquals(0.5f, Easing("step", listOf(0.25f, 0f)).handles()[0].moved(0.5f, 0.3f).p[0], 1e-6f)
     }
 
     @Test fun aReversedCurveShowsItsHandlesMirroredAndTakesMirroredDrags() {
@@ -143,5 +143,16 @@ class EasingHandlesTest {
     @Test fun everyPresetNamesARealStringResource() {
         for (preset in EasingCatalog.families.flatten()) assertTrue("${preset.easing}", preset.label != 0)
         assertEquals(app.absentmotion.R.string.keyframe_easing_cubic_bezier, EasingCatalog.presetOf(Easing.Linear).label)
+    }
+
+    @Test fun cyclicPreservesPauseAndAlternatingSawtooth() {
+        val pause = Easing("cyclic", listOf(0.25f, 0f, 0.5f, 0f, 0f, 0.35f))
+        assertEquals(0.35f, pause.handles()[0].moved(0.4f, 0.5f).p[5], 1e-4f)
+        assertEquals(pause, Easing.parse(pause.toString()))
+        val alt = Easing.parse("cyclic 0.25 0.0 0.5 0.0 0.0 0.2 1.0")
+        assertEquals(7, alt.p.size)
+        assertEquals(0.2f, alt.handles()[0].moved(0.4f, 0.5f).p[5], 1e-4f)
+        assertEquals(1f, alt.handles()[0].moved(0.4f, 0.5f).p[6], 1e-4f)
+        assertEquals(alt, Easing.parse(alt.toString()))
     }
 }

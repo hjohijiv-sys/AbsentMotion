@@ -1,8 +1,10 @@
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <string>
+#include <iosfwd>
 #include <vector>
 #include <functional>
 #include <map>
@@ -47,10 +49,13 @@ struct Anim {
     std::vector<Keyframe> keys;
     Keyframe lead;
     bool hasLead = false;
+    int extend = 0;
     std::vector<ValueLink> links;
     std::shared_ptr<const LinkContext> linkContext;
     int linkStart = 0, linkEnd = 0, linkRole = 0;
     int64_t linkOwner = 0;
+    int loopMode = 0;
+    float loopPause = 0;
 
     bool empty() const { return value.empty() && keys.empty() && links.empty(); }
     float get(int i, float t, float fallback) const;
@@ -93,13 +98,18 @@ struct Camera {
     Anim fov;
     Anim focusStrength, focusDepth, focusDistance;
     Anim fogColor, fogNear, fogFar;
+    int64_t lookAt = 0;
+    bool orbit = false, orbitTurns = false;
+    Anim orbitPlace;
 };
 
 struct LayerEffect {
     std::string id;
     bool hidden = false, locallyApplied = false, toChildren = false;
     int64_t owner = 0;
+    int ownerStart = 0;
     std::vector<Property> props;
+    std::shared_ptr<const bool> live;
 
     float value(const char* name, float t, float fallback) const;
     const Property* prop(const char* name) const;
@@ -107,11 +117,19 @@ struct LayerEffect {
 
 struct FreehandStroke {
     int tool = 0;
-    float width = 5, color[4] = {1, 1, 1, 1};
+    float width = 5, color[4] = {1, 1, 1, 1}, hardness = 1;
+    bool brushed = false;
+    float minSize = 0, curve = 1, spacing = 0, flow = 1, fade = 0, grain = 0, grainSize = 1;
+    sk_sp<SkImage> tip, texture;
     SkPath geometry;
     bool filled = false;
     std::vector<SkPoint> points;
-    std::vector<float> radius;
+    std::vector<float> radius, alpha;
+};
+
+struct BrushMask {
+    std::vector<FreehandStroke> strokes;
+    bool on = true, invert = false;
 };
 
 struct PathKnot {
@@ -129,9 +147,18 @@ struct Retiming {
     int length = 0, in = 0, out = 0, hostFps = 30, cut = 0, clock = -1;
     double fps = 30;
     float speed = 1.0f;
+    std::vector<int> marks;
 };
 
 struct Layer;
+
+struct Lamp {
+    SkV3 eye{0, 0, 0};
+    SkM44 turn;
+    SkV4 floor{0, 0, 0, 1};
+    float focal = 1, most = INFINITY, share = 1, from = 0, span = 0;
+    bool orthographic = false;
+};
 
 struct Sight {
     const std::vector<Layer>* layers = nullptr;
@@ -139,9 +166,57 @@ struct Sight {
     const Layer* camera = nullptr;
     int width = 0, height = 0;
     bool depthOrder = false;
+    bool orbit = false;
     int run = 0;
     float depth = 0;
     std::vector<depth::Cut> cuts;
+    const Lamp* lamp = nullptr;
+};
+
+struct MediaCrop {
+    float left = 0, top = 0, right = 1, bottom = 1;
+};
+
+struct LiveBoneDynamics {
+    float stiffness, damping, delayMs;
+};
+
+struct SpriteFrame {
+    std::string uri;
+    MediaCrop crop;
+    bool hasCrop = false;
+};
+
+struct SpriteState {
+    std::string id, name, trigger;
+    float fps = 8.0f;
+    bool loop = true;
+    bool flipX = false;
+    std::vector<SpriteFrame> frames;
+};
+
+struct SpriteController {
+    std::string mode = "auto4";
+    float threshold = 20.0f;
+    std::string idleMode = "lastDir";
+    bool pixelArt = true;
+    std::vector<SpriteState> states;
+};
+
+struct ResolvedSprite {
+    bool active = false;
+    std::string uri;
+    MediaCrop crop;
+    bool hasCrop = false;
+    bool flipX = false;
+    bool pixelArt = false;
+    int stateIndex = -1;
+    int frameIndex = 0;
+};
+
+struct CopyPlace {
+    int x = 0, y = 0, z = 0, flips = 0;
+    bool on = false;
 };
 
 struct Layer {
@@ -150,19 +225,25 @@ struct Layer {
     std::string kind;
     std::string label, shape, fillType, outlineShape;
     std::string mediaUri, mediaFillMode;
+    MediaCrop mediaCrop;
     int startTime = 0, endTime = 0;
-    bool hidden = false, video = false, force3d = false, mixPieces = true;
+    bool hidden = false, video = false, force3d = false, mixPieces = true, alight = false, follows = false, leads = false;
     Anim location, pivot, scale, rotation, skew, opacity, fillColor, tilt;
     std::vector<Property> props;
+    std::shared_ptr<const LiveBoneDynamics> liveBones;
+    std::shared_ptr<const SpriteController> sprite;
     std::vector<LayerEffect> effects;
     Stroke stroke;
     std::shared_ptr<TextLayout> text;
+    std::vector<float> textGlyphs;
     SkPath outline;
     std::vector<Edge> borders;
     Edge shadow;
     Gradient gradient;
     std::string blending;
+    bool premulBlend = false;
     bool clippingMask = false;
+    bool ignoresCamera = false;
     int64_t parent = 0;
     int64_t pathLayer = 0;
     std::shared_ptr<std::vector<Layer>> children;
@@ -175,24 +256,38 @@ struct Layer {
     std::vector<PathContour> contours;
     bool keyedPoints = false;
     bool outlineEdited = false;
-    std::vector<FreehandStroke> strokes;
+    std::vector<FreehandStroke> strokes, paint;
+    bool paintSpill = false;
+    BrushMask brushMask;
     Camera camera;
     std::string lightType;
+    bool castsShadows = false;
+    std::vector<std::pair<int, uint32_t>> tints;
     Anim steps;
+    bool stepMiddle = false;
     bool placed = false;
-    bool projected = false;
+    bool projected = false, nearby = false, passed = false;
+    CopyPlace copy;
     Sight sight;
 
     float value(const char* name, int i, float t, float fallback) const;
 
     const Property* prop(const char* name) const;
     const LayerEffect* effect(const char* id) const;
-    bool activeAt(double timeMs) const { return !hidden && timeMs >= startTime && timeMs < endTime + 1.0; }
+    bool activeAt(double timeMs) const {
+        if (hidden) return false;
+        if (!alight || endTime <= startTime) return timeMs >= startTime && timeMs < endTime + 1.0;
+        const double perMs = std::max(1, retiming.hostFps) / 1000.0;
+        const double shown = std::floor(std::floor(timeMs * perMs + 0.1) / perMs + 1e-6);
+        return shown >= startTime - (follows ? 1 : 0) && shown < endTime;
+    }
+    float stepRate(double timeMs) const {
+        if (steps.empty() || endTime <= startTime) return 0;
+        return steps.get(0, (float)((timeMs - startTime) / (endTime - startTime)), 0);
+    }
     double steppedMs(double timeMs) const {
-        if (steps.empty() || endTime <= startTime) return timeMs;
-        const float fps = steps.get(0, (float)((timeMs - startTime) / (endTime - startTime)), 0);
-        if (!(fps > 0)) return timeMs;
-        return HeldMs(timeMs, startTime, fps);
+        const float fps = stepRate(timeMs);
+        return fps > 0 ? (stepMiddle ? MiddleMs(timeMs, startTime, fps) : HeldMs(timeMs, startTime, fps)) : timeMs;
     }
     float localTime(double timeMs) const {
         return endTime > startTime ? (float)((steppedMs(timeMs) - startTime) / (endTime - startTime)) : 0.0f;
@@ -204,6 +299,13 @@ inline const std::vector<Layer>& Layer::inner() const {
     return children ? *children : none;
 }
 
+inline bool InTriangle(SkPoint p, SkPoint a, SkPoint b, SkPoint c) {
+    const float u = (b - a).cross(p - a), v = (c - b).cross(p - b), w = (a - c).cross(p - c);
+    return (u > 0 && v > 0 && w > 0) || (u < 0 && v < 0 && w < 0);
+}
+
+constexpr float kNearPlane = 1.0f / 1024;
+
 struct Placement {
     SkPoint location, pivot, scale;
     float rotation, z;
@@ -214,6 +316,8 @@ struct Light {
     int type = 0;
     SkV3 position, direction, color;
     float intensity = 1, falloff = 0;
+    bool shadow = false;
+    float strength = 0, softness = 0;
 };
 
 struct LightSet {
@@ -222,19 +326,49 @@ struct LightSet {
 };
 
 struct PieceView {
-    SkV3 origin;
-    float unit = 1;
+    SkV3 origin, shift{0, 0, 0}, eye{0, 0, 0};
+    float unit = 1, share = 1;
     SkM44 turn, lens;
-    bool tilted = false;
+    bool tilted = false, orthographic = false;
 };
 
 LightSet SceneLights(const std::vector<Layer>& layers, double timeMs);
+struct PhotoLamp {
+    std::string uri;
+    int64_t id = 0;
+    float gain = 0;
+    SkM44 turn;
+};
+bool PhotoLight(const std::vector<Layer>& layers, double timeMs, PhotoLamp* lamp);
 SkV3 Illuminate(const LightSet& lights, SkV3 normal, SkV3 position);
+
+struct Cast {
+    Lamp lamp;
+    Layer layer;
+    SkMatrix onto;
+    SkPath part;
+    bool cut = false;
+    std::vector<depth::Cut> edge;
+    SkRect area;
+    SkVector soft{1, 1};
+};
+bool TakesShadow(const Layer& layer, double timeMs);
+bool ThrowsShadow(const Sight& sight, const Layer& thrower, double timeMs);
+bool AimLamp(const Light& light, SkV3 middle, float room, Lamp* lamp);
+SkM44 LampMatrix(const Lamp& lamp, int width, int height);
+Layer LitLayer(const Sight& sight, const Layer& layer, const Lamp& lamp);
+void DrawThrowers(SkCanvas* canvas, const Layer& model, const Lamp& lamp, double timeMs, const MediaPictures& pictures);
+bool CastOnto(const Layer& receiver, const Layer& thrower, const Light& light, double timeMs, Cast* cast);
 
 struct Echo {
     int count = 0;
     float seconds = 0, alpha = 1;
-    bool atop = false;
+    bool atop = false, standard = false;
+};
+
+struct TimeSlice {
+    int count = 0, direction = 0;
+    float frames = 0, angle = 0, offset = 0, feather = 0;
 };
 
 struct ShutterBlur {
@@ -243,24 +377,66 @@ struct ShutterBlur {
     bool fast = false;
     bool adaptive = false;
     bool trailing = false;
+    bool anyTime = false;
     bool position = true, scale = true, rotation = true;
 };
 
 bool MotionEffect(const std::string& id);
+bool TilesEffect(const std::string& id);
 bool TextEffect(const std::string& id);
 bool DrawingEffect(const std::string& id);
-bool ShutterBlurOf(const Layer& layer, double timeMs, ShutterBlur* blur);
+const Anim* StrokeRecolor(const Layer& layer);
+bool ShutterBlurOf(const Layer& layer, double timeMs, ShutterBlur* blur, size_t* next = nullptr);
 void SetFastShutterBlur(bool fast);
-sk_sp<SkImageFilter> SmearFilter(SkVector moved);
-void ApplyMotion(const Layer& layer, double timeMs, Placement* placement);
+int64_t SetWideLayer(int64_t id);
+struct GlowPart {
+    int64_t layer = -1;
+    bool cover = false;
+};
+GlowPart SetGlowPart(GlowPart part);
+const GlowPart& DrawnGlow();
+bool FastShutterBlur();
+void SetSmallEffects(bool on);
+bool SmallEffects();
+sk_sp<SkImage> PictureCut(const std::string& uri, const SkImage* whole, SkIRect* box);
+using ShownMedia = std::map<std::pair<std::string, int64_t>, float>;
+void SetShownMedia(ShownMedia* shown);
+struct ShownScale {
+    explicit ShownScale(const SkMatrix& canvas);
+    ~ShownScale();
+    const float before;
+};
+void SetShutterAnyTime(bool on);
+bool ShutterAnyTime();
+sk_sp<SkImageFilter> SmearFilter(SkVector moved, const SkRect& seen);
+sk_sp<SkImageFilter> SweepFilter(const SkMatrix& drawn, const SkMatrix& from, const SkMatrix& to, const SkRect& box, const SkRect& seen, float pixels);
+sk_sp<SkImageFilter> SweepFilter(const SkMatrix& drawn, const SkMatrix& from, const SkMatrix& to, const SkRect& box, const SkRect& seen, float pixels, bool always, bool behind);
+sk_sp<SkImageFilter> PathFilter(const std::vector<SkMatrix>& back, const std::vector<float>& share, const SkRect& seen, const SkRect* body, float pixels, float most, float reads, float largest, sk_sp<SkImageFilter> input = nullptr);
+float LargestPicture(SkCanvas* canvas);
+float LargestLayer(SkCanvas* canvas);
+void SetSweepBlur(bool on);
+bool SweptBlur();
+
+struct SweepPace {
+    int late = 0;
+    bool on() const { return late < 10; }
+    void drawn(double ms, int fps) { late = ms > 1150.0 / std::clamp(fps, 1, 60) ? late + 1 : std::max(late - 1, 0); }
+};
+void ApplyMotion(const Layer& layer, double timeMs, Placement* placement, size_t from = 0);
 void ParentTerms(const Layer& layer, double timeMs, const Placement& parent, SkPoint* scale, float* rotation);
 void ParentRoll(const Layer& layer, double timeMs, Placement* own);
 float MotionOpacity(const Layer& layer, double timeMs);
 bool EchoOf(const Layer& layer, double timeMs, Echo* echo);
+bool TimeSliceOf(const Layer& layer, double timeMs, TimeSlice* slice);
 bool FollowsPath(const Layer& layer);
+bool UsesLegacyPathCoordinates(const Layer& layer, double timeMs);
+SkPath PathFromTop(const Layer& layer, double timeMs, const SkPath& path);
 bool TextGuideBelow(const Layer& layer, float t, SkPath* path);
 void FollowPath(const Layer& layer, double timeMs, const SkPath& path, Placement* placement);
 void ParseSteps(Layer* layer);
+
+using AudioRead = std::function<float(const LayerEffect&, float t, int band)>;
+void SetAudioRead(const AudioRead* read);
 
 struct RepeatCopy {
     SkMatrix outer = SkMatrix::I(), local = SkMatrix::I();
@@ -279,6 +455,8 @@ struct RepeatSpace {
 
 bool RepeatEffect(const std::string& id);
 bool ParticleEffect(const std::string& id);
+bool CopiesEffect(const std::string& id);
+bool SpreadCopies(const std::vector<Layer>& layers, double timeMs, std::vector<Layer>* out);
 bool HasRepeat(const Layer& layer);
 bool RepeatsAlongPath(const Layer& layer);
 void RepeatCopies(const Layer& layer, double timeMs, const RepeatSpace& space, std::vector<RepeatCopy>* copies);
@@ -295,28 +473,69 @@ struct Scene {
 };
 
 bool PropertyNumbers(const Layer& layer, int effect, const std::string& name, double timeMs, float values[3]);
+struct SceneKeys {
+    std::vector<uint64_t> layers;
+    int fps = 0;
+};
+
 bool ParseScene(const std::string& xml, Scene* scene, std::string* error);
+bool ParseScene(const std::string& xml, Scene* scene, std::string* error, SceneKeys* keys);
+bool ParseScene(std::istream& source, Scene* scene, std::string* error);
 Anim ParseAnimNode(const XmlNode* node);
 void ParseStyle(const XmlNode& node, Layer* layer);
 Placement EffectivePlacement(const std::vector<Layer>& siblings, const Layer& layer, double timeMs);
+const Layer* LookTarget(const std::vector<Layer>& siblings, const Layer& camera);
 const Layer* ActiveCamera(const std::vector<Layer>& layers, double timeMs);
 double NestedTime(const Layer& group, double timeMs);
 double RetimedTime(const Retiming& r, int startTime, int endTime, double at);
+struct SpaceView {
+    bool enabled = false;
+    float yaw = 32.0f;
+    float pitch = 22.0f;
+    float distance = 1.6f;
+    float panX = 0.0f;
+    float panY = 0.0f;
+    float panZ = 0.0f;
+};
+
 void SetCameraView(bool on);
+void SetSpaceView(const SpaceView& view);
 SkMatrix PlaneMatrix(const std::vector<Layer>& layers, const Layer& layer, int width, int height, double timeMs, bool depthOrder = false);
 bool CameraViewOn();
-bool CameraFrame(const std::vector<Layer>& layers, const Layer& camera, int width, int height, double timeMs, SkPoint corners[4]);
+bool SpaceViewOn();
+bool SpaceViewMatrices(int width, int height, SkM44* eye, SkM44* lens);
+struct CameraBody {
+    SkV3 eye, corners[4], hat[3], aim;
+};
+CameraBody BodyOf(const Scene& scene, const Layer& camera, double timeMs);
+bool CameraFrame(const std::vector<Layer>& layers, const Layer& camera, int width, int height, double timeMs, SkPoint corners[4], bool depthOrder = false);
 bool SeeLayers(const std::vector<Layer>& layers, int width, int height, bool top, int fps, double timeMs, bool depthOrder, std::vector<Layer>* seen,
                bool pieces = false);
-bool SeenPlacement(const Layer& layer, double timeMs, Placement* placement);
+bool SeenPlacement(const Layer& layer, double timeMs, Placement* placement, bool flat = false);
 void SeenPieces(const Layer& layer, double timeMs, SkPoint center, const SkM44& orientation, PieceView* view);
 bool SeenFlat(const Layer& layer, double timeMs, depth::Flat* flat);
 void SplitSeen(std::vector<Layer>* seen, double timeMs);
 float DepthPerPixel(const Layer& layer, double timeMs);
 SkMatrix WorldMatrix(const Scene& scene, const Layer& layer, double timeMs);
 int64_t TopLayerAt(const Scene& scene, double timeMs, float x, float y, const MediaPictures& masks);
+SkRect WholeContent(const Layer& layer);
 SkRect SelectionBounds(const Layer& layer, double timeMs, const SkMatrix& matrix);
-SkRect DrawnBounds(const Layer& layer, double timeMs, const SkMatrix& matrix);
+SkRect SeenBounds(const Scene& scene, const Layer& layer, double timeMs);
+SkRect DrawnBounds(const Layer& layer, double timeMs, const SkMatrix& matrix, size_t before = SIZE_MAX);
+int64_t TiltedDraws();
+
+struct Shifted {
+    const SkCanvas* canvas;
+    SkVector by;
+    SkCanvas* target;
+    const Shifted* outer;
+
+    Shifted(const SkCanvas* canvas, SkVector by, SkCanvas* target);
+    ~Shifted();
+    static SkVector Of(const SkCanvas* canvas);
+    static SkCanvas* Target(SkCanvas* canvas);
+};
+
 struct LayerEffects;
 bool SelectionQuad(const Scene& scene, const Layer& layer, double timeMs, SkPoint corners[4], const LayerEffects* effects = nullptr);
 bool ContentIconBounds(const Layer& layer, SkRect* bounds);
@@ -331,36 +550,69 @@ SkPath StrokePath(const Layer& layer, const SkPath& path, float t);
 SkPath OutlineAt(const Layer& layer, float t);
 SkMatrix LayerMatrix(const Layer& layer, float t);
 
-SkRect MediaRect(const Layer& layer, const SkRect& bounds, int width, int height);
+SkRect MediaSourceRect(const Layer& layer, int width, int height);
+SkRect MediaRect(const Layer& layer, const SkRect& bounds, float width, float height);
+ResolvedSprite ResolveSprite(const std::vector<Layer>* siblings, const Layer& layer, double timeMs);
 void DrawMedia(SkCanvas* canvas, const Layer& layer, const SkPath& path, float opacity,
-               const MediaPictures& pictures);
+               const MediaPictures& pictures, float t = -1, double timeMs = -1);
+
+struct ModelSkin {
+    std::vector<int> parents, ids, jointBones, joints;
+    std::vector<float> locals, inverseBinds, bind, bindNormals, weights;
+    SkM44 normalise;
+};
+struct ModelSurface {
+    float metal = 0, rough = 0.6f, glow[3] = {0, 0, 0}, bump = 1, shade = 1;
+    int see = 0;
+    float cutoff = 0.5f;
+    int metalMap = -1, bumpMap = -1, glowMap = -1, shadeMap = -1;
+    bool plain = false;
+};
 
 struct Model {
     std::vector<float> positions, normals, uvs;
     std::vector<uint32_t> colors;
-    std::vector<int> triangles, slots;
+    std::vector<int> triangles, slots, parts;
     bool twoSided = false;
+    std::shared_ptr<const ModelSkin> skin;
+    std::vector<ModelSurface> surfaces;
 };
+bool SetModelParts(Model* model, std::vector<int> parts, std::vector<int> skinInts, std::vector<float> skinFloats);
+bool SetModelSurfaces(Model* model, const std::vector<float>& values);
 void SetModel(const std::string& uri, std::shared_ptr<const Model> model);
 void DrawModel(SkCanvas* canvas, const Layer& layer, double timeMs, float alpha, const MediaPictures& pictures);
 SkRect ModelBounds(const Layer& layer, double timeMs);
+bool ModelAt(const Layer& layer, double timeMs, SkPoint at);
+size_t ModelFaces(const Layer& layer);
+bool RealisticModel(const Layer& layer);
+std::vector<float> ModelJoints(const std::vector<Layer>& layers, const Layer& layer, int width, int height, double timeMs, bool depthOrder);
+Layer Sighted(const std::vector<Layer>& layers, const Layer& layer, int width, int height, double timeMs, bool depthOrder);
 struct LayerEffects {
     std::function<bool(const Layer&)> active;
     std::function<bool(const Layer&)> lifted;
-    std::function<bool(const Layer&)> spills;
+    std::function<bool(const Layer&, double)> spills;
     std::function<bool(const Layer&)> behind;
+    std::function<int(const Layer&, double)> glow;
+    std::function<float(const Layer&, double)> reach;
+    std::function<float(const Layer&, double)> overhang;
     std::function<bool(const Layer&)> wraps;
     std::function<bool(SkCanvas*, const Scene&, const Layer&, double, const SkRect&, const SkMatrix&, const std::function<void(SkCanvas*)>&,
-                       const std::function<void(SkCanvas*)>&)> draw;
+                       const std::function<void(SkCanvas*)>&, const std::function<void(SkCanvas*)>&)> draw;
     std::function<bool(const Layer&, float, float)> steady;
+    std::function<bool(const Layer&, float)> clocked;
     std::function<sk_sp<SkImage>(const sk_sp<SkImage>&, bool)> upload;
+    std::function<sk_sp<SkImage>(const std::string&, const SkImage*, SkIRect*)> cut;
     std::function<sk_sp<SkImage>(const std::string&, int64_t, int, float)> past;
+    std::function<sk_sp<SkImage>(const std::string&, int64_t, int, int, bool)> slice;
     std::function<bool(const Layer&, double, SkPoint*)> turn;
+    std::function<void(SkCanvas*)> keep;
 };
 void DrawScene(SkCanvas* canvas, const Scene& scene, double timeMs, const MediaPictures& pictures,
                const LayerEffects* effects = nullptr);
+bool StillPicture(const Scene& scene, double from, double to, int64_t selected, const LayerEffects& effects);
 void SetLayerEffects(const LayerEffects* effects, const Scene* scene, bool world = false);
 int ProjectFps();
+SkSize ProjectSize();
 const std::vector<Layer>* EffectSiblings();
 class SceneScope {
 public:
@@ -369,9 +621,34 @@ public:
 private:
     const Scene* fPrevious;
 };
+struct PageScope {
+    PageScope(int64_t group, int64_t page);
+    ~PageScope();
+    const int64_t group, page;
+    const PageScope* const outer;
+};
+std::vector<int64_t> GroupPages(const Layer& group);
+SkRect PageBounds(const Layer& group, int64_t page);
 void SetLayerBreak(const std::function<void()>* each);
-void NoteOrientedEffect(const std::string& id);
+void SetBreakEvery(bool every);
+const std::function<void()>* LayerBreak();
+void KeepLayer(SkCanvas* canvas);
+constexpr uint64_t kSmallMemoryBytes = 5ull << 30;
+void SetMemoryTight(bool tight);
+bool MemoryTight();
+bool SmallMemory();
+bool SmallDevice();
+enum class Behind { kMixed, kMoves, kStays };
+Behind ShownBehind(const Layer& layer, float t);
+void SetPreviewSettle(const std::function<void()>* settle);
+void StopPreview();
+int64_t LayerWork();
+void NoteWork();
+void NoteOrientedEffect(const std::string& id, bool oriented = true);
+bool FacesForward(const Layer& layer);
+bool SpreadsFromMiddle(const Layer& layer, float t);
 bool WorldView();
+bool InsideGroup();
 bool EffectOwnerMatrix(int64_t owner, double timeMs, SkMatrix* matrix);
 
 }

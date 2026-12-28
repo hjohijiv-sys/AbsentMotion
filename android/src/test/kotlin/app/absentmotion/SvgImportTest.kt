@@ -1,5 +1,6 @@
 package app.absentmotion
 
+import app.absentmotion.editor.flattensIntoAsset
 import app.absentmotion.i18n.txt
 import app.absentmotion.model.Layer
 import app.absentmotion.model.MaxSvgNodes
@@ -8,15 +9,18 @@ import app.absentmotion.model.Scene
 import app.absentmotion.model.SvgImport
 import app.absentmotion.model.contours
 import app.absentmotion.model.importSvg
+import app.absentmotion.model.nestedTime
 import app.absentmotion.model.parseColor
 import app.absentmotion.model.parseSvgColor
 import app.absentmotion.model.parseSvgPath
 import app.absentmotion.model.perpendicularAxis
+import app.absentmotion.model.plainSvgText
 import app.absentmotion.model.signedArea
 import app.absentmotion.model.withContours
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.lang.management.ManagementFactory
@@ -109,6 +113,37 @@ class SvgImportTest {
         assertEquals(1f, g["end"]!!.split(',')[0].toFloat(), 1e-3f)
         assertTrue(result.skipped.contains(txt(R.string.model_svg_skipped_text)))
         assertTrue(result.skipped.contains(txt(R.string.model_svg_skipped_gradient_colours)))
+    }
+
+    @Test fun aLengthenedSvgGroupKeepsShowingEveryShape() {
+        val top = import("""
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+              <rect width="10" height="10" fill="#f00"/>
+              <g><rect x="50" width="10" height="10" fill="#0f0"/><rect x="70" width="10" height="10" fill="#00f"/></g>
+            </svg>
+        """).layer!!
+        val long = Layer(top.node.with("endTime", "5000"))
+        for (at in listOf(500.0, 1990.0, 2500.0, 4900.0)) {
+            val inner = long.nestedTime(at, host.fps).ms
+            for (child in long.nested!!.layers) {
+                assertTrue("${child.label} hidden at $at", child.activeAt(inner.toInt()))
+                if (child.kind == "embedScene") {
+                    val deeper = child.nestedTime(inner, host.fps).ms.toInt()
+                    assertTrue("nested shapes hidden at $at", child.nested!!.layers.all { it.activeAt(deeper) })
+                }
+            }
+        }
+    }
+
+    @Test fun anImportedSvgSavesAsLooseShapesUnlessItWasLengthened() {
+        val top = import("""
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+              <rect width="10" height="10" fill="#f00"/>
+              <rect x="50" width="10" height="10" fill="#0f0"/>
+            </svg>
+        """).layer!!
+        assertTrue(top.flattensIntoAsset())
+        assertTrue(!Layer(top.node.with("endTime", "5000")).flattensIntoAsset())
     }
 
     @Test fun groupTransformsAreAppliedToTheShapes() {
@@ -492,5 +527,17 @@ class SvgImportTest {
         val out = importSvg(svg, "Logo", host, 0, 2000)
         assertNotNull(out.layer)
         assertEquals(1, out.shapes)
+    }
+
+    @Test fun unclosedDoctypesAndEntityFloodsDoNotHangTheImport() {
+        val flood = "<!DOCTYPE [".repeat(100_000) + "<svg/>"
+        assertEquals(flood, plainSvgText(flood))
+        val bomb = "<!DOCTYPE svg [<!ENTITY a \"${"x".repeat(1000)}\">]><svg>${"&a;".repeat(10_000)}</svg>"
+        assertThrows(IllegalArgumentException::class.java) { plainSvgText(bomb) }
+    }
+
+    @Test(timeout = 10_000) fun manyReferencesToNestedEntitiesStayFast() {
+        val svg = "<!DOCTYPE svg [<!ENTITY a \"${"&b;".repeat(333)}x\">]><svg>${"&a;".repeat(1_000_000)}</svg>"
+        assertEquals("<svg>${"x".repeat(1_000_000)}</svg>", plainSvgText(svg))
     }
 }

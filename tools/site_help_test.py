@@ -167,6 +167,7 @@ class HelpLocaleTest(unittest.TestCase):
     def test_changed_structure_is_rejected(self):
         self.assertTrue(any("heading levels" in p for p in self.problems(lambda d: d["pages"]["settings"].update(body=d["pages"]["settings"]["body"].replace("## ", "### ", 1)))))
         self.assertTrue(any("blocks differ" in p for p in self.problems(lambda d: d["pages"]["getting-started"].update(body=d["pages"]["getting-started"]["body"].replace("::: app", "::: site", 1)))))
+        self.assertTrue(any("placeholders" in p for p in self.problems(lambda d: d["pages"]["keyboard-shortcuts"].update(body=d["pages"]["keyboard-shortcuts"]["body"].replace("{{keys:cmd Scroll}}", "{{keys:ctrl Scroll}}", 1)))))
 
     def test_unsafe_markup_is_rejected(self):
         self.assertTrue(any("raw HTML" in p for p in self.problems(lambda d: d["pages"]["settings"].update(body=d["pages"]["settings"]["body"] + "\n\n<script>alert(1)</script>"))))
@@ -192,10 +193,18 @@ class HelpLocaleTest(unittest.TestCase):
             finally:
                 sb.HELP_DATA = original
 
+    def test_british_english_is_completed_from_the_english_pages(self):
+        problems, app = [], sb.Site("app")
+        british = next(l for l in sb.load_locales(problems, app) if l.tag == "en-GB")
+        self.assertEqual(problems + sb.validate_locale(british, app), [])
+        self.assertIn("colour", british.pages["themes"]["body"])
+        self.assertEqual(british.pages["getting-started"]["title"], app.pages["getting-started"].title)
+
     def test_supported_tags_match_the_app(self):
         tags = sb.supported_tags()
         self.assertEqual(tags[0], "en")
-        self.assertEqual(len(tags), 25)
+        self.assertEqual(len(tags), 31)
+        self.assertIn("nl", tags)
         self.assertTrue({"ar", "fa"} <= set(tags))
         self.assertEqual(sb.RTL, {"ar", "fa", "ur"})
 
@@ -206,6 +215,53 @@ class HelpLocaleTest(unittest.TestCase):
         for key in sb.CHROME:
             if key not in idle:
                 self.assertIn(MARK_OPEN + sb.escape(key.split("{")[0]).replace("\u2019", "&rsquo;"), text, key)
+
+
+
+class WebsiteSearchTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.files = sb.Site("site").build()
+
+    def test_sitemap_lists_every_page_once_with_its_clean_address(self):
+        locs = re.findall(r"<loc>([^<]+)</loc>", self.files["sitemap.xml"].decode())
+        pages = [p for p in self.files if p.endswith(".html")]
+        self.assertEqual(len(pages), len(locs))
+        self.assertEqual(len(locs), len(set(locs)))
+        self.assertEqual(sb.SITE_URL, locs[0])
+        self.assertIn(sb.SITE_URL + "effects/", locs)
+        self.assertFalse([u for u in locs if u.endswith(".html") or not u.startswith(sb.SITE_URL)])
+        self.assertIn("Sitemap: %ssitemap.xml" % sb.SITE_URL, self.files["robots.txt"].decode())
+
+    def test_pages_carry_canonical_and_share_tags_and_home_has_app_data(self):
+        for path, url in (("index.html", sb.SITE_URL), ("getting-started.html", sb.SITE_URL + "getting-started"), ("effects/index.html", sb.SITE_URL + "effects/")):
+            html = self.files[path].decode()
+            self.assertIn('<link rel="canonical" href="%s">' % url, html)
+            self.assertIn('<meta property="og:url" content="%s">' % url, html)
+            self.assertIn('og:image" content="%sassets/og.png"' % sb.SITE_URL, html)
+        blocks = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', self.files["index.html"].decode())]
+        self.assertEqual(("WebSite", "AbsentMotion"), (blocks[0]["@type"], blocks[0]["name"]))
+        app = blocks[1]["@graph"][0]
+        self.assertEqual(("SoftwareApplication", "0"), (app["@type"], app["offers"]["price"]))
+        self.assertNotIn("ld+json", self.files["getting-started.html"].decode())
+        self.assertIn("assets/og.png", self.files)
+
+    def test_moved_effect_pages_redirect_to_the_new_page(self):
+        site = dict(self.files)
+        sb.add_moved(site, sb.load_effects(), True)
+        stub = site["effects/framerate.html"].decode()
+        self.assertIn('content="0; url=timequantization"', stub)
+        self.assertIn('<link rel="canonical" href="%seffects/timequantization">' % sb.SITE_URL, stub)
+        self.assertNotIn(sb.SITE_URL + "effects/framerate", site["sitemap.xml"].decode())
+        english = sb.Site("app")
+        app = english.build()
+        locale = make(english, "ar", locale_data(english, "ar"))
+        app.update(sb.Site("app", locale, english).build(), **{"assets/rtl.css": sb.RTL_CSS.encode()})
+        sb.add_moved(app, english.effects, False)
+        for path in ("effects/liftgammagain.html", "ar/effects/liftgammagain.html"):
+            self.assertIn('content="0; url=colortune.html"', app[path].decode())
+        self.assertIn('<html lang="ar" dir="rtl">', app["ar/effects/framerate.html"].decode())
+        self.assertEqual([], sb.check_links(site, "site") + sb.check_links(app, "app") + sb.check_app_html(app))
 
 
 if __name__ == "__main__":

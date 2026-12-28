@@ -1,11 +1,24 @@
 package app.absentmotion.ui.home
 
+import app.absentmotion.ui.editor.panels.textScale
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import app.absentmotion.ui.AppDialog
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.zIndex
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.foundation.gestures.scrollBy
+import kotlin.math.abs
 import android.content.ClipboardManager
 import android.net.Uri
 import android.os.Environment
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -22,7 +35,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -32,19 +47,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -56,14 +70,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.LinkAnnotation
@@ -87,9 +109,14 @@ import app.absentmotion.export.formatBytes
 import app.absentmotion.library.AppSettings
 import app.absentmotion.library.ProjectStore
 import app.absentmotion.media.mediaDeclaration
+import app.absentmotion.model.MediaDeclaration
 import app.absentmotion.model.Scene
+import app.absentmotion.platform.BackHandler
+import app.absentmotion.platform.Hint
 import app.absentmotion.platform.PlatformFeatures
 import app.absentmotion.ui.editor.LocalWide
+import app.absentmotion.ui.editor.PanelIcons
+import app.absentmotion.ui.editor.effects.EffectIcons
 import app.absentmotion.platform.DialogStatusBarIcons
 import app.absentmotion.platform.LocalContext
 import app.absentmotion.platform.Toast
@@ -109,7 +136,11 @@ import app.absentmotion.tools.usualKbps
 import app.absentmotion.ui.editor.PhoneScreen
 import app.absentmotion.ui.export.ExportIcons
 import app.absentmotion.ui.theme.Am
+import app.absentmotion.ui.theme.Motion
 import app.absentmotion.ui.theme.animatedColor
+import app.absentmotion.ui.theme.scrimClose
+import app.absentmotion.ui.theme.windowFade
+import app.absentmotion.ui.theme.withUiFont
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -118,13 +149,76 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.roundToInt
+import app.absentmotion.ui.HoldName
 
 private val installScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.Main.immediate)
 private var installPercent by mutableStateOf<Int?>(null)
 private val downloader = videoDownloader()
 
+internal val DefaultToolOrder = listOfNotNull("compress", "trim", "extract", "gif", "merge", "downloader", "enhance", "split", "slowmo", "convert", "importer",
+    "send".takeIf { app.absentmotion.platform.PlatformFeatures.deviceSend })
+
+internal val DefaultProjectToolOrder = DefaultToolOrder.toMutableList().apply {
+    add(indexOf("slowmo") + 1, "framegrab")
+}.toList()
+
+internal val DefaultHiddenTools = setOf("gif", "merge", "enhance", "convert", "importer")
+
+internal fun toolOrder(saved: List<String>, project: Boolean = false): List<String> {
+    val all = if (project) DefaultProjectToolOrder else DefaultToolOrder
+    val valid = all.toSet()
+    val kept = saved.asSequence().map { it.trim() }.filter { it in valid }.distinct().toList()
+    return kept + all.filterNot { it in kept }
+}
+
+internal fun movedToolOrder(order: List<String>, from: Int, to: Int): List<String> {
+    if (from !in order.indices || to !in order.indices || from == to) return order
+    return order.toMutableList().apply { add(to, removeAt(from)) }
+}
+
+internal fun toolSet(saved: Collection<String>): Set<String> = saved.map { it.trim() }.filterTo(LinkedHashSet()) { it in DefaultProjectToolOrder }
+
+internal class ToolInfo(val icon: ImageVector, val title: Int, val about: Int, val open: Int)
+
+internal fun toolInfo(id: String): ToolInfo = when (id) {
+    "compress" -> ToolInfo(HomeIcons.Compress, R.string.tools_compress, R.string.tools_compress_about, 1)
+    "trim" -> ToolInfo(HomeIcons.Trim, R.string.tools_trim, R.string.tools_trim_about, 3)
+    "extract" -> ToolInfo(HomeIcons.Audio, R.string.tools_extract, R.string.tools_extract_about, 4)
+    "gif" -> ToolInfo(HomeIcons.Gif, R.string.tools_gif, R.string.tools_gif_about, 5)
+    "merge" -> ToolInfo(HomeIcons.Merge, R.string.tools_merge, R.string.tools_merge_about, 9)
+    "downloader" -> ToolInfo(HomeIcons.Download, R.string.tools_downloader, R.string.tools_downloader_about, 2)
+    "enhance" -> ToolInfo(HomeIcons.Compress, R.string.tools_enhance_image, R.string.tools_enhance_image_about, 6)
+    "convert" -> ToolInfo(HomeIcons.ImageConvert, R.string.tools_convert_image, R.string.tools_convert_image_about, 8)
+    "split" -> ToolInfo(HomeIcons.Split, R.string.split_layers_title, R.string.split_layers_about, 10)
+    "slowmo" -> ToolInfo(HomeIcons.Slowmo, R.string.smooth_slowmo, R.string.smooth_slowmo_about, 11)
+    "importer" -> ToolInfo(HomeIcons.ProjectImporter, R.string.tools_importer, R.string.tools_importer_about, 0)
+    "framegrab" -> ToolInfo(HomeIcons.FrameGrab, R.string.tools_frame_grab, R.string.tools_frame_grab_about, 12)
+    else -> ToolInfo(HomeIcons.Devices, R.string.tools_send, R.string.tools_send_about, 7)
+}
+
+internal fun projectTools(settings: AppSettings, importer: Boolean): List<String> = settings.projectToolOrder.filter {
+    it !in settings.projectToolsHidden && (it != "downloader" || downloader.available) && (it != "importer" || importer)
+}
+
 @Composable
-internal fun ToolsTab(modifier: Modifier, store: ProjectStore, settings: AppSettings, onOpen: (String) -> Unit) {
+internal fun ToolsCustomizeButton(onCustomize: () -> Unit, modifier: Modifier = Modifier) {
+    val label = stringResource(R.string.tools_customize)
+    val trigger: @Composable () -> Unit = {
+        Box(
+            modifier.size(if (PlatformFeatures.desktop) 36.dp else 50.dp)
+                .then(if (PlatformFeatures.desktop) Modifier.clip(RoundedCornerShape(10.dp)).deskPress(10.dp) else Modifier)
+                .clickable(role = Role.Button, onClick = onCustomize),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(app.absentmotion.ui.editor.DrawingIcons.Tune, label, Modifier.size(if (PlatformFeatures.desktop) 20.dp else 24.dp), tint = Am.Navy)
+            HoldName(label)
+        }
+    }
+    if (PlatformFeatures.desktop) Hint(label, trigger) else trigger()
+}
+
+@Composable
+internal fun ToolsTab(modifier: Modifier, store: ProjectStore, settings: AppSettings, customizing: Boolean = false, onCustomizing: (Boolean) -> Unit = {}, onImportLink: () -> Unit = {}, onOpen: (String) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val revision by downloader.revision.collectAsState()
@@ -132,6 +226,10 @@ internal fun ToolsTab(modifier: Modifier, store: ProjectStore, settings: AppSett
     var open by rememberSaveable { mutableIntStateOf(0) }
     var compressFrom by remember { mutableStateOf<Uri?>(null) }
     var asking by remember { mutableStateOf(false) }
+    var adding by remember { mutableStateOf(false) }
+    var userOpen by remember { mutableStateOf<app.absentmotion.tools.custom.InstalledTool?>(null) }
+    val order = settings.toolOrder.filterNot { it in settings.toolsHidden }
+    val more = settings.toolOrder.filter { it in settings.toolsHidden }
     LaunchedEffect(revision) {
         if (engine !is Engine.Getting) engine = if (!downloader.available) Engine.Unavailable else if (downloader.installed(context)) Engine.Ready else Engine.Missing
     }
@@ -164,50 +262,46 @@ internal fun ToolsTab(modifier: Modifier, store: ProjectStore, settings: AppSett
             }
         }
     }
-    val compressCard: @Composable (Modifier) -> Unit = { m ->
-        ToolCard(HomeIcons.Compress, stringResource(R.string.tools_compress), stringResource(R.string.tools_compress_about), modifier = m) { compressFrom = null; open = 1 }
-    }
-    val trimCard: @Composable (Modifier) -> Unit = { m ->
-        ToolCard(HomeIcons.Trim, stringResource(R.string.tools_trim), stringResource(R.string.tools_trim_about), modifier = m) { open = 3 }
-    }
-    val extractCard: @Composable (Modifier) -> Unit = { m ->
-        ToolCard(HomeIcons.Audio, stringResource(R.string.tools_extract), stringResource(R.string.tools_extract_about), modifier = m) { open = 4 }
-    }
-    val gifCard: @Composable (Modifier) -> Unit = { m ->
-        ToolCard(HomeIcons.Gif, stringResource(R.string.tools_gif), stringResource(R.string.tools_gif_about), modifier = m) { open = 5 }
-    }
-    val downloaderCard: @Composable (Modifier) -> Unit = { m ->
-        ToolCard(HomeIcons.Download, stringResource(R.string.tools_downloader), stringResource(R.string.tools_downloader_about), engine = engine, modifier = m) {
-            when {
-                engine is Engine.Getting -> Unit
-                !downloader.available || downloader.installed(context) -> open = 2
-                else -> asking = true
+    val cardFor: @Composable (String, Modifier) -> Unit = { id, m ->
+        val tool = toolInfo(id)
+        ToolCard(tool.icon, stringResource(tool.title), stringResource(tool.about), engine = engine.takeIf { id == "downloader" }, modifier = m) {
+            when (id) {
+                "downloader" -> when {
+                    engine is Engine.Getting -> Unit
+                    !downloader.available || downloader.installed(context) -> open = 2
+                    else -> asking = true
+                }
+                "importer" -> onImportLink()
+                else -> { compressFrom = null; open = tool.open }
             }
         }
     }
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = if (PlatformFeatures.desktop) 28.dp else 16.dp)) {
-        Spacer(Modifier.height(24.dp))
-        if (PlatformFeatures.desktop) ToolGrid(listOf(compressCard, trimCard, extractCard, gifCard, downloaderCard))
-        else if (LocalWide.current || app.absentmotion.ui.editor.LocalTablet.current) ToolGrid(listOf(compressCard, trimCard, extractCard, gifCard, downloaderCard))
-        else {
-            compressCard(Modifier)
-            Spacer(Modifier.height(12.dp))
-            trimCard(Modifier)
-            Spacer(Modifier.height(12.dp))
-            extractCard(Modifier)
-            Spacer(Modifier.height(12.dp))
-            gifCard(Modifier)
-            Spacer(Modifier.height(12.dp))
-            downloaderCard(Modifier)
+        if (PlatformFeatures.desktop) {
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 12.dp), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                ToolsCustomizeButton({ onCustomizing(true) })
+            }
+        } else {
+            Spacer(Modifier.height(24.dp))
         }
+        if (PlatformFeatures.desktop || LocalWide.current || app.absentmotion.ui.editor.LocalTablet.current) ToolGrid(order, cardFor)
+        else Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            order.forEach { id -> key(id) { cardFor(id, Modifier) } }
+        }
+        if (more.isNotEmpty()) {
+            Spacer(Modifier.height(if (order.isEmpty()) 0.dp else 12.dp))
+            AddMoreTools { adding = true }
+        }
+        Spacer(Modifier.height(16.dp))
+        AddedToolsSection { userOpen = it }
         Spacer(Modifier.height(28.dp))
         ToolsFooter()
-        if (asking) AlertDialog(
+        if (asking) AppDialog(
             onDismissRequest = { asking = false },
             title = { Text(stringResource(R.string.tools_downloader), color = Am.Navy) },
             text = { Text(stringResource(R.string.tools_downloader_intro, (downloader.downloadBytes / (1024f * 1024f)).roundToInt()), color = Am.Navy) },
-            confirmButton = { TextButton({ asking = false; getDownloader() }) { Text(stringResource(R.string.downloader_download), color = Am.Accent) } },
-            dismissButton = { TextButton({ asking = false }) { Text(stringResource(R.string.home_back), color = Am.Navy) } },
+            confirmButton = { DialogPill(stringResource(R.string.downloader_download)) { asking = false; getDownloader() } },
+            dismissButton = { DialogPill(stringResource(R.string.home_back), primary = false) { asking = false } },
             containerColor = Am.Card,
         )
         Spacer(Modifier.height(28.dp))
@@ -218,16 +312,68 @@ internal fun ToolsTab(modifier: Modifier, store: ProjectStore, settings: AppSett
         3 -> TrimScreen { open = 0 }
         4 -> ExtractAudioScreen { open = 0 }
         5 -> GifScreen { open = 0 }
+        6 -> EnhanceImageScreen { open = 0 }
+        7 -> SendScreen(store) { open = 0 }
+        8 -> ConvertImageScreen { open = 0 }
+        9 -> MergeScreen { open = 0 }
+        10 -> SplitLayersScreen(null, null) { open = 0 }
+        11 -> SmoothSlowmoScreen { open = 0 }
+    }
+    if (customizing) CustomizeToolsSheet(settings) { onCustomizing(false) }
+    if (adding) AddToolsSheet(settings) { adding = false }
+    userOpen?.let { tool -> ToolPage(tool) { userOpen = null } }
+}
+
+@Composable
+private fun AddMoreTools(onClick: () -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(shape).background(Am.HomeAccent.copy(alpha = 0.1f)).border(1.5.dp, Am.HomeAccent.copy(alpha = 0.55f), shape)
+            .deskPress(12.dp).clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(HomeIcons.Plus, null, Modifier.size(22.dp), tint = Am.HomeAccent)
+        Spacer(Modifier.width(10.dp))
+        Text(stringResource(R.string.tools_add_more), color = Am.HomeAccent, fontSize = 17.sp, fontWeight = FontWeight.Bold)
     }
 }
 
 @Composable
-private fun ToolGrid(cards: List<@Composable (Modifier) -> Unit>) = BoxWithConstraints(Modifier.fillMaxWidth()) {
+private fun AddToolsSheet(settings: AppSettings, onClose: () -> Unit) {
+    val hidden = settings.toolOrder.filter { it in settings.toolsHidden }
+    LaunchedEffect(hidden.isEmpty()) { if (hidden.isEmpty()) onClose() }
+    ToolSheet(stringResource(R.string.tools_add_more), onClose, closeButton = true) {
+        Spacer(Modifier.height(16.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            hidden.forEach { id ->
+                key(id) {
+                    val tool = toolInfo(id)
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Am.Card).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(44.dp).background(Am.Navy, CircleShape), contentAlignment = Alignment.Center) {
+                            Icon(tool.icon, null, Modifier.size(22.dp), tint = Am.OnNavy)
+                        }
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(tool.title), color = Am.Navy, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                            Text(stringResource(tool.about), color = Am.HomeDim, fontSize = 14.sp, lineHeight = 18.sp)
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        BigButton(stringResource(R.string.community_add), Modifier.widthIn(min = 72.dp)) { settings.toolsHidden = settings.toolsHidden - id }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(24.dp))
+    }
+}
+
+@Composable
+private fun ToolGrid(order: List<String>, card: @Composable (String, Modifier) -> Unit) = BoxWithConstraints(Modifier.fillMaxWidth()) {
     val columns = ((maxWidth + 16.dp) / 336.dp).toInt().coerceIn(1, 3)
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        cards.chunked(columns).forEach { row ->
+        order.chunked(columns).forEach { row ->
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                row.forEach { it(Modifier.weight(1f).fillMaxHeight()) }
+                row.forEach { id -> key(id) { card(id, Modifier.weight(1f).fillMaxHeight()) } }
                 repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
@@ -235,10 +381,19 @@ private fun ToolGrid(cards: List<@Composable (Modifier) -> Unit>) = BoxWithConst
 }
 
 @Composable
-private fun ToolCard(icon: ImageVector, title: String, about: String, engine: Engine? = null, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun ToolCard(
+    icon: ImageVector,
+    title: String,
+    about: String,
+    engine: Engine? = null,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     val missing = engine == Engine.Missing || engine is Engine.Getting || engine is Engine.Failed
     Row(
-        modifier.fillMaxWidth().heightIn(min = 104.dp).clip(RoundedCornerShape(12.dp)).background(Am.Card).deskPress(12.dp).clickable(onClick = onClick).padding(16.dp),
+        modifier.fillMaxWidth().heightIn(min = 104.dp).clip(RoundedCornerShape(12.dp)).background(Am.Card)
+            .deskPress(12.dp).clickable(onClick = onClick)
+            .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(56.dp).alpha(if (missing) 0.45f else 1f).background(Am.Navy, CircleShape), contentAlignment = Alignment.Center) {
@@ -285,22 +440,26 @@ private fun ToolsFooter() {
 
 @Composable
 internal fun ToolSheet(
-    title: String, onBack: () -> Unit, bounded: Boolean = false, bottom: @Composable ColumnScope.() -> Unit = {},
+    title: String, onBack: () -> Unit, bounded: Boolean = false, closeButton: Boolean = false, scrollable: Boolean = true, bottom: @Composable ColumnScope.() -> Unit = {},
     side: (@Composable ColumnScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit,
 ) {
-    Dialog(onBack, sheetDialogProperties()) {
+    val fade = app.absentmotion.ui.theme.rememberWindowFade(onBack)
+    Dialog(fade::close, sheetDialogProperties()) {
+        app.absentmotion.ui.editor.panels.NativeOverlayLayer {
+        app.absentmotion.platform.InstantSheet()
         val body: @Composable (Boolean) -> Unit = { twoColumns ->
+            val columnScroll = if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier
             DialogStatusBarIcons(darkIcons = Am.Card.luminance() > 0.5f)
             Column(Modifier.fillMaxSize().background(Am.SheetBg).navigationBarsPadding()) {
-                TitleBar(title, ExportIcons.Back, stringResource(R.string.home_back), onBack)
+                TitleBar(title, if (closeButton) HomeIcons.Close else ExportIcons.Back, stringResource(if (closeButton) R.string.action_close else R.string.home_back), fade::close)
                 if (twoColumns && side != null) Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                    Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(start = 16.dp), content = content)
+                    Column(Modifier.weight(1f).fillMaxHeight().then(columnScroll).padding(start = 16.dp), content = content)
                     Column(Modifier.weight(1f).fillMaxHeight()) {
                         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(end = 16.dp), content = side)
                         bottom()
                     }
                 } else {
-                    Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+                    Column(Modifier.weight(1f).fillMaxWidth().then(columnScroll).padding(horizontal = 16.dp)) {
                         content()
                         side?.invoke(this)
                     }
@@ -308,14 +467,37 @@ internal fun ToolSheet(
                 }
             }
         }
-        if (bounded || !PlatformFeatures.desktop && (LocalWide.current || app.absentmotion.ui.editor.LocalTablet.current)) androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(Am.SheetBg), contentAlignment = Alignment.Center) {
-            val twoColumns = side != null && maxWidth >= WideToolSheet && maxWidth > maxHeight
-            Box(Modifier.widthIn(max = if (twoColumns) 1040.dp else 560.dp).fillMaxSize()) { body(twoColumns) }
-        } else PhoneScreen { body(false) }
+        BoxWithConstraints(Modifier.fillMaxSize().windowFade(fade)) {
+            if (maxWidth > maxHeight && maxWidth - 48.dp >= app.absentmotion.ui.adaptive.WideFrom) {
+                val twoColumns = side != null && maxWidth - 48.dp >= FramedTwoColumns
+                app.absentmotion.ui.adaptive.AdaptiveWindow(
+                    maxCardWidth = if (twoColumns) 1040.dp else 680.dp, maxCardHeight = 820.dp,
+                    heightRatio = if (twoColumns) 0.75f else null, corner = 12.dp, onDismiss = fade::close,
+                ) {
+                    body(side != null && app.absentmotion.ui.adaptive.LocalAdaptiveSpace.current?.wide == true)
+                }
+            } else if (PlatformFeatures.desktop || app.absentmotion.ui.editor.LocalTablet.current) BoxWithConstraints(
+                Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.6f))
+                    .scrimClose(fade::close).systemBarsPadding().padding(24.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                val twoColumns = side != null && maxWidth >= FramedTwoColumns
+                val width = minOf(maxWidth, if (twoColumns) 1040.dp else 680.dp)
+                val height = minOf(maxHeight, 820.dp, if (twoColumns) width * 0.75f else 820.dp)
+                Box(Modifier.size(width, height).shadow(24.dp, RoundedCornerShape(12.dp)).clip(RoundedCornerShape(12.dp)).pointerInput(Unit) { detectTapGestures { } }) {
+                    androidx.compose.runtime.CompositionLocalProvider(LocalWide provides false) { body(twoColumns) }
+                }
+            } else if (bounded || LocalWide.current) BoxWithConstraints(Modifier.fillMaxSize().background(Am.SheetBg), contentAlignment = Alignment.Center) {
+                val twoColumns = side != null && maxWidth >= WideToolSheet && maxWidth > maxHeight
+                Box(Modifier.widthIn(max = if (twoColumns) 1040.dp else 680.dp).fillMaxSize()) { body(twoColumns) }
+            } else PhoneScreen { body(false) }
+        }
+        }
     }
 }
 
 private val WideToolSheet = 840.dp
+private val FramedTwoColumns = 720.dp
 
 @Composable
 internal fun SectionTitle(text: String) {
@@ -342,6 +524,29 @@ internal fun ChoiceRow(title: String, about: String?, selected: Boolean, enabled
 }
 
 @Composable
+internal fun FoldedChoices(title: String, chosen: String, choices: @Composable ColumnScope.(close: () -> Unit) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val turn by androidx.compose.animation.core.animateFloatAsState(if (open) 180f else 0f, Motion.fast(), label = "fold")
+    Row(
+        Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 6.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp))
+            .clickable(role = Role.Button) { open = !open }.padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, color = Am.Navy, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Box(Modifier.weight(1f).padding(horizontal = 12.dp).height(1.dp).background(Am.HomeLine))
+        Text(chosen, Modifier.widthIn(max = 200.dp), color = Am.HomeDim, fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Icon(HomeIcons.ChevronDown, null, Modifier.padding(start = 6.dp).size(20.dp).graphicsLayer { rotationZ = turn }, tint = Am.Navy)
+    }
+    androidx.compose.animation.AnimatedVisibility(
+        open,
+        enter = androidx.compose.animation.expandVertically(Motion.enter()) + androidx.compose.animation.fadeIn(Motion.enter()),
+        exit = androidx.compose.animation.shrinkVertically(Motion.fast()) + androidx.compose.animation.fadeOut(Motion.fast()),
+    ) {
+        Column(Modifier.fillMaxWidth()) { choices { open = false } }
+    }
+}
+
+@Composable
 internal fun BigButton(label: String, modifier: Modifier = Modifier, icon: ImageVector? = null, primary: Boolean = true, enabled: Boolean = true, onClick: () -> Unit) {
     Row(
         modifier.heightIn(min = 52.dp).alpha(if (enabled) 1f else 0.45f).clip(RoundedCornerShape(14.dp)).background(if (primary) Am.Accent else Am.HomeLine)
@@ -358,8 +563,8 @@ internal fun BigButton(label: String, modifier: Modifier = Modifier, icon: Image
     }
 }
 
-@Composable
-private fun LinkKind.label(): String = stringResource(when (this) {
+@get:StringRes
+internal val LinkKind.label: Int get() = when (this) {
     LinkKind.Video -> R.string.downloader_kind_video
     LinkKind.Short -> R.string.downloader_kind_short
     LinkKind.Reel -> R.string.downloader_kind_reel
@@ -369,9 +574,9 @@ private fun LinkKind.label(): String = stringResource(when (this) {
     LinkKind.Playlist -> R.string.downloader_kind_playlist
     LinkKind.Post -> R.string.downloader_kind_post
     LinkKind.Photos -> R.string.downloader_kind_photos
-})
+}
 
-private val SiteSupport: List<Pair<LinkSite, Int?>> = listOf(
+internal val SiteSupport: List<Pair<LinkSite, Int?>> = listOf(
     LinkSite.YouTube to null,
     LinkSite.Pinterest to null,
     LinkSite.Twitch to null,
@@ -392,21 +597,21 @@ private sealed interface Engine {
     data object Ready : Engine
 }
 
-private sealed interface Check {
+internal sealed interface Check {
     data object Idle : Check
     data object Checking : Check
     data class Checked(val url: String, val info: LinkInfo) : Check
     data class Failed(@StringRes val text: Int) : Check
 }
 
-private sealed interface Fetch {
+internal sealed interface Fetch {
     data object Ready : Fetch
     data class Running(val percent: Int) : Fetch
     data class Done(val saved: List<SavedMedia>) : Fetch
     data class Failed(@StringRes val text: Int) : Fetch
 }
 
-private fun problem(e: Exception): Int = (e as? DownloadProblem)?.text ?: R.string.downloader_error_unknown
+internal fun problem(e: Exception): Int = (e as? DownloadProblem)?.text ?: R.string.downloader_error_unknown
 
 @Composable
 internal fun DownloaderScreen(store: ProjectStore, settings: AppSettings, onOpen: (String) -> Unit, onCompress: (Uri) -> Unit, onClose: () -> Unit) {
@@ -418,7 +623,7 @@ internal fun DownloaderScreen(store: ProjectStore, settings: AppSettings, onOpen
     @Suppress("DEPRECATION") val deskClipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     var save by rememberSaveable { mutableIntStateOf(0) }
     var choice by remember { mutableIntStateOf(-1) }
-    var engine by remember { mutableStateOf(if (!downloader.available) Engine.Unavailable else if (downloader.installed(context)) Engine.Ready else Engine.Missing) }
+    var engine by remember { mutableStateOf(if (installPercent != null) Engine.Getting(installPercent!!) else if (!downloader.available) Engine.Unavailable else if (downloader.installed(context)) Engine.Ready else Engine.Missing) }
     var check by remember { mutableStateOf<Check>(Check.Idle) }
     var fetch by remember { mutableStateOf<Fetch>(Fetch.Ready) }
     var work by remember { mutableStateOf<Job?>(null) }
@@ -459,12 +664,21 @@ internal fun DownloaderScreen(store: ProjectStore, settings: AppSettings, onOpen
         }
     }
 
+    LaunchedEffect(installPercent) {
+        val percent = installPercent
+        if (percent != null) engine = Engine.Getting(percent)
+        else if (engine is Engine.Getting) engine = if (downloader.installed(context)) Engine.Ready else Engine.Missing
+    }
+
     fun getEngine() {
+        if (installPercent != null) return
         engine = Engine.Getting(0)
+        installPercent = 0
         scope.launch {
             engine = try {
                 downloader.install(context) { fraction ->
                     val percent = (fraction * 100).toInt().coerceIn(0, 100)
+                    installPercent = percent
                     if (engine != Engine.Getting(percent)) engine = Engine.Getting(percent)
                 }
                 Engine.Ready
@@ -473,6 +687,8 @@ internal fun DownloaderScreen(store: ProjectStore, settings: AppSettings, onOpen
                 throw e
             } catch (e: Exception) {
                 Engine.Failed(problem(e).takeIf { it != R.string.downloader_error_unknown } ?: R.string.downloader_engine_failed)
+            } finally {
+                installPercent = null
             }
         }
     }
@@ -481,19 +697,36 @@ internal fun DownloaderScreen(store: ProjectStore, settings: AppSettings, onOpen
         val target = checked ?: return
         if (!storage.ready { startDownload() }) return
         fetch = Fetch.Running(0)
-        work = scope.launch {
+        val job = scope.launch(start = kotlinx.coroutines.CoroutineStart.LAZY) {
+            var ok: Boolean? = null
             fetch = try {
                 Fetch.Done(downloader.download(context, target.url, target.info, mode, choice) { fraction ->
+                    app.absentmotion.export.DownloadRun.progress = fraction.coerceIn(0f, 1f)
                     val percent = (fraction * 100).toInt().coerceIn(0, 100)
                     if (fetch != Fetch.Running(percent)) fetch = Fetch.Running(percent)
-                })
+                }).also { ok = true }
             } catch (e: CancellationException) {
                 fetch = Fetch.Ready
                 throw e
             } catch (e: Exception) {
+                ok = false
                 Fetch.Failed(problem(e))
+            } finally {
+                app.absentmotion.export.DownloadRun.end(ok)
             }
         }
+        work = job
+        app.absentmotion.export.DownloadRun.begin(context, R.string.downloader_notify_title) { job.cancel() }
+        job.start()
+    }
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(owner) {
+        val watch = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_START) app.absentmotion.export.DownloadRun.visible = true
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) app.absentmotion.export.DownloadRun.visible = false
+        }
+        owner.addObserver(watch)
+        onDispose { owner.removeObserver(watch); app.absentmotion.export.DownloadRun.visible = true }
     }
 
     fun change(block: () -> Unit) {
@@ -540,12 +773,13 @@ internal fun DownloaderScreen(store: ProjectStore, settings: AppSettings, onOpen
                 if (text.isEmpty()) Text(stringResource(R.string.downloader_hint), color = Am.HomeDim, fontSize = 16.sp, maxLines = 1)
                 BasicTextField(
                     text, { typed -> change { text = typed; pasteMissed = false } }, Modifier.fillMaxWidth(), singleLine = true, enabled = !running,
-                    textStyle = TextStyle(color = Am.HomeInk, fontSize = 16.sp), cursorBrush = SolidColor(Am.Accent),
+                    textStyle = TextStyle(color = Am.HomeInk, fontSize = 16.sp).withUiFont(), cursorBrush = SolidColor(Am.Accent),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
                 )
             }
             Box(Modifier.size(44.dp).alpha(if (text.isEmpty()) 0f else 1f).clickable(enabled = text.isNotEmpty() && !running) { text = ""; pasteMissed = false }, contentAlignment = Alignment.Center) {
                 Icon(HomeIcons.ClearCircle, stringResource(R.string.downloader_clear), Modifier.size(22.dp), tint = Am.HomeMid)
+                if (text.isNotEmpty()) HoldName(stringResource(R.string.downloader_clear))
             }
             Box(
                 Modifier.height(44.dp).clip(RoundedCornerShape(10.dp)).background(Am.Navy).clickable(enabled = !running) {
@@ -559,8 +793,8 @@ internal fun DownloaderScreen(store: ProjectStore, settings: AppSettings, onOpen
         }
         Text(
             if (pasteMissed) stringResource(R.string.downloader_nothing_to_paste) else "",
-            Modifier.fillMaxWidth().height(42.dp).padding(top = 6.dp),
-            color = Am.Accent, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 2,
+            Modifier.fillMaxWidth().heightIn(min = 42.dp * textScale).padding(top = 6.dp),
+            color = Am.Accent, fontSize = 13.sp, lineHeight = 17.sp,
         )
         LinkCard(link, check, if (engine == Engine.Unavailable) R.string.downloader_engine_unavailable else if (ready) null else R.string.downloader_get_engine_first, typed = text.isNotBlank())
         if (engine != Engine.Ready) {
@@ -572,7 +806,7 @@ internal fun DownloaderScreen(store: ProjectStore, settings: AppSettings, onOpen
         Box {
             Column(Modifier.alpha(if (pictures) 0f else 1f)) {
                 listOf(R.string.downloader_video_audio, R.string.downloader_video_only, R.string.downloader_audio_only).forEachIndexed { i, label ->
-                    ChoiceRow(stringResource(label), null, save == i, enabled = !pictures && !running && (info == null || single)) { change { save = i } }
+                    ChoiceRow(stringResource(label), null, if (info == null || single) save == i else i == 0, enabled = !pictures && !running && (info == null || single)) { change { save = i } }
                 }
                 SectionTitle(stringResource(R.string.downloader_quality))
                 QualityRow(check, single, options, choice, enabled = !running) { picked -> change { choice = picked } }
@@ -588,17 +822,17 @@ internal fun DownloaderScreen(store: ProjectStore, settings: AppSettings, onOpen
         Spacer(Modifier.height(24.dp))
     })
     why?.let { (site, reason) ->
-        AlertDialog(
+        AppDialog(
             onDismissRequest = { why = null },
             title = { Text(site.title, color = Am.Navy) },
             text = { Text(stringResource(reason), color = Am.Navy) },
-            confirmButton = { TextButton({ why = null }) { Text(stringResource(R.string.ok), color = Am.Navy) } },
+            confirmButton = { DialogPill(stringResource(R.string.ok)) { why = null } },
             containerColor = Am.Card,
         )
     }
 }
 
-private fun duration(seconds: Double): String? {
+internal fun duration(seconds: Double): String? {
     if (seconds <= 0) return null
     val total = seconds.roundToInt()
     return if (total >= 3600) String.format(Locale.ROOT, "%d:%02d:%02d", total / 3600, total / 60 % 60, total % 60)
@@ -606,11 +840,11 @@ private fun duration(seconds: Double): String? {
 }
 
 @Composable
-private fun LinkCard(link: app.absentmotion.tools.MediaLink?, check: Check, @StringRes waiting: Int?, typed: Boolean) {
+internal fun LinkCard(link: app.absentmotion.tools.MediaLink?, check: Check, @StringRes waiting: Int?, typed: Boolean) {
     val info = (check as? Check.Checked)?.info
     val thumb by produceState<ImageBitmap?>(null, info?.thumbnails) { value = info?.thumbnails?.let { downloader.thumbnail(it) } }
     Row(
-        Modifier.fillMaxWidth().height(88.dp).clip(RoundedCornerShape(12.dp)).background(Am.Card).padding(horizontal = 12.dp),
+        Modifier.fillMaxWidth().heightIn(min = 88.dp * textScale).clip(RoundedCornerShape(12.dp)).background(Am.Card).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(64.dp).clip(RoundedCornerShape(8.dp)).background(if (link != null) Am.HomeLine else Am.Card), contentAlignment = Alignment.Center) {
@@ -629,7 +863,7 @@ private fun LinkCard(link: app.absentmotion.tools.MediaLink?, check: Check, @Str
             if (link == null) {
                 Text(
                     stringResource(if (typed) R.string.downloader_unknown else R.string.downloader_waiting),
-                    color = Am.HomeDim, fontSize = 15.sp, lineHeight = 19.sp, maxLines = 2,
+                    color = Am.HomeDim, fontSize = 15.sp, lineHeight = 19.sp,
                 )
                 return@Column
             }
@@ -638,10 +872,10 @@ private fun LinkCard(link: app.absentmotion.tools.MediaLink?, check: Check, @Str
             val facts = when {
                 info != null -> listOfNotNull(
                     link.site.title,
-                    if (info.items.size > 1) stringResource(R.string.downloader_items, info.items.size) else link.kind.label(),
+                    if (info.items.size > 1) stringResource(R.string.downloader_items, info.items.size) else stringResource(link.kind.label),
                     duration(info.first?.durationSeconds ?: 0.0).takeIf { info.items.size == 1 },
                 ).joinToString(" · ")
-                else -> link.kind.label()
+                else -> stringResource(link.kind.label)
             }
             val (status, warn) = when {
                 check is Check.Failed -> stringResource(check.text) to true
@@ -649,7 +883,7 @@ private fun LinkCard(link: app.absentmotion.tools.MediaLink?, check: Check, @Str
                 waiting != null -> stringResource(waiting) to false
                 else -> facts to false
             }
-            Text(status, color = if (warn) Am.Accent else Am.HomeMid, fontSize = 14.sp, lineHeight = 18.sp, maxLines = if (info != null) 1 else 2, overflow = TextOverflow.Ellipsis)
+            Text(status, color = if (warn) Am.Accent else Am.HomeMid, fontSize = 14.sp, lineHeight = 18.sp, maxLines = if (check is Check.Failed || textScale > 1f) Int.MAX_VALUE else if (info != null) 1 else 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -678,21 +912,21 @@ private fun EngineCard(engine: Engine, onGet: () -> Unit) {
     }
 }
 
-@Composable
-private fun Quality.label(): String {
+internal fun Quality.label(context: android.content.Context): String {
     val main = when {
         side > 0 -> "${side}p" + if (fps > 0) "$fps" else ""
-        kbps > 0 -> stringResource(R.string.downloader_kbps, usualKbps(kbps))
-        else -> stringResource(R.string.downloader_quality_original)
+        kbps > 0 -> context.getString(R.string.downloader_kbps, usualKbps(kbps))
+        else -> context.getString(R.string.downloader_quality_original)
     }
     val bytes = plan.bytes
-    return if (bytes > 0) main + " · " + stringResource(R.string.downloader_about_size, formatBytes(bytes)) else main
+    return if (bytes > 0) main + " · " + context.getString(R.string.downloader_about_size, formatBytes(bytes)) else main
 }
 
 @Composable
 private fun QualityRow(check: Check, single: Boolean, options: List<Quality>, choice: Int, enabled: Boolean, onPick: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val usable = single && options.isNotEmpty()
+    val context = LocalContext.current
     Box {
         Row(
             Modifier.fillMaxWidth().height(52.dp).alpha(if (usable && enabled) 1f else 0.6f).clip(RoundedCornerShape(12.dp)).background(Am.Card)
@@ -704,7 +938,7 @@ private fun QualityRow(check: Check, single: Boolean, options: List<Quality>, ch
                 Spacer(Modifier.weight(1f))
             } else {
                 val label = when {
-                    usable -> options.getOrNull(choice)?.label() ?: options.first().label()
+                    usable -> options.getOrNull(choice)?.label(context) ?: options.first().label(context)
                     check is Check.Checked && !single -> stringResource(R.string.downloader_quality_each)
                     check is Check.Checked || check is Check.Failed -> stringResource(R.string.downloader_quality_none)
                     else -> stringResource(R.string.downloader_quality_later)
@@ -716,7 +950,7 @@ private fun QualityRow(check: Check, single: Boolean, options: List<Quality>, ch
         DropdownMenu(open, { open = false }, containerColor = Am.Card, shape = if (app.absentmotion.platform.PlatformFeatures.desktop) androidx.compose.foundation.shape.RoundedCornerShape(10.dp) else androidx.compose.material3.MenuDefaults.shape) {
             options.forEachIndexed { i, option ->
                 DropdownMenuItem(
-                    text = { Text(option.label(), color = Am.Navy, fontSize = 16.sp, fontWeight = if (i == choice) FontWeight.Bold else FontWeight.Normal) },
+                    text = { Text(option.label(context), color = Am.Navy, fontSize = 16.sp, fontWeight = if (i == choice) FontWeight.Bold else FontWeight.Normal) },
                     onClick = { open = false; onPick(i) },
                 )
             }
@@ -749,17 +983,19 @@ private fun SupportBlock(onWhy: (LinkSite, Int) -> Unit) {
     }
 }
 
-private fun folderOf(media: SavedMedia): String = when {
+internal fun folderOf(store: app.absentmotion.export.ExportStore, media: SavedMedia): String = store.location(when {
     media.mime.startsWith("image/") -> Environment.DIRECTORY_PICTURES
     media.mime.startsWith("audio/") -> Environment.DIRECTORY_MUSIC
     else -> Environment.DIRECTORY_MOVIES
-} + "/" + AppFolder
+} + "/" + AppFolder)
 
 @Composable
-private fun DownloadBar(fetch: Fetch, enabled: Boolean, onStart: () -> Unit, onCancel: () -> Unit, onProject: (SavedMedia) -> Unit, onCompress: (SavedMedia) -> Unit) {
+internal fun DownloadBar(fetch: Fetch, enabled: Boolean, onStart: () -> Unit, onCancel: () -> Unit, onProject: (SavedMedia) -> Unit, onCompress: (SavedMedia) -> Unit) {
     val add = LocalAddToProject.current
+    val context = LocalContext.current
+    val store = remember { app.absentmotion.export.MediaStoreExport(context) }
     Column(Modifier.fillMaxWidth().background(Am.Card).padding(16.dp)) {
-        Box(Modifier.fillMaxWidth().height(44.dp), contentAlignment = Alignment.CenterStart) {
+        Box(Modifier.fillMaxWidth().heightIn(min = 44.dp * textScale), contentAlignment = Alignment.CenterStart) {
             when (fetch) {
                 is Fetch.Running -> Column(Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.downloader_downloading, fetch.percent), color = Am.Navy, fontSize = 15.sp, maxLines = 1)
@@ -769,11 +1005,11 @@ private fun DownloadBar(fetch: Fetch, enabled: Boolean, onStart: () -> Unit, onC
                     )
                 }
                 is Fetch.Done -> {
-                    val folders = fetch.saved.map(::folderOf).distinct().joinToString(" · ")
+                    val folders = fetch.saved.map { folderOf(store, it) }.distinct().joinToString(" · ")
                     val message = if (fetch.saved.size == 1) stringResource(R.string.compress_saved_to, folders) else stringResource(R.string.downloader_saved_many, fetch.saved.size, folders)
-                    Text(message, color = Am.Navy, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(message, color = Am.Navy, fontSize = 14.sp, lineHeight = 18.sp)
                 }
-                is Fetch.Failed -> Text(stringResource(fetch.text), color = Am.Accent, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                is Fetch.Failed -> Text(stringResource(fetch.text), color = Am.Accent, fontSize = 14.sp, lineHeight = 18.sp)
                 Fetch.Ready -> Unit
             }
         }
@@ -784,7 +1020,7 @@ private fun DownloadBar(fetch: Fetch, enabled: Boolean, onStart: () -> Unit, onC
             when {
                 fetch is Fetch.Running -> BigButton(stringResource(R.string.cancel), Modifier.weight(1f), primary = false, onClick = onCancel)
                 add != null && any != null -> {
-                    BigButton(stringResource(R.string.tools_add_to_project), Modifier.weight(1f), HomeIcons.Plus) { add(any.uri) }
+                    BigButton(stringResource(R.string.tools_add_to_project), Modifier.weight(1f), HomeIcons.Plus) { add(listOf(any.uri)) }
                     if (first != null) BigButton(stringResource(R.string.tools_compress), Modifier.weight(1f), HomeIcons.Compress, primary = false) { onCompress(first) }
                 }
                 first != null -> {
@@ -798,20 +1034,24 @@ private fun DownloadBar(fetch: Fetch, enabled: Boolean, onStart: () -> Unit, onC
     }
 }
 
-private suspend fun projectFrom(context: android.content.Context, store: ProjectStore, settings: AppSettings, saved: SavedMedia): String {
+internal suspend fun projectFrom(context: android.content.Context, store: ProjectStore, settings: AppSettings, saved: SavedMedia): String {
     val media = mediaDeclaration(context, saved.uri) ?: error("unreadable")
     val id = withContext(Dispatchers.IO) { store.newId() }
     val kept = keepCopy(context, settings, store, id, media, null)
-    val turned = kept.orientation % 180 != 0
-    val width = if (turned) kept.height else kept.width
-    val height = if (turned) kept.width else kept.height
+    val scene = mediaProject(saved.name.substringBeforeLast('.').take(60), kept)
+    val layer = (if (saved.video) scene.videoLayer(kept, 0) else scene.imageLayer(kept, 0, settings.defaultLayerDuration)) ?: error("no layer")
+    withContext(Dispatchers.IO) { store.save(id, scene.add(layer, listOf(kept))) }
+    return id
+}
+
+internal fun mediaProject(title: String, media: MediaDeclaration): Scene {
+    val turned = media.orientation % 180 != 0
+    val width = if (turned) media.height else media.width
+    val height = if (turned) media.width else media.height
     check(width > 0 && height > 0)
     val scale = minOf(1.0, 3840.0 / maxOf(width, height))
     val w = ((width * scale).roundToInt() / 2 * 2).coerceAtLeast(32)
     val h = ((height * scale).roundToInt() / 2 * 2).coerceAtLeast(32)
-    val fps = (kept.fps ?: 30f).roundToInt().coerceIn(12, 60)
-    val scene = Scene.create(saved.name.substringBeforeLast('.').take(60), w, h, fps, 0xFF000000.toInt())
-    val layer = (if (saved.video) scene.videoLayer(kept, 0) else scene.imageLayer(kept, 0, settings.defaultLayerDuration)) ?: error("no layer")
-    withContext(Dispatchers.IO) { store.save(id, scene.add(layer, listOf(kept))) }
-    return id
+    val fps = (media.fps ?: 30f).roundToInt().coerceIn(12, 60)
+    return Scene.create(title, w, h, fps, 0xFF000000.toInt())
 }

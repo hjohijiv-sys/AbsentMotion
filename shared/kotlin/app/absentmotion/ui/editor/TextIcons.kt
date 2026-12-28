@@ -10,6 +10,7 @@ import androidx.compose.ui.unit.dp
 
 internal object TextIcons {
     val Edit = icon("Edit Text", "M2 16L6.039 6.31A0.5 0.5 0 0 1 6.962 6.31L11 16M22 9L22 16M3.304 13L9.696 13M15 12.5A3.5 3.5 0 1 0 22 12.5A3.5 3.5 0 1 0 15 12.5Z")
+    val Adjust = icon("Adjust Text", "M2.5 17L6.5 6.6A0.5 0.5 0 0 1 7.5 6.6L11.5 17M4 13.5L10 13.5M14 8L22 8M14 15L22 15M17 6L17 10M20 13L20 17")
     val Left = icon("Align Left", "M21 5L3 5M15 12L3 12M17 19L3 19")
     val Centre = icon("Align Centre", "M21 5L3 5M17 12L7 12M19 19L5 19")
     val Right = icon("Align Right", "M21 5L3 5M21 12L9 12M21 19L7 19")
@@ -33,10 +34,6 @@ internal object TextIcons {
             "L14 4A1 1 0 0 1 15 3ZM15 14L20 14A1 1 0 0 1 21 15L21 20A1 1 0 0 1 20 21L15 21A1 1 0 0 1 14 20L14 15A1 1 0 0 1 15 14ZM4 14L9 14A1 1 0 0 1 10 15L10 20" +
             "A1 1 0 0 1 9 21L4 21A1 1 0 0 1 3 20L3 15A1 1 0 0 1 4 14Z"), stroke = SolidColor(Color.White), strokeLineWidth = 1.6f, strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round)
     }.build()
-    val Star = icon("Favorite", "M11.525 2.295A0.53 0.53 0 0 1 12.475 2.295L14.785 6.974A2.123 2.123 0 0 0 16.38 8.134L21.546 8.89A0.53 0.53 0 0 1 21.84 9.794L18.104 13.432" +
-            "A2.123 2.123 0 0 0 17.493 15.31L18.375 20.45A0.53 0.53 0 0 1 17.604 21.01L12.986 18.582A2.122 2.122 0 0 0 11.013 18.582L6.396 21.01" +
-            "A0.53 0.53 0 0 1 5.626 20.45L6.507 15.311A2.122 2.122 0 0 0 5.896 13.432L2.16 9.795A0.53 0.53 0 0 1 2.454 8.889L7.619 8.134" +
-            "A2.122 2.122 0 0 0 9.216 6.974Z")
     val FilledStar = ImageVector.Builder("Favorite", 24.dp, 24.dp, 24f, 24f).apply {
         addPath(addPathNodes("M11.525 2.295A0.53 0.53 0 0 1 12.475 2.295L14.785 6.974A2.123 2.123 0 0 0 16.38 8.134L21.546 8.89A0.53 0.53 0 0 1 21.84 9.794L18.104 13.432" +
             "A2.123 2.123 0 0 0 17.493 15.31L18.375 20.45A0.53 0.53 0 0 1 17.604 21.01L12.986 18.582A2.122 2.122 0 0 0 11.013 18.582L6.396 21.01" +

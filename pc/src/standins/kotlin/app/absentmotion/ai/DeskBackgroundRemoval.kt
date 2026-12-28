@@ -42,7 +42,10 @@ internal object BackgroundRemoval {
             val width = bitmap.width
             val height = bitmap.height
             progress(0.2f, AppText.get(R.string.ai_removing_background))
-            val alpha = cutout.refine(matte(context, bitmap), width, height)
+            val turn = original?.orientation ?: 0
+            val upright = bitmap.turned(turn)
+            val uprightAlpha = try { cutout.turned(turn).refine(matte(context, upright), upright.width, upright.height) } finally { if (upright !== bitmap) upright.recycle() }
+            val alpha = uprightAlpha.turned(if (turn % 180 == 0) width else height, if (turn % 180 == 0) height else width, 360 - turn)
             coroutineContext.ensureActive()
             check(alpha.size == width * height) { AppText.get(R.string.ai_mask_unexpected_size) }
             val row = IntArray(width)
@@ -66,13 +69,13 @@ internal object BackgroundRemoval {
 
     suspend fun <T> withFrameMatte(context: Context, block: suspend (suspend (IntArray, Int, Int) -> ByteArray) -> T): T {
         if (!AVAILABLE) throw ModelNotReady()
-        val handle = model(context)
+        model(context)
         return block { argb, width, height ->
             val rgb = ByteArray(width * height * 3)
             for (i in 0 until width * height) {
                 rgb[3 * i] = (argb[i] shr 16).toByte(); rgb[3 * i + 1] = (argb[i] shr 8).toByte(); rgb[3 * i + 2] = argb[i].toByte()
             }
-            synchronized(this) { nativeMatte(handle, rgb, width, height) }
+            synchronized(this) { nativeMatte(model(context), rgb, width, height) }
         }
     }
 
@@ -90,6 +93,8 @@ internal object BackgroundRemoval {
         }
         return synchronized(this) { nativeMatte(model(context), rgb, width, height) }
     }
+
+    fun missingBytes(context: Context): Long = 0L
 
     @Synchronized
     fun release() {

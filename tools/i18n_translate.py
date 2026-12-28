@@ -14,17 +14,19 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from i18n_extract import EFFECTS, FOLDERS, KOTLIN, PLACEHOLDER, RES, ROOT, SEVERAL, xml_escape
+from i18n_extract import EFFECTS, FOLDERS, KOTLIN, PLACEHOLDER, RES, RLM, ROOT, RTL, SEVERAL, needs_rlm, stray_percent, xml_escape
 
 LANGUAGES = {'id': 'Indonesian', 'hi': 'Hindi', 'pt-BR': 'Brazilian Portuguese', 'es': 'Latin American Spanish', 'fil': 'Filipino (Tagalog)',
              'vi': 'Vietnamese', 'th': 'Thai', 'ms': 'Malay (Malaysia)', 'ar': 'Arabic (Modern Standard)', 'fa': 'Persian (Farsi, Iran)', 'tr': 'Turkish', 'ru': 'Russian', 'bn': 'Bengali (Bangla)',
              'es-ES': 'Spanish (Spain)', 'ur': 'Urdu (Pakistan)', 'ja': 'Japanese', 'ko': 'Korean', 'zh-TW': 'Traditional Chinese (Taiwan)',
-             'zh-CN': 'Simplified Chinese (China)', 'fr': 'French', 'de': 'German', 'it': 'Italian', 'pl': 'Polish', 'uk': 'Ukrainian'}
+             'zh-CN': 'Simplified Chinese (China)', 'fr': 'French', 'de': 'German', 'it': 'Italian', 'pl': 'Polish', 'nl': 'Dutch', 'uk': 'Ukrainian',
+             'en-GB': 'British English', 'pt-PT': 'European Portuguese (Portugal)', 'ta': 'Tamil', 'ro': 'Romanian', 'te': 'Telugu'}
 QUANTITIES = {'id': ['other'], 'vi': ['other'], 'th': ['other'], 'ms': ['other'], 'hi': ['one', 'other'], 'pt-BR': ['one', 'many', 'other'],
               'es': ['one', 'many', 'other'], 'fil': ['one', 'other'], 'tr': ['one', 'other'], 'ru': ['one', 'few', 'many', 'other'],
               'ar': ['zero', 'one', 'two', 'few', 'many', 'other'], 'fa': ['one', 'other'], 'bn': ['one', 'other'],
               'es-ES': ['one', 'many', 'other'], 'ur': ['one', 'other'], 'ja': ['other'], 'ko': ['other'], 'zh-TW': ['other'],
-              'zh-CN': ['other'], 'fr': ['one', 'many', 'other'], 'de': ['one', 'other'], 'it': ['one', 'many', 'other'], 'pl': ['one', 'few', 'many', 'other'], 'uk': ['one', 'few', 'many', 'other']}
+              'zh-CN': ['other'], 'fr': ['one', 'many', 'other'], 'de': ['one', 'other'], 'it': ['one', 'many', 'other'], 'pl': ['one', 'few', 'many', 'other'], 'nl': ['one', 'other'], 'uk': ['one', 'few', 'many', 'other'],
+              'en-GB': ['one', 'other'], 'pt-PT': ['one', 'many', 'other'], 'ta': ['one', 'other'], 'ro': ['one', 'few', 'other'], 'te': ['one', 'other']}
 STATE = ROOT / 'tools/i18n_source.json'
 GLOSSARY = ROOT / 'tools/i18n_glossary.json'
 NOTES = ROOT / 'tools/i18n_notes.json'
@@ -34,6 +36,7 @@ RULES = {'uk': 'Write natural modern Ukrainian for an app interface (never Russi
          'zh-CN': 'Write Simplified Chinese as used in mainland China (简体中文), with mainland terms (视频, 图层, 导出, 项目, 设置, 文件), full-width punctuation in sentences, no spaces between Chinese and Latin text unless the English has a placeholder there. Keep the Latin digits and placeholders as in the English.',
          'fr': 'Write natural French for an app interface, addressing the user as "vous". Use French typography: a non-breaking space before : ; ! ? and inside « ». Write the count placeholder in every plural form, including "one" (it also covers 0), and give "many" the same wording as "other" (it covers millions).',
          'de': 'Write natural German for a creative app, addressing the user as "du" (lowercase), with German UI terms where apps use them (Ebene, Keyframe, Effekt, Exportieren, Vorlage). Keep labels short.',
+         'nl': 'Write natural Dutch as used in the Netherlands for a creative app, addressing the user as "je" (not "u"), with Dutch UI terms where apps use them (laag, keyframe, effect, exporteren, sjabloon). Keep labels short.',
          'it': 'Write natural Italian for an app interface, addressing the user as "tu", with Italian UI terms where apps use them (livello, keyframe, effetto, esporta, modello). Give "many" the same wording as "other" (it covers millions).',
          'pl': 'Write natural Polish for an app interface, addressing the user informally (ty) in imperatives (Dotknij, Wybierz), with Polish UI terms where apps use them (warstwa, klatka kluczowa, efekt, eksportuj, szablon). Write the count placeholder in every plural form except "one", and use the right case for few (2-4) and many (5+).',
 'bn': 'Write in standard Bengali (Bangla) with the Bengali script, as used in Bangladesh and India. Keep the Latin digits, units, version numbers and placeholders as in the English. Write the count placeholder in every plural form, including "one" (it also covers 0), unless the English text has none.',
@@ -59,8 +62,6 @@ TERMS = ['layer', 'keyframe', 'effect', 'export', 'project', 'timeline', 'templa
          'playhead', 'undo', 'redo', 'duplicate', 'media', 'asset', 'caption', 'voice-over', 'background', 'parent layer', 'null object',
          'motion tracking', 'motion blur', 'chroma key', 'settings', 'preview', 'render', 'thumbnail', 'bookmark', 'vector', 'element']
 KEEP = ['AbsentMotion', 'Alight Motion', 'CapCut']
-ARABIC = re.compile('[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]')
-RLM = '‏'
 SOURCE_REF = re.compile(r'R\.(string|plurals)\.([A-Za-z0-9_]+)')
 lock = threading.Lock()
 usage = {'calls': 0, 'prompt': 0, 'completion': 0, 'failed': 0}
@@ -105,6 +106,8 @@ def write_resources(path, english, attrs, values, quantities):
             continue
         extra = ''.join(f' {k}="{v}"' for k, v in attrs.get(key, {}).items())
         value = values[key]
+        if isinstance(en, dict) != isinstance(value, dict):
+            continue
         if isinstance(en, dict):
             lines.append(f'    <plurals name="{key}"{extra}>')
             for q in quantities:
@@ -129,6 +132,8 @@ def effect_units():
         units[f'fx:{key}:name'] = (data.get('name', key), 'effect name (short, like an Alight Motion effect name)')
         if data.get('description'):
             units[f'fx:{key}:description'] = (data['description'], f'description of the effect "{data.get("name", key)}" (one short sentence)')
+        for i, alias in enumerate(data.get('aliases') or []):
+            units[f'fx:{key}:alias{i}'] = (alias, f'another name that also finds the effect "{data.get("name", key)}" in search (short, like an effect name)')
         for p in data.get('params', []):
             if p.get('label'):
                 units[f'fx:{key}:{p["id"]}:label'] = (p['label'], f'parameter slider/switch label of the effect "{data.get("name", key)}"')
@@ -163,6 +168,9 @@ def effect_assets(units, translations):
         if parts[0] == 'fxshortcut':
             effect.setdefault('shortcuts', {}).setdefault(parts[2], {})[parts[3]] = value
             continue
+        if len(parts) == 3 and parts[2].startswith('alias'):
+            effect.setdefault('aliases', []).append((int(parts[2][5:]), value))
+            continue
         if len(parts) == 3:
             effect[parts[2]] = value
             continue
@@ -172,6 +180,8 @@ def effect_assets(units, translations):
         else:
             param.setdefault('options', []).append((int(parts[3][6:]), value))
     for effect in out['effects'].values():
+        if 'aliases' in effect:
+            effect['aliases'] = [v for _, v in sorted(effect['aliases'])]
         for param in effect.get('params', {}).values():
             if 'options' in param:
                 param['options'] = [v for _, v in sorted(param['options'])]
@@ -187,6 +197,10 @@ def flatten_effect_asset(data, units):
         for field in ('name', 'description'):
             if effect.get(field):
                 flat[f'fx:{key}:{field}'] = effect[field]
+        aliases = effect.get('aliases') or []
+        if len(aliases) == sum(1 for k in units if k.startswith(f'fx:{key}:alias')):
+            for i, alias in enumerate(aliases):
+                flat[f'fx:{key}:alias{i}'] = alias
         for preset, name in effect.get('presets', {}).items():
             flat[f'fxpreset:{key}:{preset}'] = name
         for shortcut, fields in effect.get('shortcuts', {}).items():
@@ -235,6 +249,8 @@ def problem(en, value, language):
                 return f'empty {q} form'
             if not set(placeholders(v)) <= set(placeholders(en['other'])):
                 return f'placeholders in {q} form do not match'
+            if stray_percent(en['other'], v):
+                return f'a % in the {q} form is not a placeholder: write %% for a percent sign'
             if q in SEVERAL.get(FOLDERS[language], ()) and placeholders(v) != placeholders(en['other']):
                 return f'the "{q}" form covers more than one number, so it must contain every placeholder of the English "other" form'
         if placeholders(value['other']) != placeholders(en['other']):
@@ -244,24 +260,26 @@ def problem(en, value, language):
         return 'empty'
     if placeholders(value) != placeholders(en):
         return f'placeholders {placeholders(en)} expected, got {placeholders(value)}'
+    if stray_percent(en, value):
+        return 'a % that is not a placeholder: write %% for a percent sign'
     for word in KEEP:
         if word in en and word not in value:
             return f'must keep "{word}" unchanged'
     if en.count('\n') and not value.count('\n'):
         return 'line breaks (\\n) were lost'
     plain = re.sub(r'%\d+\$s', '', en)
-    limit = max(len(plain) * (2.6 if language in ('th', 'hi', 'bn') else 2.2), len(plain) + 18)
+    limit = max(len(plain) * (2.6 if language in ('th', 'hi', 'bn', 'ta', 'te') else 2.2), len(plain) + 18)
     if len(re.sub(r'%\d+\$s', '', value)) > limit:
         return f'too long ({len(value)} characters for {len(en)} in English): use a shorter wording'
     return None
 
 
 def fix_direction(value, language):
-    if language not in ('ar', 'fa'):
+    if language not in RTL:
         return value
     def one(v):
         v = v.lstrip(RLM)
-        return RLM + v if ARABIC.search(v) and not ARABIC.match(v.lstrip()) else v
+        return RLM + v if needs_rlm(v) else v
     return {q: one(v) for q, v in value.items()} if isinstance(value, dict) else one(value)
 
 
@@ -276,6 +294,8 @@ def call(system, payload, attempts=4):
     body = {'model': 'deepseek-flash', 'reasoning_effort': 'low', 'response_format': {'type': 'json_object'}, 'max_tokens': 24000,
             'temperature': 0.2, 'messages': [{'role': 'system', 'content': system}, {'role': 'user', 'content': json.dumps(payload, ensure_ascii=False)}]}
     for attempt in range(attempts):
+        if usage.get('stop'):
+            break
         try:
             req = urllib.request.Request(API, data=json.dumps(body).encode(), headers={'Content-Type': 'application/json', 'Authorization': 'Bearer ' + api_key()})
             with urllib.request.urlopen(req, timeout=300) as r:
@@ -290,9 +310,11 @@ def call(system, payload, attempts=4):
             error = 'empty answer'
         except urllib.error.HTTPError as e:
             if e.code in (401, 402, 403):
-                sys.exit(f'DeepSeek answered {e.code}: the API key is invalid or has no credit (check DEEPSEEK_API_KEY)')
+                with lock:
+                    usage['stop'] = f'DeepSeek answered {e.code}: the API key is invalid or has no credit (check DEEPSEEK_API_KEY)'
+                break
             error = e.code
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, KeyError, ConnectionError, OSError) as e:
+        except Exception as e:
             error = getattr(e, 'code', None) or type(e).__name__
         print(f'  retry {attempt + 1}: {error}', file=sys.stderr)
         time.sleep(3 * (attempt + 1))
@@ -331,7 +353,9 @@ def glossary_for(language):
               f'English video-editing term, the word that popular editing apps in {name} use (keep an English loanword if that is what those apps use). '
               f'Answer with a JSON object mapping each English term to the {name} term.')
     terms = call(system, {'terms': TERMS})
-    terms = {k: v for k, v in terms.items() if k in TERMS and isinstance(v, str) and v.strip()}
+    terms = {k: v for k, v in terms.items() if k in TERMS and isinstance(v, str) and v.strip()} if isinstance(terms, dict) else {}
+    if not terms:
+        return {t: t for t in TERMS}
     with lock:
         data = json.loads(GLOSSARY.read_text(encoding='utf-8')) if GLOSSARY.is_file() else {}
         data[language] = {t: terms.get(t, t) for t in TERMS}
@@ -350,6 +374,8 @@ def translate(language, items, glossary, batch):
         for chunk in chunks:
             payload = {'items': {k: items[k] for k in chunk}}
             answer = call(system, payload)
+            if not isinstance(answer, dict):
+                answer = {}
             for wrapper in ('items', 'translations', 'output'):
                 if isinstance(answer.get(wrapper), dict) and not any(k in answer for k in chunk):
                     answer = answer[wrapper]
@@ -437,8 +463,12 @@ def main():
         return language, got
 
     with ThreadPoolExecutor(args.workers) as pool:
-        for language, got in pool.map(work, languages):
-            results[language] = got
+        jobs = {language: pool.submit(work, language) for language in languages}
+    for language, job in jobs.items():
+        try:
+            results[language] = job.result()[1]
+        except Exception as e:
+            print(f'{language}: stopped ({type(e).__name__}: {e})', file=sys.stderr)
 
     failed = set()
     for language in languages:
@@ -459,6 +489,8 @@ def main():
     after, _ = balance()
     print(f'{usage["calls"]} request(s), {usage["prompt"]} prompt + {usage["completion"]} completion tokens, {usage["failed"]} failed request(s), '
           f'{time.time() - start:.0f} s, cost {before - after:.4f} {currency}')
+    if usage.get('stop'):
+        print(usage['stop'], file=sys.stderr)
     if failed:
         print(f'{len(failed)} text(s) still need a translation: run again', file=sys.stderr)
         return 1

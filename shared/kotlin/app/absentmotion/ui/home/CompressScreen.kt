@@ -1,5 +1,8 @@
 package app.absentmotion.ui.home
 
+import app.absentmotion.ui.editor.panels.textScale
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -81,12 +84,15 @@ import app.absentmotion.tools.sizeChange
 import app.absentmotion.ui.export.ExportIcons
 import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.animatedColor
+import app.absentmotion.ui.theme.withUiFont
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import app.absentmotion.ui.editor.panels.DoubleTapToType
+import app.absentmotion.ui.HoldName
 
 private sealed interface Step {
     data object Ready : Step
@@ -147,6 +153,7 @@ internal fun CompressScreen(initial: android.net.Uri? = null, onClose: () -> Uni
     }
     fun change(block: () -> Unit) { if (!running) { block(); step = Step.Ready } }
     fun start() {
+        if (step is Step.Running || work?.isActive == true) return
         val media = picked ?: return
         step = Step.Running(0, false)
         work = scope.launch {
@@ -237,7 +244,10 @@ private fun ResultPreview(result: Compressed, original: android.net.Uri) {
         Box(
             Modifier.align(Alignment.TopEnd).padding(10.dp).size(40.dp).clip(RoundedCornerShape(20.dp)).background(Color.Black.copy(alpha = 0.55f)).clickable { full = true },
             contentAlignment = Alignment.Center,
-        ) { Icon(app.absentmotion.ui.editor.ChromeIcons.Fullscreen, stringResource(R.string.compress_full_screen), Modifier.size(20.dp), tint = Color.White) }
+        ) {
+            Icon(app.absentmotion.ui.editor.ChromeIcons.Fullscreen, stringResource(R.string.compress_full_screen), Modifier.size(20.dp), tint = Color.White)
+            HoldName(stringResource(R.string.compress_full_screen))
+        }
     }
     if (full) androidx.compose.ui.window.Dialog({ full = false }, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(Modifier.fillMaxSize().background(Color.Black).systemBarsPadding()) {
@@ -254,6 +264,7 @@ private fun ResultPreview(result: Compressed, original: android.net.Uri) {
                 }
                 Box(Modifier.size(48.dp).clip(RoundedCornerShape(24.dp)).clickable { full = false }, contentAlignment = Alignment.Center) {
                     Icon(app.absentmotion.ui.editor.ChromeIcons.Close, stringResource(R.string.action_close), Modifier.size(26.dp), tint = Color.White)
+                    HoldName(stringResource(R.string.action_close))
                 }
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -271,7 +282,7 @@ internal fun PickCard(
     val context = LocalContext.current
     val thumb by produceState<ImageBitmap?>(null, picked?.uri) { value = picked?.let { slotPicture(context, it.uri.toString(), it.source.video) } }
     Row(
-        Modifier.fillMaxWidth().height(96.dp).alpha(if (enabled) 1f else 0.6f).clip(RoundedCornerShape(12.dp)).background(Am.Card)
+        Modifier.fillMaxWidth().heightIn(min = 96.dp * textScale).alpha(if (enabled) 1f else 0.6f).clip(RoundedCornerShape(12.dp)).background(Am.Card)
             .clickable(enabled = enabled, onClick = onPick).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -283,10 +294,10 @@ internal fun PickCard(
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             if (picked == null) {
-                Text(stringResource(pick), color = Am.Navy, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 2)
+                Text(stringResource(pick), color = Am.Navy, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Text(
                     stringResource(if (unreadable) problem else R.string.compress_pick_note),
-                    color = if (unreadable) Am.Accent else Am.HomeDim, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 2,
+                    color = if (unreadable) Am.Accent else Am.HomeDim, fontSize = 14.sp, lineHeight = 18.sp,
                 )
             } else {
                 Text(picked.name, color = Am.Navy, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -297,7 +308,7 @@ internal fun PickCard(
     }
 }
 
-private fun details(picked: PickedMedia): String {
+internal fun details(picked: PickedMedia): String {
     val s = picked.source
     val turned = picked.rotation % 180 != 0
     val size = "${if (turned) s.height else s.width} × ${if (turned) s.width else s.height}"
@@ -312,12 +323,12 @@ private fun CompressBar(
     onStart: () -> Unit, onCancel: () -> Unit, onSave: (Step.Done) -> Unit, onShare: (Step.Done) -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().background(Am.Card).padding(16.dp)) {
-        Box(Modifier.fillMaxWidth().height(48.dp), contentAlignment = Alignment.CenterStart) {
+        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp * textScale), contentAlignment = Alignment.CenterStart) {
             when (step) {
                 is Step.Running -> Column(Modifier.fillMaxWidth()) {
                     Text(
                         stringResource(if (step.retry) R.string.compress_retrying else R.string.compress_running, step.percent),
-                        color = Am.Navy, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        color = Am.Navy, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
                     LinearProgressIndicator(
                         progress = { step.percent / 100f }, Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(4.dp)),
@@ -347,7 +358,7 @@ private fun CompressBar(
                 is Step.Running -> BigButton(stringResource(R.string.cancel), Modifier.weight(1f), primary = false, onClick = onCancel)
                 is Step.Done -> {
                     val add = LocalAddToProject.current
-                    if (add != null) BigButton(stringResource(R.string.tools_add_to_project), Modifier.weight(1f).fillMaxHeight(), HomeIcons.Plus) { add(android.net.Uri.fromFile(step.result.file)) }
+                    if (add != null) BigButton(stringResource(R.string.tools_add_to_project), Modifier.weight(1f).fillMaxHeight(), HomeIcons.Plus) { add(listOf(android.net.Uri.fromFile(step.result.file))) }
                     BigButton(stringResource(if (step.saved) R.string.compress_saved else if (app.absentmotion.platform.PlatformFeatures.desktop) R.string.tools_save else R.string.compress_save), Modifier.weight(1f).fillMaxHeight(), HomeIcons.Download, enabled = !step.saved) { onSave(step) }
                     if (add == null) BigButton(stringResource(R.string.compress_share), Modifier.weight(1f).fillMaxHeight(), ExportIcons.Share, primary = false) { onShare(step) }
                 }
@@ -365,7 +376,7 @@ private fun CompressBar(
 
 @Composable
 internal fun BarText(text: String, color: androidx.compose.ui.graphics.Color) =
-    Text(text, color = color, fontSize = 14.sp, lineHeight = 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Text(text, color = color, fontSize = 14.sp, lineHeight = 18.sp)
 
 @Composable
 private fun CustomPanel(video: Boolean, custom: CustomChoice, enabled: Boolean, onChange: (CustomChoice) -> Unit) {
@@ -386,17 +397,19 @@ private fun CustomPanel(video: Boolean, custom: CustomChoice, enabled: Boolean, 
         ToolChip(stringResource(R.string.compress_aim_size), custom.bySize, enabled) { onChange(custom.copy(bySize = true)) }
         Spacer(Modifier.width(10.dp))
         val typing = enabled && custom.bySize
-        Row(
-            Modifier.height(42.dp).width(116.dp).alpha(if (typing) 1f else 0.5f).clip(RoundedCornerShape(14.dp)).background(Am.Card).padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            BasicTextField(
-                text, { typed -> text = typed.filter(Char::isDigit).take(4); onChange(custom.copy(targetMb = text.toIntOrNull() ?: 0)) },
-                Modifier.weight(1f), enabled = typing, singleLine = true,
-                textStyle = TextStyle(color = Am.HomeInk, fontSize = 16.sp), cursorBrush = SolidColor(Am.Accent),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            )
-            Text(stringResource(R.string.compress_megabytes), color = Am.HomeDim, fontSize = 15.sp)
+        DoubleTapToType(text, { typed -> text = typed.filter(Char::isDigit).take(4); onChange(custom.copy(targetMb = text.toIntOrNull() ?: 0)) }, enabled = typing) { gate, typed, onTyped ->
+            Row(
+                Modifier.height(42.dp).width(116.dp).alpha(if (typing) 1f else 0.5f).clip(RoundedCornerShape(14.dp)).background(Am.Card).padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BasicTextField(
+                    typed, onTyped,
+                    gate.weight(1f), enabled = typing, singleLine = true,
+                    textStyle = TextStyle(color = Am.HomeInk, fontSize = 16.sp).withUiFont(), cursorBrush = SolidColor(Am.Accent),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+                Text(stringResource(R.string.compress_megabytes), color = Am.HomeDim, fontSize = 15.sp)
+            }
         }
     }
     if (video) {
@@ -430,6 +443,6 @@ internal fun ToolChip(text: String, selected: Boolean, enabled: Boolean, onClick
             .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = animatedColor(if (selected) Am.OnNavy else Am.Navy), fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        Text(text, color = animatedColor(if (selected) Am.OnNavy else Am.Navy), fontSize = 15.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

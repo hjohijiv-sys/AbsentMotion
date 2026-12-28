@@ -18,6 +18,7 @@ internal interface DecodedFrame : Closeable {
     val timestamp: Long
     val cropRect: Rect
     val hardwareBuffer: HardwareBuffer?
+    fun busy(finish: () -> Unit) = finish()
 }
 
 internal interface DecodedFrames : Closeable {
@@ -29,23 +30,43 @@ internal interface DecodedFrames : Closeable {
 internal fun decodedFrames(width: Int, height: Int, count: Int): DecodedFrames =
     if (Build.VERSION.SDK_INT >= 28) ImageFrames(width, height, count) else NdkFrames(width, height, count)
 
+private abstract class CopiedFrame : DecodedFrame {
+    private var finish: (() -> Unit)? = null
+    final override fun busy(finish: () -> Unit) {
+        copied()
+        this.finish = finish
+    }
+    protected fun copied() {
+        finish?.invoke()
+        finish = null
+    }
+}
+
 @RequiresApi(28)
-private class ImageFrame(private val image: Image) : DecodedFrame {
+private class ImageFrame(private val image: Image) : CopiedFrame() {
     override val timestamp: Long get() = image.timestamp
     override val cropRect: Rect get() = image.cropRect
     override val hardwareBuffer: HardwareBuffer? get() = image.hardwareBuffer
-    override fun close() = image.close()
+    override fun close() {
+        copied()
+        image.close()
+    }
 }
 
 @RequiresApi(28)
 private class ImageFrames(width: Int, height: Int, count: Int) : DecodedFrames {
     private val thread = HandlerThread("am-video-images").apply { start() }
     private val images = LinkedBlockingQueue<Image>()
-    private val reader = (if (Build.VERSION.SDK_INT >= 29) ImageReader.newInstance(width, height, ImageFormat.PRIVATE, count, HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE)
-        else ImageReader.newInstance(width, height, ImageFormat.PRIVATE, count)).apply {
-        setOnImageAvailableListener({ source ->
-            while (true) images.offer((try { source.acquireNextImage() } catch (_: IllegalStateException) { null }) ?: break)
-        }, Handler(thread.looper))
+    private val reader = try {
+        (if (Build.VERSION.SDK_INT >= 29) ImageReader.newInstance(width, height, ImageFormat.PRIVATE, count, HardwareBuffer.USAGE_GPU_SAMPLED_IMAGE)
+            else ImageReader.newInstance(width, height, ImageFormat.PRIVATE, count)).apply {
+            setOnImageAvailableListener({ source ->
+                while (true) images.offer((try { source.acquireNextImage() } catch (_: IllegalStateException) { null }) ?: break)
+            }, Handler(thread.looper))
+        }
+    } catch (t: Throwable) {
+        thread.quitSafely()
+        throw t
     }
 
     override val surface: Surface get() = reader.surface
@@ -72,11 +93,12 @@ internal object NdkImages {
     external fun release(image: Long)
 }
 
-private class NdkFrame(private var image: Long) : DecodedFrame {
+private class NdkFrame(private var image: Long) : CopiedFrame() {
     override val timestamp: Long = NdkImages.timestamp(image)
     override val cropRect: Rect = IntArray(4).also { NdkImages.crop(image, it) }.let { Rect(it[0], it[1], it[2], it[3]) }
     override val hardwareBuffer: HardwareBuffer? get() = if (image == 0L) null else NdkImages.buffer(image)
     override fun close() {
+        copied()
         if (image != 0L) NdkImages.release(image)
         image = 0L
     }

@@ -7,7 +7,6 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.media.MediaCodecList
-import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
 import android.os.Environment
@@ -18,6 +17,7 @@ import app.absentmotion.ai.AudioCopy
 import app.absentmotion.audio.AudioClip
 import app.absentmotion.audio.OfflineMix
 import app.absentmotion.audio.PcmDecoder
+import app.absentmotion.audio.PcmSource
 import app.absentmotion.audio.Resampler
 import app.absentmotion.export.AppFolder
 import app.absentmotion.export.AudioCodec
@@ -35,6 +35,7 @@ import app.absentmotion.i18n.txt
 import app.absentmotion.media.VideoPlan
 import app.absentmotion.media.decodePicture
 import app.absentmotion.media.exifTag
+import app.absentmotion.media.openDemuxer
 import app.absentmotion.media.transcode
 import app.absentmotion.media.videoDeclaration
 import app.absentmotion.model.Layer
@@ -58,7 +59,9 @@ import kotlin.math.sqrt
 
 class PickedMedia(val uri: Uri, val name: String, val rotation: Int, val source: CompressSource)
 
-class Compressed(val file: File, val mime: String, val video: Boolean, val frames: Int = 0)
+class Compressed(val file: File, val mime: String, val video: Boolean, val frames: Int = 0, others: List<File> = emptyList(), val unread: List<Int> = emptyList()) {
+    val files: List<File> = listOf(file) + others
+}
 
 fun memorySide(): Int = sqrt(Runtime.getRuntime().maxMemory() / 24.0).toInt()
 
@@ -78,11 +81,11 @@ suspend fun readPicked(context: Context, uri: Uri): PickedMedia? = withContext(D
         val (name, size) = facts(resolver, uri)
         if (resolver.getType(uri).orEmpty().startsWith("video/")) {
             val video = videoDeclaration(context, uri) ?: return@runCatching null
-            val extractor = MediaExtractor()
-            val audio = try {
-                extractor.setDataSource(context, uri, null)
-                (0 until extractor.trackCount).map(extractor::getTrackFormat).firstOrNull { it.getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true }
-            } finally { extractor.release() }
+            val audio = runCatching {
+                openDemuxer(context, uri, "audio/").run {
+                    try { (0 until trackCount).map { getTrackFormat(it) }.firstOrNull { it.getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true } } finally { release() }
+                }
+            }.getOrNull()
             PickedMedia(uri, name, video.orientation, CompressSource(
                 true, size, video.width, video.height, video.fps ?: 30f, video.duration, audio != null,
                 audio?.getString(MediaFormat.KEY_MIME) == MediaFormat.MIMETYPE_AUDIO_AAC, (audio?.intOr(MediaFormat.KEY_BIT_RATE, 0) ?: 0) / 1000,
@@ -98,24 +101,24 @@ suspend fun readPicked(context: Context, uri: Uri): PickedMedia? = withContext(D
 fun compressFolder(context: Context): File = File(context.getExternalFilesDir(null) ?: throw ExportError(txt(R.string.compress_no_storage)), "compress")
 
 fun clearCompressed(context: Context) {
-    runCatching { compressFolder(context).listFiles()?.forEach { it.delete() } }
+    runCatching { compressFolder(context).listFiles()?.forEach { it.deleteRecursively() } }
 }
 
 internal fun outputName(picked: PickedMedia, extension: String, tag: String = "compressed"): String =
-    picked.name.substringBeforeLast('.').ifBlank { "media" }.replace('/', '_') + (if (tag.isEmpty()) "" else "-$tag") + "." + extension
+    picked.name.substringBeforeLast('.').replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_").trim().trim('.').ifBlank { "media" } + (if (tag.isEmpty()) "" else "-$tag") + "." + extension
 
 fun limitText(bytes: Long): String = if (bytes >= 1_000_000_000L) "${bytes / 1_000_000_000L} GB" else "${bytes / 1_000_000L} MB"
 
 suspend fun compressVideo(context: Context, picked: PickedMedia, job: VideoJob, progress: (Float, Boolean) -> Unit): Compressed = withContext(Dispatchers.IO) {
     val app = context.applicationContext
     val folder = compressFolder(app).apply { mkdirs() }
-    val out = File(folder, outputName(picked, "mp4"))
-    val sound = File(folder, "sound.m4a")
+    val out = File(File(folder, java.util.UUID.randomUUID().toString()).apply { mkdirs() }, outputName(picked, "mp4"))
+    val sound = File.createTempFile("sound-", ".m4a", folder)
     val uri = picked.uri.toString()
     val durationUs = picked.source.durationUs
     var finished = false
     try {
-        val encoded = job.audioKbps > 0 && !job.copyAudio && !PlatformFeatures.desktop
+        val encoded = job.audioKbps > 0 && !job.copyAudio && !PlatformFeatures.fileMedia
         if (encoded) encodeSound(app, uri, durationUs, job.audioKbps, sound) { progress(it * 0.1f, false) }
         val soundFrom = if (job.audioKbps <= 0) null else if (encoded) Uri.fromFile(sound).toString() else uri
         val start = if (encoded) 0.1f else 0f
@@ -131,7 +134,7 @@ suspend fun compressVideo(context: Context, picked: PickedMedia, job: VideoJob, 
         throw ExportError(txt(R.string.compress_over_limit, limitText(job.limitBytes)))
     } finally {
         sound.delete()
-        if (!finished) out.delete()
+        if (!finished) { out.delete(); out.parentFile?.takeIf { it != folder }?.delete() }
     }
 }
 
@@ -139,7 +142,7 @@ internal suspend fun runVideo(
     context: Context, uri: String, job: VideoJob, rotation: Int, soundFrom: String?, out: File, durationUs: Long,
     fromUs: Long = 0, toUs: Long = Long.MAX_VALUE, soundRanged: Boolean = false, progress: (Float) -> Unit,
 ) {
-    if (PlatformFeatures.desktop) return compressVideoOnDesktop(uri, job, soundFrom != null, durationUs, out, progress, fromUs, if (toUs == Long.MAX_VALUE) 0 else toUs)
+    if (PlatformFeatures.fileMedia) return compressVideoOnDesktop(uri, job, soundFrom != null, durationUs, out, progress, fromUs, if (toUs == Long.MAX_VALUE) 0 else toUs)
     val work = currentCoroutineContext().job
     val sound = soundFrom?.let { if (soundRanged) AudioCopy(context, it, fromUs, toUs) else AudioCopy(context, it) }
     try {
@@ -159,7 +162,7 @@ private fun avcEncodes(width: Int, height: Int, fps: Int): Boolean = MediaCodecL
 }
 
 internal fun encodable(job: VideoJob): VideoJob {
-    if (PlatformFeatures.desktop) return job
+    if (PlatformFeatures.fileMedia) return job
     if (avcEncodes(job.width, job.height, job.fps)) return job
     for (side in listOf(2160, 1440, 1080, 720, 480)) {
         val (w, h) = scaledToShort(job.width, job.height, side)
@@ -170,16 +173,16 @@ internal fun encodable(job: VideoJob): VideoJob {
     return job
 }
 
-internal suspend fun encodeSound(context: Context, uri: String, durationUs: Long, kbps: Int, out: File, mp3: Boolean = false, fromUs: Long = 0, progress: (Float) -> Unit) {
+internal suspend fun encodeSound(context: Context, uri: String, durationUs: Long, kbps: Int, out: File, mp3: Boolean = false, fromUs: Long = 0, open: (String) -> PcmSource = { PcmDecoder(context, it) }, progress: (Float) -> Unit) {
     val ms = (durationUs / 1000).coerceAtLeast(1)
     val from = fromUs / 1000
     val layer = Layer(XmlNode("audio", linkedMapOf("id" to "1", "startTime" to "0", "endTime" to "$ms", "src" to uri, "outTime" to "${from + ms}", "mediaFillMode" to "fill").also {
         if (from > 0) it["inTime"] = "$from"
     }))
-    OfflineMix({ PcmDecoder(context, it) }, listOf(AudioClip(layer, uri)), Resampler.ULTRA).use { mix ->
+    OfflineMix(open, listOf(AudioClip(layer, uri)), Resampler.ULTRA).use { mix ->
         RandomAccessFile(out, "rw").use { file ->
             file.setLength(0)
-            exportAudio(ExportSettings(0, 30, audio = AudioSettings(AudioCodec.Aac, kbps), audioFormat = if (mp3) AudioFormat.Mp3 else AudioFormat.M4a), durationUs, mix, file.fd, progress)
+            exportAudio(ExportSettings(0, 30, audio = AudioSettings(AudioCodec.Aac, kbps), audioFormat = if (mp3) AudioFormat.Mp3 else AudioFormat.M4a), durationUs, mix, file.fd, progress = progress)
         }
     }
 }
@@ -187,7 +190,8 @@ internal suspend fun encodeSound(context: Context, uri: String, durationUs: Long
 suspend fun compressPicture(context: Context, picked: PickedMedia, job: PictureJob): Compressed = withContext(Dispatchers.IO) {
     val resolver = context.contentResolver
     val extension = if (job.webp) "webp" else "jpg"
-    val out = File(compressFolder(context).apply { mkdirs() }, outputName(picked, extension))
+    val folder = compressFolder(context).apply { mkdirs() }
+    val out = File(File(folder, java.util.UUID.randomUUID().toString()).apply { mkdirs() }, outputName(picked, extension))
     val side = pictureSide(job, picked.source.width, picked.source.height, memorySide())
     var picture = decodePicture(resolver, picked.uri, side) ?: throw ExportError(txt(R.string.compress_unreadable))
     var finished = false
@@ -212,7 +216,7 @@ suspend fun compressPicture(context: Context, picked: PickedMedia, job: PictureJ
         throw ExportError(txt(R.string.compress_over_limit, limitText(job.limitBytes)))
     } finally {
         picture.recycle()
-        if (!finished) out.delete()
+        if (!finished) { out.delete(); out.parentFile?.takeIf { it != folder }?.delete() }
     }
 }
 
@@ -223,12 +227,12 @@ private fun replaced(old: Bitmap, new: Bitmap): Bitmap {
 
 suspend fun saveToGallery(context: Context, result: Compressed): String = withContext(Dispatchers.IO) {
     val store = MediaStoreExport(context)
-    store.save(null, result.file.name, result.mime) { out -> result.file.inputStream().use { it.copyTo(out) } }
+    for (file in result.files) store.save(null, file.name, result.mime) { out -> file.inputStream().use { it.copyTo(out) } }
     store.location((if (result.mime.startsWith("audio/")) Environment.DIRECTORY_MUSIC else if (result.video) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_PICTURES) + "/" + AppFolder)
 }
 
 fun shareCompressed(context: Context, result: Compressed) =
-    shareExport(context, ExportResult(listOf(FileProvider.getUriForFile(context, "${context.packageName}.files", result.file)), result.mime, ""))
+    shareExport(context, ExportResult(result.files.map { FileProvider.getUriForFile(context, "${context.packageName}.files", it) }, result.mime, ""))
 
 fun sizeChange(before: Long, after: Long): Pair<String, Int> =
     "${formatBytes(before)} → ${formatBytes(after)}" to if (before > 0) ((1 - after.toDouble() / before) * 100).toInt() else 0

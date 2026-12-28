@@ -2,6 +2,7 @@ package app.absentmotion.export
 
 import app.absentmotion.R
 import app.absentmotion.i18n.txt
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
@@ -16,29 +17,20 @@ import java.nio.ByteOrder
 
 internal fun wavFits(frames: Long, channels: Int, bits: Int): Boolean = frames * channels * (bits / 8) <= 0xFFFFFFFFL - 36
 
-internal suspend fun exportAudio(s: ExportSettings, totalUs: Long, mix: AudioMix, out: FileDescriptor, progress: (Float) -> Unit) = withContext(Dispatchers.IO) {
+internal suspend fun exportAudio(s: ExportSettings, totalUs: Long, mix: AudioMix, out: FileDescriptor, checkStorage: () -> Unit = {}, progress: (Float) -> Unit) = withContext(Dispatchers.IO) {
     val rate = audioRate(s)
     val channels = s.audio.channels
     val totalFrames = totalUs * rate / 1_000_000
-    val deep = s.audioFormat == AudioFormat.Wav24
-    if (s.audioFormat == AudioFormat.Wav16 || deep) exportCheck(wavFits(totalFrames, channels, if (deep) 24 else 16)) { txt(R.string.export_error_wav_too_long) }
-    val bitrate = listOf("-b:a", "${s.audio.bitrateKbps}k")
-    fun coder(name: String, label: String) = name.takeIf { it in DeskEncoders.available } ?: throw ExportError(txt(R.string.export_support_no_encoder, label))
-    val encode = when (s.audioFormat) {
-        AudioFormat.Wav16 -> listOf("-c:a", "pcm_s16le", "-f", "wav")
-        AudioFormat.Wav24 -> listOf("-c:a", "pcm_s24le", "-f", "wav")
-        AudioFormat.Flac -> listOf("-c:a", coder("flac", "FLAC"), "-compression_level", "5", "-f", "flac")
-        AudioFormat.M4a -> listOf("-c:a", DeskEncoders.audio(AudioCodec.Aac, s.audio.bitrateKbps).firstOrNull() ?: coder("aac", AudioCodec.Aac.label)) + bitrate + listOf("-f", "ipod")
-        AudioFormat.Ogg -> (DeskEncoders.audio(AudioCodec.Opus).firstOrNull() ?: coder("libopus", AudioCodec.Opus.label)).let { listOf("-c:a", it) + DeskEncoders.audioExtra(it) } + bitrate + listOf("-f", "ogg")
-        AudioFormat.Mp3 -> listOf("-c:a", coder("libmp3lame", "MP3")) + bitrate + listOf("-f", "mp3")
-    }
+    val deep = s.audioFormat == AudioFormat.Wav24 || s.audioFormat == AudioFormat.Flac24
+    if (s.audioFormat == AudioFormat.Wav16 || s.audioFormat == AudioFormat.Wav24) exportCheck(wavFits(totalFrames, channels, if (s.audioFormat == AudioFormat.Wav24) 24 else 16)) { txt(R.string.export_error_wav_too_long) }
     val floats = deep && mix is FloatMix
     val result = exportTemp(s.audioFormat.ext)
+    checkStorage()
     val log = exportTemp("log")
-    val ffmpeg = Ffmpeg(listOf("-f", if (floats) "f32le" else "s16le", "-ar", "$rate", "-ac", "2", "-i", "-", "-ar", "$rate", "-ac", "$channels") + encode + listOf("-y", result.path), log)
-    val watcher = launch { try { awaitCancellation() } finally { ffmpeg.kill() } }
+    val sink = app.absentmotion.media.MediaEngine.current.audioExport(s, rate, floats, result, log)
+    val watcher = launch(start = CoroutineStart.UNDISPATCHED) { try { awaitCancellation() } finally { sink.close() } }
     try {
-        val stdin = ffmpeg.process.outputStream.buffered(1 shl 16)
+        val stdin = sink.output.buffered(1 shl 16)
         var frame = 0L
         try {
             while (frame < totalFrames) {
@@ -51,18 +43,22 @@ internal suspend fun exportAudio(s: ExportSettings, totalUs: Long, mix: AudioMix
                     else ByteBuffer.allocate(wanted * 2).order(ByteOrder.LITTLE_ENDIAN).also { it.asShortBuffer().put(mix(from, to).copyOf(wanted)) }
                 stdin.write(bytes.array())
                 frame = next
-                ensureStorage()
+                tempExportSpace(result).requireStorage()
                 progress(frame.toFloat() / totalFrames * 0.99f)
             }
             stdin.flush()
         } catch (e: java.io.IOException) {
-            throw ExportError(txt(R.string.library_text_value, ffmpeg.problem()), e)
+            val problem = ExportError(txt(R.string.library_text_value, sink.problem()), e)
+            throw storageFailure(problem) { tempExportSpace(result) } ?: problem
         }
-        if (!runInterruptible { ffmpeg.finish() }) throw ExportError(txt(R.string.library_text_value, ffmpeg.problem()))
-        copyInto(result, out)
+        if (!runInterruptible { sink.finish() }) {
+            val problem = ExportError(txt(R.string.library_text_value, sink.problem()))
+            throw storageFailure(problem) { tempExportSpace(result) } ?: problem
+        }
+        if (!adoptExport(out, result)) copyInto(result, out)
     } finally {
         watcher.cancel()
-        withContext(NonCancellable) { ffmpeg.kill(); result.delete(); log.delete() }
+        withContext(NonCancellable) { sink.close(); result.delete(); log.delete() }
     }
     progress(1f)
 }

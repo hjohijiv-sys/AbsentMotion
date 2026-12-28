@@ -53,7 +53,7 @@ class EffectMigrationTest {
           <shape id="1" label="Backdrop card" startTime="0" endTime="1999" fillType="color" s=".rect">
             <fillColor value="#ff2a6f97" />
             <effect id="${foreign("backdrop", "fill")}" locallyApplied="false"><property name="fill" type="float" value="0.000000" /></effect>
-            <effect id="${foreign("blur", "strength")}" locallyApplied="false">
+            <effect id="${foreign("gaussianblur", "strength")}" locallyApplied="false">
               <property name="strength" type="float"><kf t="0.000000" v="0.200000" /><kf t="1.000000" v="0.800000" e="cubicBezier 0.42 0 0.58 1" /></property>
             </effect>
             <effect id="${foreign("sharpen", "strength")}" hidden="true" locallyApplied="false">
@@ -99,10 +99,10 @@ class EffectMigrationTest {
               <property name="color" type="color" value="#ffffffff" /><property name="blend" type="float" value="1.000000" />
               <property name="alpha" type="float" value="0.800000" /><property name="outsideAlpha" type="float" value="0.000000" />
             </effect>
-            <effect id="${foreign("huesaturation", "vib")}" locallyApplied="false">
+            <effect id="${foreign("saturationvibrance", "vib")}" locallyApplied="false">
               <property name="saturation" type="float" value="1.000000" /><property name="vib" type="float" value="0.400000" />
             </effect>
-            <effect id="${foreign("huesaturation", "hue")}" locallyApplied="false">
+            <effect id="${foreign("hueshift", "hue")}" locallyApplied="false">
               <property name="hue" type="float"><kf t="0.100000" v="10.000000" /><kf t="0.900000" v="200.000000" e="elastic 0.25 1 0.5 1" /></property>
             </effect>
             <property name="size" type="vec2" value="320.000000,180.000000" />
@@ -117,7 +117,7 @@ class EffectMigrationTest {
                   <property name="threshold" type="float" value="0.400000" /><property name="feather" type="float" value="0.100000" />
                   <property name="invert" type="bool" value="true" /><property name="blendMode" type="int" value="0" />
                 </effect>
-                <effect id="${foreign("gradientmap", "squeeze")}" locallyApplied="false">
+                <effect id="${foreign("spectralmap", "squeeze")}" locallyApplied="false">
                   <property name="blueColor" type="color" value="#ff0000ff" /><property name="greenColor" type="color" value="#ff00ff00" />
                   <property name="redColor" type="color" value="#ffff0000" /><property name="saturation" type="float" value="1.000000" />
                   <property name="scaleBrightness" type="bool" value="false" /><property name="phase" type="float" value="0.250000" />
@@ -171,8 +171,8 @@ class EffectMigrationTest {
         val result = migration.migrate(Scene.parse(scene))
         val ids = effects(result.scene.node).map { it["id"] }
         assertEquals(
-            listOf("backdrop", "blur", "sharpen", "gradientoverlay", "exposure", "splittone", "fourcolor", "colorwheels", "lightglow", "softglow",
-                "huesaturation", "huesaturation", "temperature", "threshold", "gradientmap", "blink", "solid", "stretch").map { "absent.$it" } +
+            listOf("backdrop", "gaussianblur", "sharpen", "gradientoverlay", "exposure", "splittone", "fourcolor", "colorwheels", "lightglow", "softglow",
+                "saturationvibrance", "hueshift", "temperature", "threshold", "spectralmap", "blink", "solid", "stretch").map { "absent.$it" } +
                 listOf("example.effects.unknown", "absent.blur"),
             ids,
         )
@@ -215,14 +215,14 @@ class EffectMigrationTest {
         val all = effects(result.scene.node)
         assertEquals(listOf("colorize", "chromaticzoomblur", "texttransform", "texttransform").map { "absent.$it" }, all.map { it["id"] })
         assertTrue(result.dropped.toString(), result.dropped.isEmpty())
-        close(180.70256f, all[0].number("hue"))
+        close(-179.29744f, all[0].number("hue"))
         close(0.442514f, all[0].number("amount"))
         close(1f, all[0].number("style"))
         close(0.03f, all[1].number("amount"))
         assertEquals("#ffbebebe", all[2].prop("tint")["value"])
-        close(1f, all[2].number("scale"))
-        close(1f, all[2].number("opacity"))
-        close(5f, all[2].number("shape"))
+        close(0f, all[2].number("scaleBy"))
+        close(0f, all[2].number("alpha"))
+        close(1f, all[2].number("curve"))
         assertEquals(2, all[2].prop("seed").keyframes.size)
         assertEquals("#00000000", all[3].prop("tint")["value"])
     }
@@ -271,16 +271,59 @@ class EffectMigrationTest {
             <shape id="4" startTime="0" endTime="1000" fillType="color" s=".rect"><transform><scale value="5.4,6.75" /></transform>
               <effect id="com.alightcreative.effects.offset"><property name="offset" type="vec2" value="-239,0" /><property name="feather" type="float" value="1" /><property name="mask" type="bool" value="false" /></effect>
               <property name="size" type="vec2" value="100,100" /></shape>
+            <embedScene id="5" startTime="0" endTime="1000"><scene width="100" height="100" fps="30" totalTime="1000">
+              <shape id="6" startTime="0" endTime="1000" fillType="color" blending="multiply" s=".rect"><transform><opacity value="0.5" /></transform></shape></scene></embedScene>
           </scene>"""
         val once = migration.migrate(Scene.parse(xml))
         val layers = once.scene.node.children
         assertEquals("app.absentmotion", once.scene.node["am"])
+        assertTrue(once.scene.fromAlight)
         fun opacity(l: XmlNode) = l.children.single { it.name == "transform" }.children.single { it.name == "opacity" }
         close(0.25f, opacity(layers[0])["value"]!!.toFloat())
         assertEquals(listOf(0.16f, 1f), opacity(layers[1]).children.map { it["v"]!!.toFloat() })
         close(0.5f, opacity(layers[2])["value"]!!.toFloat())
         close(-258.12f, layers[3].children.single { it.name == "effect" }.prop("offset")["value"]!!.split(',')[0].toFloat())
+        close(0.25f, opacity(layers[4].children.single { it.name == "scene" }.children.single())["value"]!!.toFloat())
         assertEquals(once.scene.node, migration.migrate(once.scene).scene.node)
+    }
+
+    @Test fun onlyAlightTextGetsPixelMetrics() {
+        fun texts(xml: String) = migration.migrate(Scene.parse(xml)).scene.node.let { root ->
+            generateSequence(listOf(root)) { level -> level.flatMap { it.children }.takeIf { it.isNotEmpty() } }.flatten().filter { it.name == "text" }.toList()
+        }
+        val body = """<text id="1" startTime="0" endTime="1000" size="40" font="googlefonts?name=Roboto&amp;weight=400" wrapWidth="1060" align="center"><content>A</content></text>
+            <embedScene id="2" startTime="0" endTime="1000"><scene width="100" height="100" fps="30" totalTime="1000">
+              <text id="3" startTime="0" endTime="1000" size="40" font="googlefonts?name=Roboto&amp;weight=400" wrapWidth="100" align="left"><content>B</content></text></scene></embedScene>
+          </scene>"""
+        val alight = texts("""<scene width="1080" height="1080" fps="30" totalTime="1000" am="com.alightcreative.motion/5.0.273">$body""")
+        assertEquals(listOf("pixel", "pixel"), alight.map { it["textMetrics"] })
+        val own = texts("""<scene width="1080" height="1080" fps="30" totalTime="1000" am="app.absentmotion">$body""")
+        assertEquals(listOf(null, null), own.map { it["textMetrics"] })
+    }
+
+    @Test fun twoAlightPropertiesMergedIntoOnePointKeepBothAnimations() {
+        fun clouds(x: String, y: String) = effects(migration.migrate(Scene.parse("""<scene width="100" height="100" fps="30" totalTime="1000" am="com.alightcreative.motion/5.0.273">
+            <shape id="1" startTime="0" endTime="1000" fillType="color" s=".rect"><effect id="com.alightcreative.effects.clouds">
+            <property name="offsx" type="float"$x</property><property name="offsy" type="float"$y</property></effect></shape></scene>""")).scene.node).single().prop("offset")
+        val keyedX = clouds("><kf t=\"0\" v=\"0\" /><kf t=\"1\" v=\"10\" />", " value=\"4\">")
+        assertEquals(listOf(0f to listOf(0f, 4f), 1f to listOf(10f, 4f)), keyedX.keyframes.map { k -> k.t to k.v.split(',').map { it.toFloat() } })
+        val both = clouds("><kf t=\"0\" v=\"0\" /><kf t=\"1\" v=\"10\" />", "><kf t=\"0.5\" v=\"2\" /><kf t=\"1\" v=\"6\" />")
+        assertEquals(listOf(0f, 0.5f, 1f), both.keyframes.map { it.t })
+        assertEquals(listOf(listOf(0f, 2f), listOf(5f, 2f), listOf(10f, 6f)), both.keyframes.map { k -> k.v.split(',').map { it.toFloat() } })
+    }
+
+    @Test fun aKeyframedFullTurnStillTurnsAfterImport() {
+        val spin = effects(migration.migrate(Scene.parse("""<scene width="100" height="100" fps="30" totalTime="1000" am="com.alightcreative.motion/5.0.273">
+            <shape id="1" startTime="0" endTime="1000" fillType="color" s=".rect"><effect id="com.alightcreative.effects.halftonedots">
+            <property name="angle" type="float"><kf t="0" v="0" /><kf t="1" v="360" /></property></effect></shape></scene>""")).scene.node).single().prop("angle")
+        assertEquals(listOf(0f, 360f), spin.keyframes.map { it.v.toFloat() })
+    }
+
+    @Test fun currentAbsentEffectsWithAnUnknownSettingAreLeftAlone() {
+        val xml = """<scene width="100" height="100" fps="30" totalTime="1000"><shape id="1" startTime="0" endTime="1000" s=".rect">
+            <effect id="absent.swing"><property name="freq" type="float" value="2" /><property name="phase" type="float" value="0.8" /><property name="future" type="float" value="1" /></effect></shape></scene>"""
+        val scene = Scene.parse(xml)
+        assertEquals(scene.node, migration.migrate(scene).scene.node)
     }
 
     @Test fun valuesKeyframesEasingsAndFlagsAreConverted() {
@@ -288,16 +331,16 @@ class EffectMigrationTest {
         fun own(key: String, nth: Int = 0) = all.filter { it["id"] == "absent.$key" }[nth]
 
         close(0f, own("backdrop").number("mix"))
-        val blur = own("blur").prop("strength").keyframes
+        val blur = own("gaussianblur").prop("strength").keyframes
         assertEquals(listOf(0f, 1f), blur.map { it.t })
-        close(expected("blur", "strength", 0.2f), blur[0].v.toFloat())
-        close(expected("blur", "strength", 0.8f), blur[1].v.toFloat())
+        close(expected("gaussianblur", "strength", 0.2f), blur[0].v.toFloat())
+        close(expected("gaussianblur", "strength", 0.8f), blur[1].v.toFloat())
         assertNull(blur[0].e)
         assertEquals("cubicBezier 0.42 0 0.58 1", blur[1].e)
 
         assertEquals("true", own("sharpen")["hidden"])
         assertEquals("false", own("sharpen")["locallyApplied"])
-        close(expected("sharpen", "strength", 1.5f), own("sharpen").number("amount"))
+        close(expected("sharpen", "strength", 1.5f), own("sharpen").number("sharpness"))
         close(expected("sharpen", "radius", 2f), own("sharpen").number("radius"))
 
         val gradient = own("gradientoverlay")
@@ -336,25 +379,20 @@ class EffectMigrationTest {
         close(expected("colorwheels", "gamma", -120f, 0), wheels.number("gammaHue"))
 
         close(expected("lightglow", "strength", 0.4f), own("lightglow").number("blur"))
-        close(expected("softglow", "strength", 0.2f), own("softglow").number("blur"))
+        close(0.2f, own("softglow").number("diffusion"))
 
-        val vibrance = own("huesaturation", 0)
-        close(expected("huesaturation", "vib", 0.4f), vibrance.number("vibrance"))
-        close(0f, vibrance.number("hue"))
-        val shift = own("huesaturation", 1)
-        close(1f, shift.number("saturation"))
-        close(0f, shift.number("lightness"))
-        val keys = shift.prop("hue").keyframes
+        close(expected("saturationvibrance", "vib", 0.4f), own("saturationvibrance").number("vibrance"))
+        val keys = own("hueshift").prop("hue").keyframes
         assertEquals(listOf(0.1f, 0.9f), keys.map { it.t })
-        close(expected("huesaturation", "hue", 200f), keys[1].v.toFloat())
+        close(expected("hueshift", "hue", 200f), keys[1].v.toFloat())
         assertEquals("elastic 0.25 1 0.5 1", keys[1].e)
 
         close(expected("temperature", "temperature", 4.5f), own("temperature").number("kelvin"))
         assertEquals("true", own("threshold").prop("invert")["value"])
         close(0.4f, own("threshold").number("level"))
-        assertEquals("true", own("gradientmap").prop("reverse")["value"])
-        assertEquals("false", own("gradientmap").prop("scaleBrightness")["value"])
-        assertEquals("#ff0000ff", own("gradientmap").prop("color1")["value"])
+        assertEquals("true", own("spectralmap").prop("reverse")["value"])
+        assertEquals("false", own("spectralmap").prop("scaleBrightness")["value"])
+        assertEquals("#ff0000ff", own("spectralmap").prop("blueColor")["value"])
         close(3f, own("blink").number("frequency"))
         close(expected("solid", "blendMode", 1f), own("solid").number("blend"))
         close(0.75f, own("solid").number("amount"))
@@ -408,20 +446,20 @@ class EffectMigrationTest {
             val definition = catalog.find(effect["id"]!!)!!
             for (p in effect.children) assertEquals("${definition.key}.${p["name"]}", definition.params.single { it.id == p["name"] }.type, p["type"])
         }
-        assertEquals(mapOf("magnitude" to 50f, "frequency" to 2f, "evolution" to 0f, "seed" to 0f, "angle" to 45f, "slack" to 0.25f, "zshake" to 0f, "pattern" to 1f), numbers("autoshake"))
-        assertEquals(mapOf("progress" to 0f, "orientation" to 0f, "inset" to 0f), numbers("movealongpath"))
+        assertEquals(mapOf("magnitude" to 50f, "frequency" to 2f, "evolution" to 0f, "seed" to 0f, "angle" to 45f, "slack" to 0.25f, "zshake" to 0f, "pattern" to 1f, "style" to 1f), numbers("autoshake"))
+        assertEquals(mapOf("progress" to 0f, "orientation" to 0f, "inset" to 0f, "style" to 1f), numbers("movealongpath"))
         assertEquals("true", own("movealongpath").prop("rotate")["value"])
-        assertEquals(mapOf("feather" to 0f), numbers("offset"))
+        assertEquals(mapOf("seamFeather" to 0f, "style" to 1f), numbers("offset"))
         assertEquals("false", own("offset").prop("mask")["value"])
-        assertEquals(mapOf("direction" to 0f, "angle" to 45f, "frequency" to 2f, "magnitude" to 25f, "wave" to 0f, "phase" to 0f), numbers("oscillate"))
-        assertEquals(mapOf("frequency" to 2f, "shrink" to 0.9f, "grow" to 1.1f, "phase" to 0f, "wave" to 0f), numbers("pulsesize"))
-        assertEquals(mapOf("magnitude" to 50f, "evolution" to 0f, "seed" to 0f, "scatter" to 0.5f, "speed" to 0f), numbers("randomdisplace"))
+        assertEquals(mapOf("direction" to 0f, "angle" to 45f, "frequency" to 2f, "magnitude" to 25f, "wave" to 0f, "phase" to 0f, "style" to 1f), numbers("oscillate"))
+        assertEquals(mapOf("frequency" to 1f, "shrink" to 0.9f, "grow" to 1.1f, "phase" to 0f, "wave" to 0f, "style" to 2f), numbers("pulsesize"))
+        assertEquals(mapOf("magnitude" to 50f, "evolution" to 0f, "seed" to 0f, "scatter" to 0.5f, "speed" to 0f, "style" to 1f), numbers("randomdisplace"))
         assertEquals(mapOf("angle" to 45f, "frequency" to 30f, "magnitude" to 25f, "seed" to 0f, "slack" to 0f, "zjitter" to 0f), numbers("randomjitter"))
-        assertEquals(mapOf("frequency" to 5.98f, "angle1" to -30f, "angle2" to 30f, "phase" to 0f, "wave" to 0f), numbers("swing"))
-        assertEquals(mapOf("rpm" to -936f), numbers("spin"))
-        assertEquals(mapOf("scale" to 18.51f, "angle" to 0f), numbers("stretchaxis"))
+        assertEquals(mapOf("freq" to 5.98f, "angle1" to -30f, "angle2" to 30f, "phase" to 0f, "wave" to 0f), numbers("swing"))
+        assertEquals(mapOf("rpm" to -936f, "style" to 1f), numbers("spin"))
+        assertEquals(mapOf("scale" to 18.51f, "angle" to 0f, "style" to 1f), numbers("stretchaxis"))
         assertEquals("false", own("stretchaxis").prop("mask")["value"])
-        assertEquals(mapOf("frequency" to 5.98f, "strength" to 1f, "phase" to 0f, "wave" to 0f), numbers("pulseopacity"))
+        assertEquals(mapOf("frequency" to 2.99f, "strength" to 1f, "phase" to 0f, "wave" to 0f), numbers("pulseopacity"))
         assertEquals(mapOf("axis" to 3f, "scale" to 369.99628f, "damp" to 1f), numbers("scaleassist"))
         assertEquals(result.scene.node, migration.migrate(result.scene).scene.node)
     }
@@ -441,7 +479,7 @@ class EffectMigrationTest {
             """<effect id="com.alightcreative.effects.flicker2" locallyApplied="true"><property name="freq" type="float" value="3.73" /><property name="basis" type="int" value="$basis" /></effect></shape></scene>"""))
         val time = flicker(0)
         assertTrue(time.dropped.isEmpty())
-        assertEquals(listOf("speed", "intensity", "seed", "style"), time.scene.node.children.single().children.single().children.map { it["name"] })
+        assertEquals(listOf("speed", "intensity", "seed", "style", "wave"), time.scene.node.children.single().children.single().children.map { it["name"] })
         assertEquals(setOf("Flicker: basis"), flicker(1).dropped)
     }
 }

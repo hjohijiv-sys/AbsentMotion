@@ -2,7 +2,7 @@ package android.media
 
 import android.content.Context
 import android.net.Uri
-import app.absentmotion.desk.DeskMedia
+import app.absentmotion.media.MediaEngine
 import app.absentmotion.desk.DeskProbe
 import app.absentmotion.desk.DeskStream
 import java.io.File
@@ -72,17 +72,9 @@ open class MediaExtractor {
         val list = ArrayList<Sample>()
         for (track in selected) {
             val stream = streams[track]
-            val process = ProcessBuilder(DeskMedia.ffprobe, "-v", "error", "-select_streams", "${stream.index}",
-                "-show_entries", "packet=pts_time,dts_time,size,pos,flags", "-of", "compact=p=0", source.path)
-                .redirectError(ProcessBuilder.Redirect.DISCARD).start()
-            process.inputStream.bufferedReader().forEachLine { line ->
-                val kv = line.split('|').associate { it.substringBefore('=') to it.substringAfter('=') }
-                val time = (kv["pts_time"]?.toDoubleOrNull() ?: kv["dts_time"]?.toDoubleOrNull() ?: return@forEachLine)
-                list += Sample(track, Math.round(time * 1_000_000) - stream.startUs, kv["size"]?.toIntOrNull() ?: 0, kv["flags"]?.startsWith("K") == true)
-            }
-            process.waitFor()
+            MediaEngine.current.packets(source, stream.index).forEach { list += Sample(track, Math.round(it.seconds * 1_000_000) - stream.startUs, it.size, it.sync) }
         }
-        if (selected.size > 1) list.sortBy { it.timeUs }
+        list.sortBy { it.timeUs }
         at = 0
         return list.also { samples = it }
     }
@@ -100,6 +92,7 @@ open class MediaExtractor {
             if (s.durationUs > 0) setLong(MediaFormat.KEY_DURATION, s.durationUs)
             if (s.bitRate > 0) setInteger(MediaFormat.KEY_BIT_RATE, s.bitRate)
             if (s.language.isNotEmpty()) setString("language", s.language)
+            if (s.title.isNotEmpty()) setString("am-title", s.title)
             if (s.type == "audio") {
                 setInteger(MediaFormat.KEY_SAMPLE_RATE, s.sampleRate)
                 setInteger(MediaFormat.KEY_CHANNEL_COUNT, s.channels)
@@ -107,6 +100,8 @@ open class MediaExtractor {
             if (s.type == "video") {
                 setInteger(MediaFormat.KEY_WIDTH, s.width)
                 setInteger(MediaFormat.KEY_HEIGHT, s.height)
+                if (s.profile.isNotEmpty()) setString("am-profile", s.profile)
+                if (s.pixels.isNotEmpty()) setString("am-pixels", s.pixels)
                 if (s.fps > 0) { if (s.fps == Math.rint(s.fps)) setInteger(MediaFormat.KEY_FRAME_RATE, s.fps.toInt()) else setFloat(MediaFormat.KEY_FRAME_RATE, s.fps.toFloat()) }
                 if (s.rotation != 0) setInteger(MediaFormat.KEY_ROTATION, s.rotation)
                 when (s.transfer) {

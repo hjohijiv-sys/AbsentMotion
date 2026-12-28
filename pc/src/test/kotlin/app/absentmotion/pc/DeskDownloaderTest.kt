@@ -38,6 +38,7 @@ class DeskDownloaderTest {
 
     private fun fakeScript(): File = script(
         """
+        [ "${'$'}1" = "--ignore-config" ] || { echo "ERROR: user config was read" >&2; exit 1; }
         case "${'$'}*" in
           *Fail*) echo "ERROR: This video is private" >&2; exit 1;;
           *Slow*) sleep 30; exit 0;;
@@ -54,7 +55,7 @@ class DeskDownloaderTest {
         echo "[download] Destination: two"
         echo "[download]  50.0% of 1.00MiB at 1.00MiB/s ETA 00:01"
         echo "[download] 100% of 1.00MiB in 00:01"
-        f=${'$'}(printf %s "${'$'}out" | sed 's/%(ext)s/mp4/')
+        f=${'$'}(printf %s "${'$'}out" | sed 's/%(format_id)s\.//; s/%(ext)s/mp4/')
         echo data > "${'$'}f"
         """.trimIndent(),
     )
@@ -75,7 +76,7 @@ class DeskDownloaderTest {
         val item = DeskVideoDownloader.readInfo(fake, "u").items.single()
         val plan: Plan = qualities(item, SaveMode.Both).first().plan
         val seen = ArrayList<Float>()
-        val file = DeskVideoDownloader.fetchTo(fake, "https://example.invalid/watch", 0, plan, SaveMode.Both, temp.newFolder("out"), "ffmpeg") { seen += it }
+        val file = DeskVideoDownloader.fetchTo(fake, "https://example.invalid/watch", 0, plan, SaveMode.Both, temp.newFolder("out")) { seen += it }
         assertEquals("item.mp4", file.name)
         assertTrue(file.length() > 0)
         assertEquals(1f, seen.last(), 0f)
@@ -108,12 +109,12 @@ class DeskDownloaderTest {
     }
 
     @Test fun videoOnlyRemovesTheSoundFromAClipThatHasIt() = kotlinx.coroutines.runBlocking {
-        val ffmpeg = app.absentmotion.desk.DeskMedia.ffmpeg
+        val ffmpeg = app.absentmotion.Judge.ffmpeg
         val clip = File(temp.root, "both.mp4")
         val made = ProcessBuilder(ffmpeg, "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=64x36:rate=10", "-f", "lavfi", "-i", "sine=frequency=440",
-            "-t", "1", "-c:v", "mpeg4", "-c:a", "aac", "-shortest", clip.path).redirectErrorStream(true).start().let { it.inputStream.readBytes(); it.waitFor() }
+            "-t", "1", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", clip.path).redirectErrorStream(true).start().let { it.inputStream.readBytes(); it.waitFor() }
         org.junit.Assert.assertEquals(0, made)
-        val silent = app.absentmotion.tools.withoutAudio(clip, ffmpeg)
+        val silent = app.absentmotion.tools.withoutAudio(clip)
         val probe = ProcessBuilder(ffmpeg, "-nostdin", "-hide_banner", "-i", silent.path).redirectErrorStream(true).start().let { p -> String(p.inputStream.readBytes()).also { p.waitFor() } }
         org.junit.Assert.assertTrue(probe, "Video:" in probe && "Audio:" !in probe)
     }

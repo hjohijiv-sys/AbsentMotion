@@ -2,20 +2,117 @@
  "categories": {
   "3d": "3D",
   "ai": "AI",
-  "beat": "Nhịp",
   "blur": "Làm mờ",
-  "color": "Màu",
-  "distort": "Biến dạng",
-  "key": "Key",
-  "move": "Di chuyển",
+  "color": "Màu & Ánh sáng",
+  "distort": "Biến dạng/Méo",
+  "drawing": "Vẽ & Viền",
+  "key": "Matte/Mặt nạ/Key",
+  "move": "Di chuyển/Biến đổi",
   "new": "Mới",
-  "noise": "Nhiễu",
+  "opacity": "Độ mờ/Hiển thị",
   "other": "Khác",
+  "procedural": "Thủ tục",
   "repeat": "Lặp lại",
-  "stylize": "Cách điệu",
   "text": "Văn bản"
  },
  "effects": {
+  "advancedchromakey": {
+   "description": "Xóa tối đa bốn màu cùng lúc. Mỗi màu có thể bị xóa (Loại trừ) hoặc được bảo vệ khỏi các khóa khác (Bao gồm), với ngưỡng, làm mềm và độ nhạy độ sáng riêng. Hiện mặt nạ cho thấy phần được giữ lại bằng màu đỏ.",
+   "name": "Phông xanh nâng cao",
+   "params": {
+    "c1active": {
+     "label": "Màu 1"
+    },
+    "c1color": {
+     "label": "Màu"
+    },
+    "c1feather": {
+     "label": "Làm mềm"
+    },
+    "c1luma": {
+     "label": "Độ nhạy độ sáng"
+    },
+    "c1mode": {
+     "label": "Chế độ",
+     "options": [
+      "Loại trừ",
+      "Bao gồm"
+     ]
+    },
+    "c1threshold": {
+     "label": "Ngưỡng"
+    },
+    "c2active": {
+     "label": "Màu 2"
+    },
+    "c2color": {
+     "label": "Màu"
+    },
+    "c2feather": {
+     "label": "Làm mềm"
+    },
+    "c2luma": {
+     "label": "Độ nhạy độ sáng"
+    },
+    "c2mode": {
+     "label": "Chế độ",
+     "options": [
+      "Loại trừ",
+      "Bao gồm"
+     ]
+    },
+    "c2threshold": {
+     "label": "Ngưỡng"
+    },
+    "c3active": {
+     "label": "Màu 3"
+    },
+    "c3color": {
+     "label": "Màu"
+    },
+    "c3feather": {
+     "label": "Làm mềm"
+    },
+    "c3luma": {
+     "label": "Độ nhạy độ sáng"
+    },
+    "c3mode": {
+     "label": "Chế độ",
+     "options": [
+      "Loại trừ",
+      "Bao gồm"
+     ]
+    },
+    "c3threshold": {
+     "label": "Ngưỡng"
+    },
+    "c4active": {
+     "label": "Màu 4"
+    },
+    "c4color": {
+     "label": "Màu"
+    },
+    "c4feather": {
+     "label": "Làm mềm"
+    },
+    "c4luma": {
+     "label": "Độ nhạy độ sáng"
+    },
+    "c4mode": {
+     "label": "Chế độ",
+     "options": [
+      "Loại trừ",
+      "Bao gồm"
+     ]
+    },
+    "c4threshold": {
+     "label": "Ngưỡng"
+    },
+    "showMask": {
+     "label": "Hiện mặt nạ"
+    }
+   }
+  },
   "ascii": {
    "description": "Biến lớp thành tranh chữ làm từ chữ cái và ký hiệu: phần càng sáng thì ký tự càng đậm đặc. Kích thước đặt độ rộng của mỗi ký tự trên lớp, nên các ký tự di chuyển, xoay và đổi tỷ lệ cùng lớp. Màu giữ nguyên màu gốc của ảnh hoặc dùng một màu duy nhất, còn Đường cạnh vẽ đường viền bằng các ký tự | - / và \\.",
    "name": "ASCII",
@@ -78,10 +175,124 @@
     "terminal": "Terminal"
    }
   },
+  "audioreact": {
+   "aliases": [
+    "Theo âm thanh",
+    "Rung theo bass",
+    "Theo tiếng"
+   ],
+   "description": "Di chuyển lớp theo âm thanh của dự án: âm càng to, lớp càng phóng to, xoay, dịch chuyển, rung hoặc mờ đi. Bám theo toàn bộ âm thanh, chỉ tiếng trầm, giọng ở dải giữa hoặc tiếng bổng. Không cần đánh dấu nhịp.",
+   "name": "Nhảy theo nhạc",
+   "params": {
+    "attack": {
+     "label": "Tăng"
+    },
+    "audioSource": {
+     "label": "Âm"
+    },
+    "band": {
+     "label": "Bám theo",
+     "options": [
+      "Âm lượng",
+      "Trầm",
+      "Dải giữa",
+      "Bổng"
+     ]
+    },
+    "fade": {
+     "label": "Mờ khi yên lặng"
+    },
+    "move": {
+     "label": "Di chuyển"
+    },
+    "release": {
+     "label": "Giảm"
+    },
+    "rotation": {
+     "label": "Xoay"
+    },
+    "scale": {
+     "label": "Kích thước"
+    },
+    "shake": {
+     "label": "Rung"
+    },
+    "threshold": {
+     "label": "Bỏ qua mức dưới"
+    }
+   }
+  },
+  "audiospectrum": {
+   "aliases": [
+    "Sóng nhạc",
+    "Sóng âm nhạc",
+    "Cột equalizer",
+    "Cột nhạc"
+   ],
+   "description": "Vẽ các cột, một đường hoặc một vòng chuyển động theo âm thanh của dự án, từ trầm bên trái đến bổng bên phải. Chọn âm thanh để bám theo, số cột và tốc độ cột rơi xuống. Không có âm thanh thì các cột đứng yên.",
+   "name": "Phổ âm thanh",
+   "params": {
+    "across": {
+     "label": "Đổi màu theo chiều ngang"
+    },
+    "audioSource": {
+     "label": "Âm"
+    },
+    "color1": {
+     "label": "Màu"
+    },
+    "color2": {
+     "label": "Màu 2"
+    },
+    "count": {
+     "label": "Cột"
+    },
+    "gap": {
+     "label": "Khe hở"
+    },
+    "height": {
+     "label": "Độ cao"
+    },
+    "keep": {
+     "label": "Hiện lớp"
+    },
+    "radius": {
+     "label": "Cỡ vòng"
+    },
+    "rest": {
+     "label": "Độ cao khi nghỉ"
+    },
+    "roundness": {
+     "label": "Độ bo tròn"
+    },
+    "sensitivity": {
+     "label": "Độ nhạy"
+    },
+    "smoothing": {
+     "label": "Độ mượt"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cột",
+      "Cột đối xứng",
+      "Đường",
+      "Vòng"
+     ]
+    }
+   }
+  },
   "autoshake": {
    "description": "Di chuyển lớp ngẫu nhiên theo thời gian trong giới hạn đã đặt.",
    "name": "Tự rung",
    "params": {
+    "alight": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "angle": {
      "label": "Góc"
     },
@@ -107,6 +318,13 @@
     "slack": {
      "label": "Độ lỏng"
     },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "zshake": {
      "label": "Rung Z"
     }
@@ -120,7 +338,7 @@
      "label": "Mặt nạ theo lớp"
     },
     "mix": {
-     "label": "Trộn"
+     "label": "Tô"
     },
     "spill": {
      "label": "Hiệu ứng lan ra ngoài"
@@ -420,6 +638,48 @@
     },
     "tuneTail": {
      "label": "Tinh chỉnh đuôi"
+    },
+    "pivot": {
+     "label": "Bắt đầu tại điểm xoay"
+    }
+   }
+  },
+  "bitwisecorruption": {
+   "description": "Áp dụng lỗi databending bằng phép toán bitwise trên byte, hoán đổi điểm ảnh theo XOR tọa độ, dịch hàng khối có cuộn vòng, lượng tử hóa macroblock và làm hỏng sắc độ YCbCr.",
+   "name": "Hỏng bitwise",
+   "params": {
+    "amount": {
+     "label": "Số lượng"
+    },
+    "bits": {
+     "label": "Bit"
+    },
+    "blockSize": {
+     "label": "Kích thước khối"
+    },
+    "chromaShift": {
+     "label": "Dịch sắc độ"
+    },
+    "coordXor": {
+     "label": "XOR tọa độ"
+    },
+    "operation": {
+     "label": "Phép toán",
+     "options": [
+      "XOR",
+      "AND",
+      "OR",
+      "Dịch"
+     ]
+    },
+    "quantize": {
+     "label": "Mức lượng tử hóa"
+    },
+    "rate": {
+     "label": "Tốc độ"
+    },
+    "seed": {
+     "label": "Hạt giống"
     }
    }
   },
@@ -429,6 +689,13 @@
    "params": {
     "frequency": {
      "label": "Tần số"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
@@ -497,26 +764,243 @@
    }
   },
   "blur": {
-   "description": "Làm mờ mượt và đều.",
+   "description": "Làm mờ mượt và đều. Khi Hình dạng là Hộp, hiệu ứng lấy trung bình một ô vuông đều quanh mỗi điểm.",
    "name": "Làm mờ",
    "params": {
+    "iterations": {
+     "label": "Số vòng lặp"
+    },
+    "shape": {
+     "label": "Hình dạng",
+     "options": [
+      "Mượt",
+      "Hộp",
+      "Hộp nhanh"
+     ]
+    },
     "strength": {
      "label": "Độ mạnh"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
+   }
+  },
+  "bones": {
+   "aliases": [
+    "Xương",
+    "Rig",
+    "Bộ xương",
+    "Rig nhân vật",
+    "Xương con rối"
+   ],
+   "description": "Đặt bộ xương vào trong ảnh, bản vẽ hoặc nhóm: vẽ xương lên đó, rồi xoay xương và ảnh sẽ uốn theo. Xương đi theo xương mà nó gắn vào, một bàn tay có thể kéo cả cánh tay, còn tóc, tai hay đuôi có thể tự đung đưa.",
+   "name": "Xương 2D",
+   "params": {
+    "damping": {
+     "label": "Giảm chấn"
+    },
+    "detail": {
+     "label": "Chi tiết"
+    },
+    "drag": {
+     "label": "Lực cản không khí"
+    },
+    "gravity": {
+     "label": "Trọng lực"
+    },
+    "limit": {
+     "label": "Đung đưa tối đa"
+    },
+    "physics": {
+     "label": "Đung đưa",
+     "options": [
+      "Tắt",
+      "Xương đã chọn",
+      "Tất cả xương"
+     ]
+    },
+    "reach": {
+     "label": "Tầm với"
+    },
+    "softness": {
+     "label": "Độ mềm"
+    },
+    "stiffness": {
+     "label": "Độ cứng"
+    },
+    "wind": {
+     "label": "Gió"
+    }
+   }
+  },
+  "book3d": {
+   "aliases": [
+    "Album ảnh",
+    "Tạp chí",
+    "Lật trang",
+    "Sách lật"
+   ],
+   "description": "Một cuốn sách lật được trang. Đặt lên một nhóm: mỗi lớp trong nhóm thành một trang, lớp dưới cùng là bìa. Tạo hoạt ảnh cho Trang để mở sách và lật lần lượt từng trang. Trên một lớp đơn, mọi trang đều hiện cùng một ảnh.",
+   "name": "Sách 3D",
+   "params": {
+    "bend": {
+     "label": "Độ cong"
+    },
+    "closes": {
+     "label": "Đóng sách ở cuối"
+    },
+    "color": {
+     "label": "Màu bìa"
+    },
+    "cover": {
+     "label": "Ảnh trên bìa"
+    },
+    "fit": {
+     "label": "Ảnh",
+     "options": [
+      "Lấp đầy",
+      "Vừa khít",
+      "Kéo giãn"
+     ]
+    },
+    "light": {
+     "label": "Góc sáng"
+    },
+    "margin": {
+     "label": "Lề"
+    },
+    "order": {
+     "label": "Trang đầu",
+     "options": [
+      "Lớp dưới cùng",
+      "Lớp trên cùng"
+     ]
+    },
+    "page": {
+     "label": "Trang"
+    },
+    "paper": {
+     "label": "Màu giấy"
+    },
+    "perspective": {
+     "label": "Phối cảnh"
+    },
+    "position": {
+     "label": "Vị trí"
+    },
+    "ratio": {
+     "label": "Tỷ lệ"
+    },
+    "rotX": {
+     "label": "Xoay X"
+    },
+    "rotY": {
+     "label": "Xoay Y"
+    },
+    "rotZ": {
+     "label": "Xoay Z"
+    },
+    "scale": {
+     "label": "Tỷ lệ"
+    },
+    "shading": {
+     "label": "Đổ khối"
+    },
+    "shadow": {
+     "label": "Bóng"
+    },
+    "shape": {
+     "label": "Hình dạng trang",
+     "options": [
+      "Theo ảnh",
+      "Tỷ lệ riêng"
+     ]
+    },
+    "shine": {
+     "label": "Độ bóng"
+    },
+    "softness": {
+     "label": "Độ mềm của bóng"
+    },
+    "spread": {
+     "label": "Trải qua hai trang"
+    },
+    "thickness": {
+     "label": "Độ dày"
+    }
+   },
+   "presets": {
+    "flip-through": "Lật liên tục",
+    "open": "Mở"
    }
   },
   "box": {
    "description": "Bọc lớp lên một chiếc hộp với chiều rộng, chiều cao và độ sâu bạn chọn.",
    "name": "Hộp",
    "params": {
+    "alElev": {
+     "label": "Độ cao"
+    },
+    "alLight": {
+     "label": "Hướng"
+    },
+    "alZ": {
+     "label": "Vị trí Z"
+    },
+    "alight": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "ambient": {
+     "label": "Ánh sáng môi trường"
+    },
     "depth": {
      "label": "Độ sâu"
+    },
+    "faceStyle": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "glossiness": {
+     "label": "Độ sắc nét điểm sáng"
     },
     "height": {
      "label": "Chiều cao"
     },
     "light": {
-     "label": "Góc sáng"
+     "label": "Góc ánh sáng"
+    },
+    "lightColor": {
+     "label": "Màu ánh sáng"
+    },
+    "lightHeight": {
+     "label": "Độ cao ánh sáng"
+    },
+    "lightStyle": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "lighting": {
+     "label": "Chiếu sáng",
+     "options": [
+      "Cổ điển",
+      "Mềm",
+      "Trực tiếp"
+     ]
     },
     "perspective": {
      "label": "Phối cảnh"
@@ -543,16 +1027,101 @@
      "label": "Độ bóng"
     },
     "smoothing": {
-     "label": "Làm mượt"
+     "label": "Độ mượt"
+    },
+    "texAnchor": {
+     "label": "Điểm neo kết cấu",
+     "options": [
+      "Tâm",
+      "Góc"
+     ]
+    },
+    "texAngle": {
+     "label": "Góc kết cấu"
+    },
+    "texCrop": {
+     "label": "Xén kết cấu"
+    },
+    "texMirror": {
+     "label": "Lật gương"
+    },
+    "texMode": {
+     "label": "Kết cấu",
+     "options": [
+      "Vừa khít",
+      "Lát",
+      "Kéo giãn"
+     ]
+    },
+    "texOffset": {
+     "label": "Độ lệch kết cấu"
+    },
+    "texRepeatX": {
+     "label": "Lặp lại X"
+    },
+    "texRepeatY": {
+     "label": "Lặp lại Y"
     },
     "width": {
      "label": "Chiều rộng"
+    },
+    "texTwirl": {
+     "label": "Xoáy"
+    },
+    "texFit": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "orientA": {
+     "label": "Hướng α"
+    },
+    "orientB": {
+     "label": "Hướng β"
+    },
+    "orientG": {
+     "label": "Hướng γ"
+    }
+   }
+  },
+  "boxblur": {
+   "description": "Làm mờ lớp bằng cách lấy trung bình một ô vuông đều các điểm ảnh xung quanh. Cường độ quyết định độ mờ lan xa đến đâu; Làm mờ Gauss mịn hơn.",
+   "name": "Làm mờ hộp",
+   "params": {
+    "iterations": {
+     "label": "Số vòng lặp"
+    },
+    "scale": {
+     "label": "Tỷ lệ"
+    },
+    "shape": {
+     "label": "Hình dạng",
+     "options": [
+      "Mượt",
+      "Hộp",
+      "Hộp nhanh"
+     ]
+    },
+    "strength": {
+     "label": "Cường độ"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
   "brightnesscontrast": {
+   "aliases": [
+    "Độ sáng & tương phản"
+   ],
    "description": "Điều chỉnh độ sáng và độ tương phản của hình ảnh.",
-   "name": "Độ sáng & tương phản",
+   "name": "Độ sáng / tương phản",
    "params": {
     "brightness": {
      "label": "Độ sáng"
@@ -569,8 +1138,60 @@
     }
    }
   },
+  "brokenglass": {
+   "description": "Làm vỡ hình ảnh như một tấm kính bị đập vào điểm va chạm: các vết nứt lan ra từ đó, sau đó các mảnh vỡ bung ra và bay tung tóe, xoay trong 3D và rơi xuống. Tạo hoạt ảnh cho Tiến độ từ 0 đến 100% để chuyển từ kính nguyên vẹn sang các mảnh bay. Dự án đã lưu giữ nguyên kiểu Cổ điển.",
+   "name": "Kính vỡ",
+   "params": {
+    "crackBright": {
+     "label": "Độ sáng vết nứt"
+    },
+    "crackWidth": {
+     "label": "Độ rộng vết nứt"
+    },
+    "cracks": {
+     "label": "Đường nứt"
+    },
+    "debris": {
+     "label": "Mảnh vỡ"
+    },
+    "edges": {
+     "label": "Viền sáng"
+    },
+    "force": {
+     "label": "Lực"
+    },
+    "gravity": {
+     "label": "Trọng lực"
+    },
+    "impact": {
+     "label": "Điểm va chạm"
+    },
+    "pieces": {
+     "label": "Số mảnh"
+    },
+    "progress": {
+     "label": "Tiến độ"
+    },
+    "seed": {
+     "label": "Hạt giống"
+    },
+    "spin": {
+     "label": "Quay"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Vỡ tung"
+     ]
+    },
+    "tilt": {
+     "label": "Nghiêng 3D"
+    }
+   }
+  },
   "bulge": {
-   "description": "Làm phồng lớp như thấu kính (Cường độ dương) hoặc chụm vào tâm (âm) trong vòng tròn Bán kính tính theo tỷ lệ kích thước lớp.",
+   "description": "Làm phồng lớp ra như thấu kính (Cường độ dương) hoặc chụm vào phía Tâm (Cường độ âm) trong một vòng tròn có Bán kính tính theo tỷ lệ kích thước lớp. Khi Đo theo Màn hình, Bán kính tính theo tỷ lệ màn hình. Khi Độ suy giảm là Mượt, thấu kính hòa vào phần còn lại của lớp nhẹ nhàng hơn.",
    "name": "Chụm/Phồng",
    "params": {
     "amount": {
@@ -579,8 +1200,22 @@
     "center": {
      "label": "Tâm"
     },
+    "curve": {
+     "label": "Độ suy giảm",
+     "options": [
+      "Cổ điển",
+      "Mượt"
+     ]
+    },
     "radius": {
      "label": "Bán kính"
+    },
+    "reach": {
+     "label": "Đo theo",
+     "options": [
+      "Lớp",
+      "Màn hình"
+     ]
     }
    }
   },
@@ -592,7 +1227,7 @@
      "label": "Ánh sáng môi trường"
     },
     "angle": {
-     "label": "Góc sáng"
+     "label": "Góc ánh sáng"
     },
     "height": {
      "label": "Chiều cao"
@@ -605,6 +1240,130 @@
     }
    }
   },
+  "bumpmap2": {
+   "description": "Chiếu sáng lớp với điểm sáng di chuyển được và chọn một trong sáu kết cấu bề mặt.",
+   "name": "Bản đồ lồi 2",
+   "params": {
+    "ambient": {
+     "label": "Ánh sáng môi trường"
+    },
+    "coloring": {
+     "label": "Tô màu",
+     "options": [
+      "Đen",
+      "Màu lớp",
+      "Màu kết cấu"
+     ]
+    },
+    "height": {
+     "label": "Chiều cao"
+    },
+    "legacy": {
+     "label": "Tọa độ kiểu cũ"
+    },
+    "lightColor": {
+     "label": "Màu ánh sáng"
+    },
+    "lightDepth": {
+     "label": "Độ sâu sáng"
+    },
+    "lightDirection": {
+     "label": "Hướng sáng"
+    },
+    "lightIntensity": {
+     "label": "Cường độ sáng"
+    },
+    "mirror": {
+     "label": "Gương"
+    },
+    "shadingType": {
+     "label": "Kiểu đổ bóng",
+     "options": [
+      "Khuếch tán",
+      "Khuếch tán và phản chiếu"
+     ]
+    },
+    "shine": {
+     "label": "Độ bóng"
+    },
+    "shineColor": {
+     "label": "Màu độ bóng"
+    },
+    "smoothing": {
+     "label": "Làm mịn"
+    },
+    "spec": {
+     "label": "Phản chiếu"
+    },
+    "texture": {
+     "label": "Kết cấu",
+     "options": [
+      "Không",
+      "Vân vải canvas",
+      "Da nhăn",
+      "Đất nứt nẻ",
+      "Vữa thô",
+      "Ván gỗ",
+      "Stucco có ô",
+      "Độ sáng lớp"
+     ]
+    },
+    "textureAngle": {
+     "label": "Góc kết cấu"
+    },
+    "textureColor": {
+     "label": "Màu kết cấu"
+    },
+    "textureCrop": {
+     "label": "Cắt kết cấu"
+    },
+    "textureScale": {
+     "label": "Tỷ lệ kết cấu"
+    },
+    "textureStretch": {
+     "label": "Kéo giãn kết cấu"
+    }
+   }
+  },
+  "cartoon": {
+   "description": "Gộp màu thành vài dải và vẽ đường viền ở nơi hình ảnh thay đổi đột ngột. Cường độ quyết định bao nhiêu cạnh có đường viền.",
+   "name": "Hoạt hình",
+   "params": {
+    "color": {
+     "label": "Màu đường viền"
+    },
+    "strength": {
+     "label": "Cường độ"
+    }
+   }
+  },
+  "channelmixer": {
+   "description": "Dựng lại hình ảnh từ các kênh đỏ, lục và lam: mỗi kênh thêm màu riêng, sau đó Gamma uốn từng kênh và Độ lệch nâng hoặc hạ tất cả.",
+   "name": "Trộn kênh",
+   "params": {
+    "blue": {
+     "label": "Lam"
+    },
+    "gammaBlue": {
+     "label": "Gamma lam"
+    },
+    "gammaGreen": {
+     "label": "Gamma lục"
+    },
+    "gammaRed": {
+     "label": "Gamma đỏ"
+    },
+    "green": {
+     "label": "Lục"
+    },
+    "offset": {
+     "label": "Độ lệch"
+    },
+    "red": {
+     "label": "Đỏ"
+    }
+   }
+  },
   "channelremap": {
    "description": "Dựng lại từng kênh màu từ một kênh khác của lớp, để tạo màu giả hoặc chuyển độ chói vào alpha.",
    "name": "Gán lại kênh (RGB)",
@@ -612,49 +1371,49 @@
     "a": {
      "label": "A",
      "options": [
-      "Đỏ",
-      "Lục",
-      "Lam",
-      "Alpha",
-      "Độ chói",
-      "Không",
-      "Đầy đủ"
+      "R",
+      "G",
+      "B",
+      "A",
+      "Y",
+      "0",
+      "1"
      ]
     },
     "b": {
      "label": "B",
      "options": [
-      "Đỏ",
-      "Lục",
-      "Lam",
-      "Alpha",
-      "Độ sáng",
-      "Không",
-      "Đầy đủ"
+      "R",
+      "G",
+      "B",
+      "A",
+      "Y",
+      "0",
+      "1"
      ]
     },
     "g": {
      "label": "G",
      "options": [
-      "Đỏ",
-      "Lục",
-      "Lam",
-      "Alpha",
-      "Độ sáng",
-      "Không",
-      "Đầy đủ"
+      "R",
+      "G",
+      "B",
+      "A",
+      "Y",
+      "0",
+      "1"
      ]
     },
     "r": {
      "label": "R",
      "options": [
-      "Đỏ",
-      "Lục",
-      "Lam",
-      "Alpha",
-      "Độ sáng",
-      "Không",
-      "Tối đa"
+      "R",
+      "G",
+      "B",
+      "A",
+      "Y",
+      "0",
+      "1"
      ]
     }
    }
@@ -666,49 +1425,49 @@
     "a": {
      "label": "A",
      "options": [
-      "Sắc độ",
-      "Độ bão hòa",
-      "Giá trị",
-      "Alpha",
-      "Độ chói",
-      "Không",
-      "Đầy đủ"
+      "H",
+      "S",
+      "V",
+      "A",
+      "Y",
+      "0",
+      "1"
      ]
     },
     "h": {
      "label": "H",
      "options": [
-      "Sắc độ",
-      "Độ bão hòa",
-      "Giá trị",
-      "Alpha",
-      "Độ sáng",
-      "Không",
-      "Đầy đủ"
+      "H",
+      "S",
+      "V",
+      "A",
+      "Y",
+      "0",
+      "1"
      ]
     },
     "s": {
      "label": "S",
      "options": [
-      "Sắc độ",
-      "Độ bão hòa",
-      "Giá trị",
-      "Alpha",
-      "Độ sáng",
-      "Không",
-      "Đầy đủ"
+      "H",
+      "S",
+      "V",
+      "A",
+      "Y",
+      "0",
+      "1"
      ]
     },
     "v": {
      "label": "V",
      "options": [
-      "Sắc độ",
-      "Độ bão hòa",
-      "Giá trị",
-      "Alpha",
-      "Độ sáng",
-      "Không",
-      "Đầy đủ"
+      "H",
+      "S",
+      "V",
+      "A",
+      "Y",
+      "0",
+      "1"
      ]
     }
    }
@@ -720,11 +1479,11 @@
     "angle": {
      "label": "Góc"
     },
+    "cells": {
+     "label": "Số lượng"
+    },
     "color": {
      "label": "Màu"
-    },
-    "count": {
-     "label": "Số lượng"
     },
     "offset": {
      "label": "Độ lệch"
@@ -753,8 +1512,22 @@
     "key": {
      "label": "Màu khóa"
     },
+    "luma": {
+     "label": "Trọng số luma"
+    },
+    "neutralLuma": {
+     "label": "Độ sáng trung tính"
+    },
     "softness": {
      "label": "Độ mềm"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn",
+      "Tiêu chuẩn"
+     ]
     },
     "tolerance": {
      "label": "Dung sai"
@@ -777,11 +1550,18 @@
       "Tuyến tính",
       "Tia sáng"
      ]
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
   "circularripple": {
-   "description": "Tạo gợn sóng tròn lan ra từ một điểm, như giọt nước rơi xuống mặt nước.",
+   "description": "Tạo gợn sóng tròn lan ra từ một điểm, như giọt nước rơi xuống mặt nước. Khi Đo theo Màn hình, Tần số, Cường độ và Bán kính được đo trên màn hình thay vì trên lớp.",
    "name": "Gợn sóng tròn",
    "params": {
     "center": {
@@ -799,8 +1579,22 @@
     "radius": {
      "label": "Bán kính"
     },
+    "reach": {
+     "label": "Đo theo",
+     "options": [
+      "Lớp",
+      "Màn hình"
+     ]
+    },
     "strength": {
      "label": "Cường độ"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
@@ -814,8 +1608,17 @@
     "color2": {
      "label": "Màu 2"
     },
+    "contrast": {
+     "label": "Độ tương phản"
+    },
+    "gain": {
+     "label": "Cường độ"
+    },
     "intensity": {
      "label": "Cường độ"
+    },
+    "legacy": {
+     "label": "Tọa độ kiểu cũ"
     },
     "octaves": {
      "label": "Số bậc"
@@ -841,6 +1644,13 @@
    "description": "Vẽ lại lớp như bản in tạp chí: chấm lục lam, hồng sen, vàng và đen trên bốn lưới xoay.",
    "name": "Điểm bán sắc CMYK",
    "params": {
+    "alight": {
+     "label": "Bố cục",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "amount": {
      "label": "Mức"
     },
@@ -855,11 +1665,117 @@
     },
     "strength": {
      "label": "Cường độ"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Sắc nét"
+     ]
+    }
+   }
+  },
+  "codedisintegration": {
+   "description": "Quét một mặt trận phân rã qua lớp, giải mã điểm ảnh thành các cột mã số rơi xuống với đầu phát sáng và vệt mờ dần.",
+   "name": "Phân rã mã",
+   "params": {
+    "background": {
+     "label": "Nền",
+     "options": [
+      "Trong suốt",
+      "Tối"
+     ]
+    },
+    "bandWidth": {
+     "label": "Độ rộng dải"
+    },
+    "cellSize": {
+     "label": "Kích thước ô"
+    },
+    "changeRate": {
+     "label": "Tốc độ ký tự"
+    },
+    "codeColor": {
+     "label": "Màu mã"
+    },
+    "direction": {
+     "label": "Hướng",
+     "options": [
+      "Trên xuống dưới",
+      "Dưới lên trên",
+      "Trái sang phải",
+      "Hòa tan",
+      "Độ sáng"
+     ]
+    },
+    "fallSpeed": {
+     "label": "Tốc độ rơi"
+    },
+    "headGlow": {
+     "label": "Đầu phát sáng"
+    },
+    "keepColor": {
+     "label": "Giữ màu ảnh"
+    },
+    "progress": {
+     "label": "Tiến trình"
+    },
+    "seed": {
+     "label": "Hạt giống"
+    },
+    "trailLength": {
+     "label": "Độ dài vệt"
+    }
+   }
+  },
+  "collider2d": {
+   "aliases": [
+    "Collider",
+    "Tường",
+    "Hitbox"
+   ],
+   "description": "Một bức tường vô hình cho Sprite Controller và Vật lý văn bản. Thêm vào bất kỳ lớp nào, lớp null dùng rất tốt, rồi chọn hình vuông, tam giác hoặc hình tròn với chiều rộng và chiều cao riêng; kéo các chấm trên đường viền để chỉnh kích thước, hoặc bật Vừa với lớp để ôm theo hình dạng của lớp hay phần đặc của ảnh trong lớp. Nó cũng di chuyển, xoay và co giãn theo lớp. Đường viền chỉ hiện khi lớp được chọn hoặc bộ điều khiển đang mở, và collider không bao giờ thay đổi giao diện hay kết quả xuất của lớp.",
+   "name": "2D Collider",
+   "params": {
+    "fit": {
+     "label": "Vừa với lớp"
+    },
+    "height": {
+     "label": "Chiều cao"
+    },
+    "shape": {
+     "label": "Hình dạng",
+     "options": [
+      "Hình vuông",
+      "Hình tam giác",
+      "Hình tròn"
+     ]
+    },
+    "width": {
+     "label": "Chiều rộng"
+    }
+   }
+  },
+  "coloradjust": {
+   "description": "Chỉnh độ sáng, độ tương phản, độ bão hòa và độ rực trong một bước; độ rực tăng mạnh nhất cho các màu nhạt.",
+   "name": "Chỉnh màu",
+   "params": {
+    "brightness": {
+     "label": "Độ sáng"
+    },
+    "contrast": {
+     "label": "Độ tương phản"
+    },
+    "saturation": {
+     "label": "Độ bão hòa"
+    },
+    "vibrance": {
+     "label": "Độ sống động"
     }
    }
   },
   "colorbalance": {
-   "description": "Đẩy vùng tối, vùng trung gian và vùng sáng về màu riêng của chúng (màu xám giữ nguyên dải đó).",
+   "description": "Đẩy vùng tối, vùng trung gian và vùng sáng về màu riêng của chúng (màu xám giữ nguyên dải đó). Giữ độ sáng giữ nguyên độ sáng của từng pixel khi màu thay đổi.",
    "name": "Cân bằng màu",
    "params": {
     "amount": {
@@ -871,8 +1787,18 @@
     "midtones": {
      "label": "Vùng trung gian"
     },
+    "preserve": {
+     "label": "Giữ độ sáng"
+    },
     "shadows": {
      "label": "Vùng tối"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
@@ -896,8 +1822,11 @@
    }
   },
   "colorwheels": {
+   "aliases": [
+    "Lift Gamma Gain"
+   ],
    "description": "Bánh xe màu cho vùng tối (lift), vùng trung gian (gamma) và vùng sáng (gain): tông màu, mức đẩy tông màu và độ mạnh. Dịch chuyển mọi tông màu. Kiểu Theo độ sáng tính mỗi bánh xe theo độ sáng của điểm ảnh.",
-   "name": "Lift Gamma Gain",
+   "name": "Tinh chỉnh màu",
    "params": {
     "gainAmount": {
      "label": "Mức Gain"
@@ -939,7 +1868,8 @@
      "label": "Kiểu",
      "options": [
       "Cổ điển",
-      "Theo độ sáng"
+      "Theo độ sáng",
+      "Tiêu chuẩn"
      ]
     }
    }
@@ -965,6 +1895,16 @@
     },
     "fill": {
      "label": "Tô"
+    },
+    "offset": {
+     "label": "Độ lệch"
+    },
+    "spread": {
+     "label": "Độ lan",
+     "options": [
+      "Làm mờ",
+      "Khoảng cách"
+     ]
     }
    }
   },
@@ -987,8 +1927,18 @@
     "fill": {
      "label": "Tô"
     },
+    "offset": {
+     "label": "Độ lệch"
+    },
     "phase": {
      "label": "Pha"
+    },
+    "spread": {
+     "label": "Độ lan",
+     "options": [
+      "Làm mờ",
+      "Khoảng cách"
+     ]
     },
     "width": {
      "label": "Chiều rộng"
@@ -999,6 +1949,13 @@
    "description": "Vẽ các dải giấy xếp chồng có chiều cao theo độ sáng hoặc độ mờ của lớp, như phong cảnh đường đồng mức.",
    "name": "Dải đồng mức",
    "params": {
+    "alight": {
+     "label": "Bố cục",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "angle": {
      "label": "Góc"
     },
@@ -1039,8 +1996,57 @@
     "phase": {
      "label": "Pha"
     },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Xếp chồng"
+     ]
+    },
     "thickness": {
      "label": "Độ dày"
+    }
+   }
+  },
+  "copies3d": {
+   "description": "Đặt các bản sao của lớp cạnh nhau, chồng lên nhau và nối nhau ra phía sau trong không gian 3D. Máy ảnh nhìn mỗi bản sao từ phía riêng của nó.",
+   "name": "Bản sao 3D",
+   "params": {
+    "countX": {
+     "label": "Số bản sao X"
+    },
+    "countY": {
+     "label": "Số bản sao Y"
+    },
+    "countZ": {
+     "label": "Số bản sao Z"
+    },
+    "distanceX": {
+     "label": "Khoảng cách X"
+    },
+    "distanceY": {
+     "label": "Khoảng cách Y"
+    },
+    "distanceZ": {
+     "label": "Khoảng cách Z"
+    },
+    "turnX": {
+     "label": "Xoay X"
+    },
+    "turnY": {
+     "label": "Xoay Y"
+    },
+    "turnZ": {
+     "label": "Xoay Z"
+    },
+    "mirrorX": {
+     "label": "Lật gương X"
+    },
+    "mirrorY": {
+     "label": "Lật gương Y"
+    },
+    "mirrorZ": {
+     "label": "Lật gương Z"
     }
    }
   },
@@ -1106,8 +2112,47 @@
    "description": "Đặt lớp lên ba thanh cắt nhau ở giữa.",
    "name": "Chữ thập ba trục",
    "params": {
+    "alElev": {
+     "label": "Độ cao"
+    },
+    "alLight": {
+     "label": "Hướng"
+    },
+    "alZ": {
+     "label": "Vị trí Z"
+    },
+    "alight": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "ambient": {
+     "label": "Ánh sáng môi trường"
+    },
+    "glossiness": {
+     "label": "Độ sắc nét điểm sáng"
+    },
+    "keep": {
+     "label": "Giữ lớp"
+    },
     "light": {
      "label": "Góc ánh sáng"
+    },
+    "lightColor": {
+     "label": "Màu ánh sáng"
+    },
+    "lightHeight": {
+     "label": "Độ cao ánh sáng"
+    },
+    "lighting": {
+     "label": "Chiếu sáng",
+     "options": [
+      "Cổ điển",
+      "Mềm",
+      "Trực tiếp"
+     ]
     },
     "perspective": {
      "label": "Phối cảnh"
@@ -1139,20 +2184,138 @@
     "smoothing": {
      "label": "Độ mượt"
     },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "texAnchor": {
+     "label": "Điểm neo kết cấu",
+     "options": [
+      "Tâm",
+      "Góc"
+     ]
+    },
+    "texAngle": {
+     "label": "Góc kết cấu"
+    },
+    "texCrop": {
+     "label": "Xén kết cấu"
+    },
+    "texMirror": {
+     "label": "Lật gương"
+    },
+    "texMode": {
+     "label": "Kết cấu",
+     "options": [
+      "Vừa khít",
+      "Lát",
+      "Kéo giãn"
+     ]
+    },
+    "texOffset": {
+     "label": "Độ lệch kết cấu"
+    },
+    "texRepeatX": {
+     "label": "Lặp lại X"
+    },
+    "texRepeatY": {
+     "label": "Lặp lại Y"
+    },
     "thickness": {
      "label": "Độ dày"
+    },
+    "texTwirl": {
+     "label": "Xoáy"
+    },
+    "texFit": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "orientA": {
+     "label": "Hướng α"
+    },
+    "orientB": {
+     "label": "Hướng β"
+    },
+    "orientG": {
+     "label": "Hướng γ"
     }
    }
   },
   "cube": {
-   "description": "Bọc lớp lên mọi mặt của một khối lập phương đang xoay với các cạnh bo tròn và ánh sáng.",
+   "description": "Phủ lớp lên mọi mặt của một khối hộp có thể xoay trong 3D, kèm ánh sáng và chiều sâu.",
    "name": "Khối lập phương",
    "params": {
+    "alDepth": {
+     "label": "Độ sâu"
+    },
+    "alElev": {
+     "label": "Độ cao"
+    },
+    "alHeight": {
+     "label": "Chiều cao"
+    },
+    "alLight": {
+     "label": "Hướng"
+    },
+    "alShading": {
+     "label": "Đổ bóng",
+     "options": [
+      "Phẳng",
+      "Đèn điểm",
+      "Đèn định hướng"
+     ]
+    },
+    "alZ": {
+     "label": "Vị trí Z"
+    },
+    "alight": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "ambient": {
+     "label": "Ánh sáng môi trường"
+    },
     "edge": {
-     "label": "Kích thước"
+     "label": "Chiều rộng"
+    },
+    "glossiness": {
+     "label": "Độ bóng"
     },
     "light": {
      "label": "Góc ánh sáng"
+    },
+    "lightColor": {
+     "label": "Màu"
+    },
+    "lightHeight": {
+     "label": "Độ cao ánh sáng"
+    },
+    "lighting": {
+     "label": "Chiếu sáng",
+     "options": [
+      "Cổ điển",
+      "Mềm",
+      "Trực tiếp"
+     ]
+    },
+    "orientA": {
+     "label": "Hướng α"
+    },
+    "orientB": {
+     "label": "Hướng β"
+    },
+    "orientG": {
+     "label": "Hướng γ"
     },
     "perspective": {
      "label": "Phối cảnh"
@@ -1173,13 +2336,66 @@
      "label": "Tỷ lệ"
     },
     "shading": {
-     "label": "Đổ bóng"
+     "label": "Cường độ ánh sáng"
     },
     "shine": {
      "label": "Độ bóng"
     },
     "smoothing": {
      "label": "Độ mượt"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "texAnchor": {
+     "label": "Điểm neo kết cấu",
+     "options": [
+      "Tâm",
+      "Góc"
+     ]
+    },
+    "texAngle": {
+     "label": "Góc kết cấu"
+    },
+    "texCrop": {
+     "label": "Cắt"
+    },
+    "texMirror": {
+     "label": "Lật gương"
+    },
+    "texMode": {
+     "label": "Kết cấu",
+     "options": [
+      "Vừa khít",
+      "Lát",
+      "Kéo giãn"
+     ]
+    },
+    "texOffset": {
+     "label": "Độ lệch kết cấu"
+    },
+    "texRepeatX": {
+     "label": "Lặp lại X"
+    },
+    "texRepeatY": {
+     "label": "Lặp lại Y"
+    },
+    "texTwirl": {
+     "label": "Xoáy"
+    },
+    "texFit": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "rounded": {
+     "label": "Cạnh bo tròn"
     }
    }
   },
@@ -1201,6 +2417,13 @@
       "Xuống"
      ]
     },
+    "edgeStyle": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "offset": {
      "label": "Độ lệch"
     },
@@ -1216,11 +2439,47 @@
    "description": "Bọc lớp quanh một hình trụ và lên cả hai mặt tròn của nó.",
    "name": "Hình trụ",
    "params": {
+    "alElev": {
+     "label": "Độ cao"
+    },
+    "alLight": {
+     "label": "Hướng"
+    },
+    "alZ": {
+     "label": "Vị trí Z"
+    },
+    "alight": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "ambient": {
+     "label": "Ánh sáng môi trường"
+    },
+    "glossiness": {
+     "label": "Độ sắc nét điểm sáng"
+    },
     "height": {
      "label": "Chiều cao"
     },
     "light": {
      "label": "Góc ánh sáng"
+    },
+    "lightColor": {
+     "label": "Màu ánh sáng"
+    },
+    "lightHeight": {
+     "label": "Độ cao ánh sáng"
+    },
+    "lighting": {
+     "label": "Chiếu sáng",
+     "options": [
+      "Cổ điển",
+      "Mềm",
+      "Trực tiếp"
+     ]
     },
     "perspective": {
      "label": "Phối cảnh"
@@ -1251,6 +2510,58 @@
     },
     "smoothing": {
      "label": "Độ mượt"
+    },
+    "texAnchor": {
+     "label": "Điểm neo kết cấu",
+     "options": [
+      "Tâm",
+      "Góc"
+     ]
+    },
+    "texAngle": {
+     "label": "Góc kết cấu"
+    },
+    "texCrop": {
+     "label": "Xén kết cấu"
+    },
+    "texMirror": {
+     "label": "Lật gương"
+    },
+    "texMode": {
+     "label": "Kết cấu",
+     "options": [
+      "Vừa khít",
+      "Lát",
+      "Kéo giãn"
+     ]
+    },
+    "texOffset": {
+     "label": "Độ lệch kết cấu"
+    },
+    "texRepeatX": {
+     "label": "Lặp lại X"
+    },
+    "texRepeatY": {
+     "label": "Lặp lại Y"
+    },
+    "texTwirl": {
+     "label": "Xoáy"
+    },
+    "texFit": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "orientA": {
+     "label": "Hướng α"
+    },
+    "orientB": {
+     "label": "Hướng β"
+    },
+    "orientG": {
+     "label": "Hướng γ"
     }
    }
   },
@@ -1269,6 +2580,13 @@
     },
     "color": {
      "label": "Màu"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     },
     "threshold": {
      "label": "Ngưỡng"
@@ -1309,6 +2627,9 @@
     "blur": {
      "label": "Bán kính"
     },
+    "exposure": {
+     "label": "Phơi sáng"
+    },
     "falloff": {
      "label": "Độ suy giảm"
     },
@@ -1320,6 +2641,9 @@
     },
     "intensity": {
      "label": "Cường độ"
+    },
+    "knee": {
+     "label": "Độ mềm ngưỡng"
     },
     "limit": {
      "label": "Ngưỡng"
@@ -1341,6 +2665,16 @@
     },
     "softness": {
      "label": "Độ mềm ngưỡng"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "threshold": {
+     "label": "Ngưỡng"
     },
     "tint": {
      "label": "Màu phủ"
@@ -1368,8 +2702,29 @@
     }
    }
   },
+  "difference": {
+   "description": "Cho thấy lớp khác với những gì phía sau nó thế nào, giống chế độ hòa trộn Khác biệt nhưng ở vị trí này trong danh sách hiệu ứng.",
+   "name": "Khác biệt",
+   "params": {
+    "amount": {
+     "label": "Mức"
+    }
+   }
+  },
+  "differencematte": {
+   "description": "Ẩn các phần của lớp trông giống các lớp phía sau, nên chỉ phần khác biệt được giữ lại. Ngưỡng quyết định một điểm phải khác bao nhiêu để được giữ và Làm mềm làm dịu mép.",
+   "name": "Mặt nạ khác biệt",
+   "params": {
+    "feather": {
+     "label": "Làm mềm"
+    },
+    "threshold": {
+     "label": "Ngưỡng"
+    }
+   }
+  },
   "directionalblur": {
-   "description": "Tạo nhòe chuyển động bằng cách lấy mẫu trung bình theo một góc.",
+   "description": "Tạo nhòe chuyển động bằng cách lấy trung bình các mẫu theo một góc. Khi Độ lan là Hai phía, vệt nhòe lan đều cả về phía trước và phía sau.",
    "name": "Làm mờ hướng",
    "params": {
     "angle": {
@@ -1377,6 +2732,45 @@
     },
     "blurLength": {
      "label": "Chiều dài"
+    },
+    "spread": {
+     "label": "Độ lan",
+     "options": [
+      "Một phía",
+      "Hai phía"
+     ]
+    }
+   }
+  },
+  "directionalecho": {
+   "aliases": [
+    "Vệt đuôi",
+    "Vệt kéo"
+   ],
+   "description": "Vẽ các bản sao mờ dần kéo theo lớp về một hướng. Mờ dần quyết định chúng biến mất nhanh thế nào, Bước tỷ lệ làm mỗi bản to hơn hoặc nhỏ hơn. Bản sao nằm sau hoặc trước lớp.",
+   "name": "Vệt lặp theo hướng",
+   "params": {
+    "angle": {
+     "label": "Góc"
+    },
+    "count": {
+     "label": "Số lượng"
+    },
+    "fade": {
+     "label": "Mờ dần"
+    },
+    "place": {
+     "label": "Bản sao",
+     "options": [
+      "Phía sau",
+      "Phía trước"
+     ]
+    },
+    "scaleStep": {
+     "label": "Bước tỷ lệ"
+    },
+    "spacing": {
+     "label": "Khoảng cách"
     }
    }
   },
@@ -1389,7 +2783,7 @@
      "options": [
       "Lặp lại",
       "Phản chiếu",
-      "Xóa",
+      "Trong suốt",
       "Lát"
      ]
     },
@@ -1409,12 +2803,20 @@
     "offset": {
      "label": "Độ lệch"
     },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "xchannel": {
      "label": "X",
      "options": [
       "R",
       "G",
-      "B"
+      "B",
+      "Độ sáng"
      ]
     },
     "ychannel": {
@@ -1422,7 +2824,8 @@
      "options": [
       "R",
       "G",
-      "B"
+      "B",
+      "Độ sáng"
      ]
     }
    }
@@ -1466,6 +2869,9 @@
     "density": {
      "label": "Mật độ"
     },
+    "dotRadius": {
+     "label": "Bán kính"
+    },
     "feather": {
      "label": "Làm mềm"
     },
@@ -1478,17 +2884,21 @@
     "phase": {
      "label": "Pha"
     },
-    "radius": {
-     "label": "Bán kính"
-    },
-    "scale": {
-     "label": "Tỷ lệ"
-    },
     "seed": {
      "label": "Hạt giống"
     },
     "slack": {
      "label": "Độ giãn"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "zoom": {
+     "label": "Tỷ lệ"
     }
    }
   },
@@ -1501,11 +2911,18 @@
     },
     "start": {
      "label": "Bắt đầu"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
   "dropshadow": {
-   "description": "Vẽ bóng mềm theo hình dạng của lớp ở phía sau nó, dịch chuyển bằng Độ lệch X và Độ lệch Y.",
+   "description": "Vẽ bóng mềm theo hình dạng của lớp ở phía sau nó, dịch chuyển bằng Độ lệch X và Độ lệch Y. Độ lan mở rộng bóng trước khi bóng mờ dần.",
    "name": "Bóng đổ",
    "params": {
     "blur": {
@@ -1516,6 +2933,9 @@
     },
     "opacity": {
      "label": "Độ mờ"
+    },
+    "spread": {
+     "label": "Độ lan"
     },
     "x": {
      "label": "Độ lệch X"
@@ -1550,27 +2970,54 @@
     "alpha": {
      "label": "Alpha"
     },
-    "composite": {
-     "label": "Kết hợp",
-     "options": [
-      "Phía sau",
-      "Bên trên"
-     ]
-    },
     "count": {
      "label": "Số lượng"
     },
+    "mode": {
+     "label": "Kết hợp",
+     "options": [
+      "Bên trên",
+      "Phía sau"
+     ]
+    },
     "seconds": {
      "label": "Giây"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
   "edgedetect": {
-   "description": "Đường sáng ở nơi hình ảnh thay đổi, tối ở những chỗ khác.",
-   "name": "Phát hiện cạnh",
+   "aliases": [
+    "Phát hiện cạnh"
+   ],
+   "description": "Đường sáng ở nơi hình ảnh thay đổi, tối ở những chỗ khác. Mực vẽ đường tối trên nền trắng; Màu giữ màu gốc của hình ảnh ở các cạnh.",
+   "name": "Tìm cạnh",
    "params": {
+    "invert": {
+     "label": "Đảo ngược"
+    },
+    "spacing": {
+     "label": "Độ mượt"
+    },
     "strength": {
      "label": "Cường độ"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Mực",
+      "Màu"
+     ]
+    },
+    "threshold": {
+     "label": "Ngưỡng"
     }
    }
   },
@@ -1596,14 +3043,33 @@
     "gamma": {
      "label": "Gamma"
     },
+    "hardEdges": {
+     "label": "Trộn cạnh cứng"
+    },
     "invert": {
      "label": "Đảo ngược"
+    },
+    "mask": {
+     "label": "Mặt nạ theo lớp"
     },
     "own": {
      "label": "Màu hình ảnh"
     },
+    "smoothing": {
+     "label": "Độ mượt"
+    },
     "spread": {
      "label": "Độ lan"
+    },
+    "strength": {
+     "label": "Cường độ"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     },
     "threshold": {
      "label": "Ngưỡng"
@@ -1620,6 +3086,13 @@
    "description": "Vẽ đường viền phát sáng, nứt tóe quanh lớp. Độ dày nới nó thành một dải sáng, mỗi giá trị Hạt giống cho một hoa văn khác nên Hạt giống có hoạt ảnh sẽ nứt tóe ở mọi khung hình, còn Tiến hóa làm nó chảy. Các đường đồng mức tùy chọn bên trong.",
    "name": "Cạnh điện",
    "params": {
+    "alight": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "alpha": {
      "label": "Alpha"
     },
@@ -1631,6 +3104,13 @@
     },
     "contourAngle": {
      "label": "Góc đường đồng mức"
+    },
+    "contourStyle": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Nét mảnh"
+     ]
     },
     "contours": {
      "label": "Kết xuất đường đồng mức"
@@ -1689,11 +3169,47 @@
    "description": "Uốn lớp quanh một hình cầu mà bạn có thể bóp và làm dẹt.",
    "name": "Ellipsoid",
    "params": {
+    "alElev": {
+     "label": "Độ cao"
+    },
+    "alLight": {
+     "label": "Hướng"
+    },
+    "alZ": {
+     "label": "Vị trí Z"
+    },
+    "alight": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "ambient": {
+     "label": "Ánh sáng môi trường"
+    },
     "flattenRatio": {
      "label": "Dẹt"
     },
+    "glossiness": {
+     "label": "Độ sắc nét điểm sáng"
+    },
     "light": {
-     "label": "Góc sáng"
+     "label": "Góc ánh sáng"
+    },
+    "lightColor": {
+     "label": "Màu ánh sáng"
+    },
+    "lightHeight": {
+     "label": "Độ cao ánh sáng"
+    },
+    "lighting": {
+     "label": "Chiếu sáng",
+     "options": [
+      "Cổ điển",
+      "Mềm",
+      "Trực tiếp"
+     ]
     },
     "perspective": {
      "label": "Phối cảnh"
@@ -1724,6 +3240,58 @@
     },
     "squeezeRatio": {
      "label": "Ép"
+    },
+    "texAnchor": {
+     "label": "Điểm neo kết cấu",
+     "options": [
+      "Tâm",
+      "Góc"
+     ]
+    },
+    "texAngle": {
+     "label": "Góc kết cấu"
+    },
+    "texCrop": {
+     "label": "Xén kết cấu"
+    },
+    "texMirror": {
+     "label": "Lật gương"
+    },
+    "texMode": {
+     "label": "Kết cấu",
+     "options": [
+      "Vừa khít",
+      "Lát",
+      "Kéo giãn"
+     ]
+    },
+    "texOffset": {
+     "label": "Độ lệch kết cấu"
+    },
+    "texRepeatX": {
+     "label": "Lặp lại X"
+    },
+    "texRepeatY": {
+     "label": "Lặp lại Y"
+    },
+    "texTwirl": {
+     "label": "Xoáy"
+    },
+    "texFit": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "orientA": {
+     "label": "Hướng α"
+    },
+    "orientB": {
+     "label": "Hướng β"
+    },
+    "orientG": {
+     "label": "Hướng γ"
     }
    }
   },
@@ -1732,7 +3300,7 @@
    "name": "Chạm nổi",
    "params": {
     "angle": {
-     "label": "Góc chiếu sáng"
+     "label": "Góc ánh sáng"
     },
     "strength": {
      "label": "Cường độ"
@@ -1787,6 +3355,13 @@
     "span": {
      "label": "Chiều dài"
     },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "to": {
      "label": "Điểm cuối"
     },
@@ -1799,8 +3374,11 @@
    }
   },
   "exposure": {
+   "aliases": [
+    "Phơi sáng"
+   ],
    "description": "Mô phỏng phơi sáng nhiếp ảnh với số stop, độ lệch và hiệu chỉnh gamma. Làm sáng phần trong suốt cho phép các điểm ảnh trong suốt một phần, như mép bị làm mờ, sáng hơn cả màu trắng.",
-   "name": "Phơi sáng",
+   "name": "Phơi sáng / Gamma",
    "params": {
     "gamma": {
      "label": "Gamma"
@@ -1816,6 +3394,24 @@
     }
    }
   },
+  "facetrack": {
+   "aliases": [
+    "Chuyển động khuôn mặt"
+   ],
+   "description": "Chuyển động theo khuôn mặt cho lớp video: video dịch chuyển và thu phóng để khuôn mặt bạn chọn luôn ở cùng một chỗ trong khung hình. Chạm Chọn khuôn mặt, rồi chạm vào một khuôn mặt trên bản xem trước. Khuôn mặt được theo dõi một lần trong suốt clip và kết quả được giữ lại, nên bản xem trước và khi xuất dùng được ngay. Thu phóng đặt kích thước khuôn mặt được giữ (100% là kích thước lúc bạn chọn), Vị trí là chỗ nó ở trong khung hình, và Độ mượt giúp chuyển động ổn định hơn.",
+   "name": "Theo dõi khuôn mặt",
+   "params": {
+    "position": {
+     "label": "Vị trí"
+    },
+    "smoothing": {
+     "label": "Độ mượt"
+    },
+    "zoom": {
+     "label": "Thu phóng"
+    }
+   }
+  },
   "fade": {
    "description": "Làm lớp mờ dần vào ở đầu và mờ dần ra ở cuối, theo thời gian bạn đặt.",
    "name": "Mờ dần vào/ra",
@@ -1825,21 +3421,38 @@
     },
     "fadeOut": {
      "label": "Ra"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
   "feather": {
-   "description": "Làm mềm các cạnh alpha của lớp. Hướng vào mờ dần vào đường viền hiện có; Làm mờ alpha còn lan cạnh đã làm mềm ra ngoài.",
+   "description": "Làm mềm các cạnh alpha của lớp, làm chúng hiện dần từ đường viền. Tăng Số vòng lặp cho chuyển mờ mượt và sâu hơn. Kiểu Cổ điển: Hướng vào mờ dần vào đường viền hiện có; Làm mờ alpha còn lan cạnh đã làm mềm ra ngoài.",
    "name": "Làm mềm viền",
    "params": {
-    "blur": {
-     "label": "Độ mạnh"
+    "iter": {
+     "label": "Số vòng lặp"
     },
     "mode": {
      "label": "Cạnh",
      "options": [
       "Hướng vào",
       "Làm mờ alpha"
+     ]
+    },
+    "strength": {
+     "label": "Độ mạnh"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
      ]
     }
    }
@@ -1869,6 +3482,13 @@
     "edgeStrength": {
      "label": "Độ mạnh viền"
     },
+    "edgeStyle": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "feather": {
      "label": "Độ mềm"
     },
@@ -1893,6 +3513,13 @@
     "scanStrength": {
      "label": "Độ mạnh đường quét"
     },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "tint": {
      "label": "Độ phủ màu"
     },
@@ -1916,6 +3543,53 @@
     }
    }
   },
+  "fisheye": {
+   "aliases": [
+    "Lồi tròn",
+    "Góc rộng"
+   ],
+   "description": "Một thanh trượt từ bóp vào (âm) đến phình ra (dương) trên cả lớp. Phóng cho kín giữ cho mép luôn đầy khi bóp vào.",
+   "name": "Mắt cá",
+   "params": {
+    "amount": {
+     "label": "Mức độ"
+    },
+    "center": {
+     "label": "Tâm"
+    },
+    "zoom": {
+     "label": "Phóng cho kín"
+    }
+   }
+  },
+  "flagwave": {
+   "aliases": [
+    "Vải",
+    "Cờ tung bay"
+   ],
+   "description": "Làm lớp gợn sóng như vải trước gió, có sáng tối nhẹ trên các nếp gấp. Góc đặt hướng cờ bay, Cạnh ghim giữ cạnh mà cờ được treo.",
+   "name": "Cờ bay",
+   "params": {
+    "amount": {
+     "label": "Mức độ"
+    },
+    "angle": {
+     "label": "Góc"
+    },
+    "pin": {
+     "label": "Cạnh ghim"
+    },
+    "shading": {
+     "label": "Đổ khối"
+    },
+    "speed": {
+     "label": "Tốc độ"
+    },
+    "waves": {
+     "label": "Số sóng"
+    }
+   }
+  },
   "flicker": {
    "description": "Làm độ mờ của lớp nhấp nháy ngẫu nhiên.",
    "name": "Nhấp nháy",
@@ -1924,7 +3598,7 @@
      "label": "Cường độ"
     },
     "seed": {
-     "label": "Seed"
+     "label": "Hạt giống"
     },
     "speed": {
      "label": "Tần số"
@@ -1935,6 +3609,13 @@
       "Nháy",
       "Ổn định"
      ]
+    },
+    "wave": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
@@ -1942,6 +3623,12 @@
    "description": "Lật lớp như lật thẻ trong 3D; mặt sau có thể trong suốt, là hình ảnh hoặc màu.",
    "name": "Lật lớp",
    "params": {
+    "alZ": {
+     "label": "Vị trí Z"
+    },
+    "ambient": {
+     "label": "Ánh sáng môi trường"
+    },
     "axis": {
      "label": "Trục"
     },
@@ -1956,11 +3643,37 @@
     "backColor": {
      "label": "Màu mặt sau"
     },
+    "depthTravel": {
+     "label": "Di chuyển chiều sâu"
+    },
+    "glossiness": {
+     "label": "Độ sắc nét điểm sáng"
+    },
     "light": {
-     "label": "Góc sáng"
+     "label": "Góc ánh sáng"
+    },
+    "lightColor": {
+     "label": "Màu ánh sáng"
+    },
+    "lightHeight": {
+     "label": "Độ cao ánh sáng"
+    },
+    "lighting": {
+     "label": "Chiếu sáng",
+     "options": [
+      "Cổ điển",
+      "Mềm",
+      "Trực tiếp"
+     ]
     },
     "perspective": {
      "label": "Phối cảnh"
+    },
+    "pivot": {
+     "label": "Điểm xoay"
+    },
+    "pivotDepth": {
+     "label": "Độ sâu điểm xoay"
     },
     "position": {
      "label": "Vị trí"
@@ -1982,11 +3695,61 @@
     },
     "shine": {
      "label": "Độ bóng"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "texAnchor": {
+     "label": "Điểm neo kết cấu",
+     "options": [
+      "Tâm",
+      "Góc"
+     ]
+    },
+    "texAngle": {
+     "label": "Góc kết cấu"
+    },
+    "texCrop": {
+     "label": "Xén kết cấu"
+    },
+    "texMirror": {
+     "label": "Lật gương"
+    },
+    "texMode": {
+     "label": "Kết cấu",
+     "options": [
+      "Vừa khít",
+      "Lát",
+      "Kéo giãn"
+     ]
+    },
+    "texOffset": {
+     "label": "Độ lệch kết cấu"
+    },
+    "texRepeatX": {
+     "label": "Lặp lại X"
+    },
+    "texRepeatY": {
+     "label": "Lặp lại Y"
+    },
+    "texTwirl": {
+     "label": "Xoáy"
+    },
+    "texFit": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
   "fontweight": {
-   "description": "Đặt độ dày của chữ, từ mảnh đến đậm, và có thể tạo chuyển động bằng keyframe. Dùng được với phông chữ biến thiên, loại chứa mọi độ đậm trong một tệp: Raleway, Quicksand, Comfortaa, Lora, Bitter, Orbitron, Playfair Display và Dancing Script trong danh sách phông chữ, hoặc một phông chữ biến thiên do bạn nhập vào. Phông chữ có độ đậm cố định vẫn giữ nguyên diện mạo của chúng.",
+   "description": "Đặt độ dày của chữ, từ mảnh đến đậm, và có thể tạo chuyển động bằng keyframe. Dùng được với phông chữ biến thiên, loại chứa mọi độ đậm trong một tệp: Roboto, Raleway, Quicksand, Comfortaa, Lora, Bitter, Orbitron, Playfair Display và Dancing Script trong danh sách phông chữ, hoặc một phông chữ biến thiên do bạn nhập vào. Phông chữ có độ đậm cố định vẫn giữ nguyên diện mạo của chúng.",
    "name": "Độ đậm phông chữ",
    "params": {
     "weight": {
@@ -1995,6 +3758,9 @@
    }
   },
   "fourcolor": {
+   "aliases": [
+    "Chuyển màu bốn màu"
+   ],
    "description": "Hòa trộn bốn màu đặt tại bốn điểm (tính bằng pixel từ tâm lớp) lên lớp.",
    "name": "Chuyển màu bốn màu",
    "params": {
@@ -2030,6 +3796,13 @@
     "corner": {
      "label": "Độ lệch góc"
     },
+    "falloff": {
+     "label": "Độ suy giảm",
+     "options": [
+      "Khoảng cách",
+      "Mượt"
+     ]
+    },
     "opacity": {
      "label": "Độ mờ"
     },
@@ -2047,6 +3820,16 @@
     },
     "softness": {
      "label": "Độ mềm"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "wideBlend": {
+     "label": "Hòa trộn rộng"
     }
    }
   },
@@ -2075,6 +3858,9 @@
     "offset": {
      "label": "Độ lệch"
     },
+    "parallax": {
+     "label": "Thị sai"
+    },
     "scale": {
      "label": "Tỷ lệ"
     },
@@ -2083,6 +3869,13 @@
     },
     "stretch": {
      "label": "Kéo giãn"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
@@ -2107,6 +3900,13 @@
     },
     "scale": {
      "label": "Tỷ lệ"
+    },
+    "screenSize": {
+     "label": "Kích thước theo",
+     "options": [
+      "Lớp",
+      "Màn hình"
+     ]
     },
     "screenSpace": {
      "label": "Không gian màn hình"
@@ -2186,6 +3986,13 @@
     "feather": {
      "label": "Làm mềm"
     },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "threshold1": {
      "label": "Phạm vi 1"
     },
@@ -2197,12 +4004,24 @@
     }
    }
   },
+  "gaussianblur": {
+   "description": "Một kiểu làm mờ mịn và mềm. Cường độ quyết định độ mờ lan xa đến đâu.",
+   "name": "Làm mờ Gauss",
+   "params": {
+    "scale": {
+     "label": "Tỷ lệ"
+    },
+    "strength": {
+     "label": "Cường độ"
+    }
+   }
+  },
   "glass": {
-   "description": "Biến hình dạng của lớp thành kính vát cạnh, bẻ cong các lớp phía sau và có điểm sáng dọc theo viền.",
+   "description": "Biến hình dạng của lớp thành kính vát cạnh, bẻ cong các lớp phía sau và có điểm sáng dọc theo viền. Khi Ánh sáng là Mềm, lớp hiện ra theo mức Tô và kính được chiếu sáng bằng Màu, sáng nhất dọc theo mép trong của phần vát cạnh hướng về phía ánh sáng.",
    "name": "Kính",
    "params": {
     "angle": {
-     "label": "Góc sáng"
+     "label": "Góc ánh sáng"
     },
     "blur": {
      "label": "Vát cạnh"
@@ -2210,11 +4029,29 @@
     "color": {
      "label": "Màu"
     },
+    "fill": {
+     "label": "Tô"
+    },
     "highlight": {
      "label": "Điểm sáng"
     },
+    "light": {
+     "label": "Ánh sáng",
+     "options": [
+      "Viền",
+      "Mềm"
+     ]
+    },
     "refraction": {
      "label": "Khúc xạ"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn",
+      "Tiêu chuẩn"
+     ]
     },
     "tint": {
      "label": "Độ phủ màu"
@@ -2232,7 +4069,7 @@
      "label": "Cường độ"
     },
     "seed": {
-     "label": "Seed"
+     "label": "Hạt giống"
     }
    }
   },
@@ -2270,14 +4107,26 @@
    }
   },
   "glowscan": {
-   "description": "Chỉ làm nhòe và phát sáng những phần của lớp có độ sáng nằm trong một dải; tạo hiệu ứng cho Vị trí để quét ánh sáng từ vùng tối đến vùng sáng.",
+   "description": "Vẽ đường viền phát sáng ở nơi độ sáng của hình ảnh vượt qua Ngưỡng, giống như quét đường đồng mức.",
    "name": "Quét phát sáng",
    "params": {
+    "alpha": {
+     "label": "Alpha"
+    },
+    "blend": {
+     "label": "Hòa trộn"
+    },
     "blur": {
      "label": "Độ nhòe"
     },
     "color": {
      "label": "Màu phát sáng"
+    },
+    "feather": {
+     "label": "Độ mềm"
+    },
+    "fill": {
+     "label": "Tô"
     },
     "intensity": {
      "label": "Cường độ"
@@ -2285,11 +4134,30 @@
     "position": {
      "label": "Vị trí"
     },
+    "radius": {
+     "label": "Bán kính"
+    },
     "show": {
      "label": "Chỉ hiện dải"
     },
+    "smoothing": {
+     "label": "Độ mượt"
+    },
     "softness": {
      "label": "Độ mềm"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "threshold": {
+     "label": "Ngưỡng"
+    },
+    "tint": {
+     "label": "Màu"
     },
     "width": {
      "label": "Độ rộng"
@@ -2326,6 +4194,19 @@
     },
     "scaleBrightness": {
      "label": "Nhân độ sáng"
+    },
+    "squeeze": {
+     "label": "Siết"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Chuyển màu",
+      "Quang phổ"
+     ]
+    },
+    "useStopAlpha": {
+     "label": "Dùng alpha điểm dừng"
     }
    }
   },
@@ -2358,6 +4239,13 @@
     },
     "color2": {
      "label": "Màu 2"
+    },
+    "look": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     },
     "offset": {
      "label": "Độ lệch"
@@ -2402,11 +4290,32 @@
     "offset": {
      "label": "Độ lệch"
     },
+    "origin": {
+     "label": "Gốc",
+     "options": [
+      "Tâm",
+      "Góc lớp",
+      "Góc màn hình"
+     ]
+    },
     "punch": {
      "label": "Khoét lỗ"
     },
+    "smoothing": {
+     "label": "Làm mượt"
+    },
+    "spacing": {
+     "label": "Khoảng cách"
+    },
     "stretch": {
      "label": "Kéo giãn"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     },
     "width": {
      "label": "Độ rộng"
@@ -2417,6 +4326,13 @@
    "description": "Tự động tạo nhiều bản sao của lớp và sắp xếp thành dạng lưới.",
    "name": "Lặp lưới",
    "params": {
+    "alight": {
+     "label": "Bố cục",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "copyDelay": {
      "label": "Độ trễ mỗi bản sao"
     },
@@ -2429,7 +4345,7 @@
       "Tuyến tính",
       "Vào chậm",
       "Ra chậm",
-      "Vào ra chậm"
+      "Vào và ra chậm"
      ]
     },
     "fillAmount": {
@@ -2482,6 +4398,13 @@
     },
     "stagger": {
      "label": "So le"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
@@ -2501,6 +4424,9 @@
     "grain": {
      "label": "Hạt nhiễu"
     },
+    "legacy": {
+     "label": "Tọa độ kiểu cũ"
+    },
     "scale": {
      "label": "Cỡ vết bẩn"
     },
@@ -2510,14 +4436,71 @@
     "strength": {
      "label": "Cường độ"
     },
+    "t1active": {
+     "label": "Kết cấu"
+    },
+    "t1alpha": {
+     "label": "Độ mờ"
+    },
+    "t1angle": {
+     "label": "Góc kết cấu"
+    },
+    "t1blendMode": {
+     "label": "Chế độ hòa trộn"
+    },
+    "t1burn": {
+     "label": "Mép cháy"
+    },
+    "t1color": {
+     "label": "Màu kết cấu"
+    },
+    "t1grain": {
+     "label": "Hạt nhiễu"
+    },
+    "t1region": {
+     "label": "Mép"
+    },
+    "t1scale": {
+     "label": "Tỷ lệ kết cấu"
+    },
+    "t2active": {
+     "label": "Kết cấu"
+    },
+    "t2alpha": {
+     "label": "Độ mờ"
+    },
+    "t2angle": {
+     "label": "Góc kết cấu"
+    },
+    "t2blendMode": {
+     "label": "Chế độ hòa trộn"
+    },
+    "t2burn": {
+     "label": "Mép cháy"
+    },
+    "t2color": {
+     "label": "Màu kết cấu"
+    },
+    "t2grain": {
+     "label": "Hạt nhiễu"
+    },
+    "t2region": {
+     "label": "Mép"
+    },
+    "t2scale": {
+     "label": "Tỷ lệ kết cấu"
+    },
     "tint": {
      "label": "Độ phủ màu"
     }
    }
   },
   "halftone": {
+   "aliases": [
+    "Halftone"
+   ],
    "description": "Các điểm tram lớn dần ở nơi hình ảnh tối.",
-   "name": "Halftone",
+   "name": "Điểm bán sắc",
    "params": {
     "angle": {
      "label": "Góc"
@@ -2528,17 +4511,31 @@
     "colored": {
      "label": "Chấm màu"
     },
+    "edgeStyle": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "ink": {
      "label": "Màu điểm"
     },
     "paper": {
      "label": "Màu giấy"
     },
+    "phase": {
+     "label": "Pha"
+    },
+    "strength": {
+     "label": "Cường độ"
+    },
     "style": {
      "label": "Kiểu",
      "options": [
       "Cổ điển",
-      "Hai màu"
+      "Hai màu",
+      "Tiêu chuẩn"
      ]
     }
    }
@@ -2559,11 +4556,25 @@
     "color2": {
      "label": "Màu 2"
     },
+    "edgeStyle": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "phase": {
      "label": "Pha"
     },
     "strength": {
      "label": "Cường độ"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
@@ -2571,14 +4582,50 @@
    "description": "Cắt lớp thành hình trái tim phồng.",
    "name": "Trái tim",
    "params": {
+    "alElev": {
+     "label": "Độ cao"
+    },
+    "alLight": {
+     "label": "Hướng"
+    },
+    "alZ": {
+     "label": "Vị trí Z"
+    },
+    "alight": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "ambient": {
+     "label": "Ánh sáng môi trường"
+    },
     "depth": {
      "label": "Độ sâu"
+    },
+    "glossiness": {
+     "label": "Độ sắc nét điểm sáng"
     },
     "heartSize": {
      "label": "Kích thước"
     },
     "light": {
-     "label": "Góc chiếu sáng"
+     "label": "Góc ánh sáng"
+    },
+    "lightColor": {
+     "label": "Màu ánh sáng"
+    },
+    "lightHeight": {
+     "label": "Độ cao ánh sáng"
+    },
+    "lighting": {
+     "label": "Chiếu sáng",
+     "options": [
+      "Cổ điển",
+      "Mềm",
+      "Trực tiếp"
+     ]
     },
     "perspective": {
      "label": "Phối cảnh"
@@ -2599,13 +4646,72 @@
      "label": "Tỷ lệ"
     },
     "shading": {
-     "label": "Độ đổ bóng"
+     "label": "Đổ bóng"
     },
     "shine": {
      "label": "Độ bóng"
     },
     "smoothing": {
-     "label": "Làm mượt"
+     "label": "Độ mượt"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "texAnchor": {
+     "label": "Điểm neo kết cấu",
+     "options": [
+      "Tâm",
+      "Góc"
+     ]
+    },
+    "texAngle": {
+     "label": "Góc kết cấu"
+    },
+    "texCrop": {
+     "label": "Xén kết cấu"
+    },
+    "texMirror": {
+     "label": "Lật gương"
+    },
+    "texMode": {
+     "label": "Kết cấu",
+     "options": [
+      "Vừa khít",
+      "Lát",
+      "Kéo giãn"
+     ]
+    },
+    "texOffset": {
+     "label": "Độ lệch kết cấu"
+    },
+    "texRepeatX": {
+     "label": "Lặp lại X"
+    },
+    "texRepeatY": {
+     "label": "Lặp lại Y"
+    },
+    "texTwirl": {
+     "label": "Xoáy"
+    },
+    "texFit": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "orientA": {
+     "label": "Hướng α"
+    },
+    "orientB": {
+     "label": "Hướng β"
+    },
+    "orientG": {
+     "label": "Hướng γ"
     }
    }
   },
@@ -2616,8 +4722,18 @@
     "angle": {
      "label": "Góc"
     },
+    "cellSize": {
+     "label": "Kích thước ô"
+    },
     "count": {
      "label": "Số lượng"
+    },
+    "edgeStyle": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     },
     "offset": {
      "label": "Độ lệch"
@@ -2630,6 +4746,12 @@
     },
     "seed": {
      "label": "Hạt giống"
+    },
+    "twirl": {
+     "label": "Xoáy"
+    },
+    "warpAngle": {
+     "label": "Góc uốn"
     }
    }
   },
@@ -2658,14 +4780,59 @@
    "description": "Lặp lại phần giữa của lớp thành các ô lục giác phủ kín màn hình.",
    "name": "Lát lục giác",
    "params": {
+    "alight": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "angle": {
      "label": "Góc"
+    },
+    "crop": {
+     "label": "Xén"
+    },
+    "edgeStyle": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "feather": {
+     "label": "Làm mềm viền"
+    },
+    "fit": {
+     "label": "Hình ảnh",
+     "options": [
+      "Kích thước đầy đủ",
+      "Trong mỗi ô"
+     ]
+    },
+    "lineWidth": {
+     "label": "Độ rộng đường"
+    },
+    "mask": {
+     "label": "Mặt nạ theo lớp"
     },
     "mirror": {
      "label": "Lật gương"
     },
+    "offset": {
+     "label": "Độ lệch"
+    },
     "scale": {
      "label": "Tỷ lệ"
+    },
+    "screenSpace": {
+     "label": "Không gian màn hình"
+    },
+    "stretch": {
+     "label": "Kéo giãn"
+    },
+    "twirl": {
+     "label": "Xoay"
     }
    }
   },
@@ -2673,6 +4840,14 @@
    "description": "Phủ lên lớp một mạng lưới lục giác chứa từ một đến ba màu, với viền mềm và khoảng trống giữa các ô.",
    "name": "Mảng lục giác",
    "params": {
+    "alight": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn",
+      "Hình ảnh"
+     ]
+    },
     "angle": {
      "label": "Góc"
     },
@@ -2734,11 +4909,47 @@
    "description": "Đưa lớp lên mặt trước và mặt sau của một lăng trụ sáu mặt.",
    "name": "Lăng trụ lục giác",
    "params": {
+    "alElev": {
+     "label": "Độ cao"
+    },
+    "alLight": {
+     "label": "Hướng"
+    },
+    "alZ": {
+     "label": "Vị trí Z"
+    },
+    "alight": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "ambient": {
+     "label": "Ánh sáng môi trường"
+    },
     "depth": {
      "label": "Độ sâu"
     },
+    "glossiness": {
+     "label": "Độ sắc nét điểm sáng"
+    },
     "light": {
-     "label": "Góc chiếu sáng"
+     "label": "Góc ánh sáng"
+    },
+    "lightColor": {
+     "label": "Màu ánh sáng"
+    },
+    "lightHeight": {
+     "label": "Độ cao ánh sáng"
+    },
+    "lighting": {
+     "label": "Chiếu sáng",
+     "options": [
+      "Cổ điển",
+      "Mềm",
+      "Trực tiếp"
+     ]
     },
     "perspective": {
      "label": "Phối cảnh"
@@ -2762,19 +4973,74 @@
      "label": "Tỷ lệ"
     },
     "shading": {
-     "label": "Độ đổ bóng"
+     "label": "Đổ bóng"
     },
     "shine": {
      "label": "Độ bóng"
     },
     "smoothing": {
      "label": "Độ mượt"
+    },
+    "texAnchor": {
+     "label": "Điểm neo kết cấu",
+     "options": [
+      "Tâm",
+      "Góc"
+     ]
+    },
+    "texAngle": {
+     "label": "Góc kết cấu"
+    },
+    "texCrop": {
+     "label": "Xén kết cấu"
+    },
+    "texMirror": {
+     "label": "Lật gương"
+    },
+    "texMode": {
+     "label": "Kết cấu",
+     "options": [
+      "Vừa khít",
+      "Lát",
+      "Kéo giãn"
+     ]
+    },
+    "texOffset": {
+     "label": "Độ lệch kết cấu"
+    },
+    "texRepeatX": {
+     "label": "Lặp lại X"
+    },
+    "texRepeatY": {
+     "label": "Lặp lại Y"
+    },
+    "texTwirl": {
+     "label": "Xoáy"
+    },
+    "texFit": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "orientA": {
+     "label": "Hướng α"
+    },
+    "orientB": {
+     "label": "Hướng β"
+    },
+    "orientG": {
+     "label": "Hướng γ"
     }
    }
   },
   "highlightshadow": {
+   "aliases": [
+    "Vùng sáng & vùng tối"
+   ],
    "description": "Phục hồi hoặc tăng độ sáng của vùng sáng và nâng sáng hoặc làm tối sâu vùng tối, dựa trên độ sáng của từng pixel.",
-   "name": "Vùng sáng & vùng tối",
+   "name": "Vùng sáng và vùng tối",
    "params": {
     "highlights": {
      "label": "Vùng sáng"
@@ -2792,11 +5058,33 @@
    }
   },
   "hollowbox": {
-   "description": "Một khối hộp hở mặt trên và mặt dưới: lớp phủ bên ngoài, phần bên trong nhận màu bên trong.",
+   "description": "Hộp rỗng có lớp trên mọi mặt, cả trong lẫn ngoài. Ẩn các mặt, khoét lỗ hoặc đẩy chúng ra ngoài.",
    "name": "Hộp rỗng",
    "params": {
+    "alElev": {
+     "label": "Độ cao"
+    },
+    "alLight": {
+     "label": "Hướng"
+    },
+    "alZ": {
+     "label": "Vị trí Z"
+    },
+    "alight": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "ambient": {
+     "label": "Ánh sáng môi trường"
+    },
     "depth": {
      "label": "Độ sâu"
+    },
+    "glossiness": {
+     "label": "Độ sắc nét điểm sáng"
     },
     "height": {
      "label": "Chiều cao"
@@ -2805,7 +5093,21 @@
      "label": "Màu bên trong"
     },
     "light": {
-     "label": "Góc chiếu sáng"
+     "label": "Góc ánh sáng"
+    },
+    "lightColor": {
+     "label": "Màu ánh sáng"
+    },
+    "lightHeight": {
+     "label": "Độ cao ánh sáng"
+    },
+    "lighting": {
+     "label": "Chiếu sáng",
+     "options": [
+      "Cổ điển",
+      "Mềm",
+      "Trực tiếp"
+     ]
     },
     "perspective": {
      "label": "Phối cảnh"
@@ -2826,7 +5128,7 @@
      "label": "Tỷ lệ"
     },
     "shading": {
-     "label": "Độ đổ bóng"
+     "label": "Đổ bóng"
     },
     "shine": {
      "label": "Độ bóng"
@@ -2834,12 +5136,186 @@
     "smoothing": {
      "label": "Độ mượt"
     },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "texAnchor": {
+     "label": "Điểm neo kết cấu",
+     "options": [
+      "Tâm",
+      "Góc"
+     ]
+    },
+    "texAngle": {
+     "label": "Góc kết cấu"
+    },
+    "texCrop": {
+     "label": "Xén kết cấu"
+    },
+    "texMirror": {
+     "label": "Lật gương"
+    },
+    "texMode": {
+     "label": "Kết cấu",
+     "options": [
+      "Vừa khít",
+      "Lát",
+      "Kéo giãn"
+     ]
+    },
+    "texOffset": {
+     "label": "Độ lệch kết cấu"
+    },
+    "texRepeatX": {
+     "label": "Lặp lại X"
+    },
+    "texRepeatY": {
+     "label": "Lặp lại Y"
+    },
     "thickness": {
      "label": "Độ dày"
     },
     "width": {
      "label": "Chiều rộng"
+    },
+    "texTwirl": {
+     "label": "Xoáy"
+    },
+    "texFit": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "orientA": {
+     "label": "Hướng α"
+    },
+    "orientB": {
+     "label": "Hướng β"
+    },
+    "orientG": {
+     "label": "Hướng γ"
+    },
+    "outset": {
+     "label": "Đẩy ra ngoài"
+    },
+    "frontSide": {
+     "label": "Hình dạng",
+     "options": [
+      "Đầy đủ",
+      "Ẩn",
+      "Lỗ vuông",
+      "Lỗ tròn",
+      "Hình vuông",
+      "Hình tròn"
+     ]
+    },
+    "frontAmount": {
+     "label": "Kích thước"
+    },
+    "frontOutset": {
+     "label": "Đẩy ra ngoài"
+    },
+    "topSide": {
+     "label": "Hình dạng",
+     "options": [
+      "Đầy đủ",
+      "Ẩn",
+      "Lỗ vuông",
+      "Lỗ tròn",
+      "Hình vuông",
+      "Hình tròn"
+     ]
+    },
+    "topAmount": {
+     "label": "Kích thước"
+    },
+    "topOutset": {
+     "label": "Đẩy ra ngoài"
+    },
+    "leftSide": {
+     "label": "Hình dạng",
+     "options": [
+      "Đầy đủ",
+      "Ẩn",
+      "Lỗ vuông",
+      "Lỗ tròn",
+      "Hình vuông",
+      "Hình tròn"
+     ]
+    },
+    "leftAmount": {
+     "label": "Kích thước"
+    },
+    "leftOutset": {
+     "label": "Đẩy ra ngoài"
+    },
+    "rightSide": {
+     "label": "Hình dạng",
+     "options": [
+      "Đầy đủ",
+      "Ẩn",
+      "Lỗ vuông",
+      "Lỗ tròn",
+      "Hình vuông",
+      "Hình tròn"
+     ]
+    },
+    "rightAmount": {
+     "label": "Kích thước"
+    },
+    "rightOutset": {
+     "label": "Đẩy ra ngoài"
+    },
+    "backSide": {
+     "label": "Hình dạng",
+     "options": [
+      "Đầy đủ",
+      "Ẩn",
+      "Lỗ vuông",
+      "Lỗ tròn",
+      "Hình vuông",
+      "Hình tròn"
+     ]
+    },
+    "backAmount": {
+     "label": "Kích thước"
+    },
+    "backOutset": {
+     "label": "Đẩy ra ngoài"
+    },
+    "bottomSide": {
+     "label": "Hình dạng",
+     "options": [
+      "Đầy đủ",
+      "Ẩn",
+      "Lỗ vuông",
+      "Lỗ tròn",
+      "Hình vuông",
+      "Hình tròn"
+     ]
+    },
+    "bottomAmount": {
+     "label": "Kích thước"
+    },
+    "bottomOutset": {
+     "label": "Đẩy ra ngoài"
+    },
+    "sideStyle": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
+   },
+   "presets": {
+    "open-box": "Hộp mở"
    }
   },
   "hsl": {
@@ -2964,11 +5440,21 @@
      "label": "Kiểu",
      "options": [
       "Cổ điển",
-      "Giữ độ sáng"
+      "Giữ độ sáng",
+      "Video"
      ]
     },
     "vibrance": {
      "label": "Độ sống động"
+    }
+   }
+  },
+  "hueshift": {
+   "description": "Xoay mọi màu trên bánh xe màu cùng một góc và giữ nguyên độ sáng.",
+   "name": "Dịch sắc độ",
+   "params": {
+    "hue": {
+     "label": "Dịch sắc độ"
     }
    }
   },
@@ -2978,15 +5464,44 @@
    "params": {
     "blur": {
      "label": "Cường độ"
+    },
+    "iterations": {
+     "label": "Số vòng lặp"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
   "innerbulge": {
-   "description": "Làm phồng hoặc thắt phần giữa của lớp trong khi các cạnh của lớp vẫn giữ nguyên.",
+   "description": "Làm phồng hoặc thắt lớp bên trong một vòng tròn có Bán kính quanh Tâm, trong khi các cạnh của lớp vẫn giữ nguyên. Làm mềm cho biết lớp bắt đầu chuyển động cách các cạnh bao xa; Gauss giữ phần giữa phóng to đều với độ suy giảm ngắn hơn.",
    "name": "Phồng/Thắt bên trong",
    "params": {
+    "center": {
+     "label": "Tâm"
+    },
+    "feather": {
+     "label": "Làm mềm"
+    },
+    "gaussian": {
+     "label": "Gauss"
+    },
+    "radius": {
+     "label": "Bán kính"
+    },
     "strength": {
      "label": "Độ mạnh"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
@@ -2994,14 +5509,38 @@
    "description": "Thêm vầng sáng dọc theo các cạnh bên trong của phần đục trên lớp.",
    "name": "Phát sáng trong",
    "params": {
+    "blend": {
+     "label": "Hòa trộn",
+     "options": [
+      "Màn hình",
+      "Thường"
+     ]
+    },
     "blur": {
      "label": "Kích thước"
     },
     "color": {
      "label": "Màu"
     },
+    "corners": {
+     "label": "Góc",
+     "options": [
+      "Bo tròn",
+      "Vuông"
+     ]
+    },
     "intensity": {
      "label": "Cường độ"
+    },
+    "opacity": {
+     "label": "Độ mờ"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
@@ -3012,8 +5551,17 @@
     "amount": {
      "label": "Mức"
     },
+    "blue": {
+     "label": "Lam"
+    },
+    "green": {
+     "label": "Lục"
+    },
     "invert_alpha": {
      "label": "Đảo alpha"
+    },
+    "red": {
+     "label": "Đỏ"
     }
    }
   },
@@ -3068,6 +5616,20 @@
     "center": {
      "label": "Tâm"
     },
+    "direction": {
+     "label": "Hướng",
+     "options": [
+      "Theo chiều kim đồng hồ",
+      "Ngược chiều kim đồng hồ"
+     ]
+    },
+    "edgeStyle": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "mirror": {
      "label": "Lật gương"
     },
@@ -3077,9 +5639,16 @@
    }
   },
   "lensblur": {
-   "description": "Hiệu ứng nhòe xoay tròn, giữ vùng quanh tâm sắc nét và tăng dần về phía mép.",
+   "description": "Làm mờ xoáy tròn, giữ vùng quanh tâm sắc nét và mạnh dần về phía mép. Khi Làm mờ là Thu phóng, vệt nhòe tỏa ra từ tâm, vượt qua cả mép lớp.",
    "name": "Làm mờ thấu kính",
    "params": {
+    "blur": {
+     "label": "Làm mờ",
+     "options": [
+      "Xoay",
+      "Thu phóng"
+     ]
+    },
     "center": {
      "label": "Tâm"
     },
@@ -3089,15 +5658,36 @@
     "radius": {
      "label": "Bán kính"
     },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "sweep": {
      "label": "Góc"
     }
    }
   },
   "lensflare": {
-   "description": "Nguồn sáng mạnh kèm quầng sáng phủ lên hình ảnh.",
-   "name": "Lóe sáng",
+   "aliases": [
+    "Lóe sáng"
+   ],
+   "description": "Ánh sáng chói với hình ngôi sao, quầng sáng và các vòng phản chiếu, đặt lên trên hình ảnh.",
+   "name": "Lóa ống kính",
    "params": {
+    "alpha": {
+     "label": "Alpha"
+    },
+    "blendMode": {
+     "label": "Chế độ hòa trộn",
+     "options": [
+      "Bình thường",
+      "Nhân",
+      "Màn hình"
+     ]
+    },
     "brightness": {
      "label": "Độ sáng"
     },
@@ -3107,8 +5697,24 @@
     "color": {
      "label": "Màu"
     },
+    "importProfile": {
+     "label": "Cấu hình nhập"
+    },
+    "points": {
+     "label": "Số điểm"
+    },
     "radius": {
      "label": "Bán kính"
+    },
+    "shine": {
+     "label": "Độ lấp lánh"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
@@ -3149,8 +5755,21 @@
     "intensity": {
      "label": "Cường độ"
     },
+    "mask": {
+     "label": "Mặt nạ theo lớp"
+    },
     "opacity": {
      "label": "Độ mờ"
+    },
+    "soften": {
+     "label": "Làm mềm"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     },
     "threshold": {
      "label": "Ngưỡng"
@@ -3187,10 +5806,129 @@
     }
    }
   },
+  "lightshadow": {
+   "aliases": [
+    "Đèn",
+    "Chiếu sáng lại",
+    "Đổ bóng"
+   ],
+   "description": "Thêm một chiếc đèn mà bạn kéo được quanh ảnh. Phần tách nền có quầng sáng mềm, viền được hắt sáng và đổ bóng lên sàn hoặc tường, bóng quay ra xa đèn và dài hơn khi đèn ở thấp.",
+   "name": "Ánh sáng & Bóng",
+   "params": {
+    "behind": {
+     "label": "Sau chủ thể"
+    },
+    "brightness": {
+     "label": "Độ sáng"
+    },
+    "color": {
+     "label": "Màu"
+    },
+    "distance": {
+     "label": "Khoảng cách đèn"
+    },
+    "fade": {
+     "label": "Bóng nhạt dần"
+    },
+    "flicker": {
+     "label": "Nhấp nháy",
+     "options": [
+      "Tắt",
+      "Lửa",
+      "Bóng đèn",
+      "Neon"
+     ]
+    },
+    "flickerAmount": {
+     "label": "Mức nhấp nháy"
+    },
+    "flickerSpeed": {
+     "label": "Tốc độ nhấp nháy"
+    },
+    "floor": {
+     "label": "Sàn",
+     "options": [
+      "Tự động",
+      "Thủ công"
+     ]
+    },
+    "floorAt": {
+     "label": "Vị trí sàn"
+    },
+    "glow": {
+     "label": "Cỡ quầng sáng"
+    },
+    "light": {
+     "label": "Đèn"
+    },
+    "opacity": {
+     "label": "Độ đậm của bóng"
+    },
+    "seed": {
+     "label": "Seed"
+    },
+    "shadow": {
+     "label": "Bóng",
+     "options": [
+      "Sàn",
+      "Tường",
+      "Không"
+     ]
+    },
+    "softness": {
+     "label": "Độ mềm của bóng"
+    },
+    "subject": {
+     "label": "Sáng trên chủ thể"
+    },
+    "tilt": {
+     "label": "Độ nghiêng sàn"
+    },
+    "wall": {
+     "label": "Khoảng cách tường"
+    }
+   },
+   "presets": {
+    "neon": "Neon",
+    "sunset": "Hoàng hôn",
+    "warm-lamp": "Đèn ấm"
+   }
+  },
+  "lightsweep": {
+   "description": "Sweeps a soft band of light across the layer.",
+   "name": "Light Sweep",
+   "params": {
+    "angle": {
+     "label": "Góc"
+    },
+    "intensity": {
+     "label": "Độ sáng"
+    },
+    "position": {
+     "label": "Vị trí"
+    },
+    "softness": {
+     "label": "Độ mềm"
+    },
+    "speed": {
+     "label": "Tốc độ"
+    },
+    "width": {
+     "label": "Rộng"
+    }
+   }
+  },
   "linearrepeat": {
    "description": "Tự động tạo nhiều bản sao của lớp, xếp dọc theo một đường thẳng.",
    "name": "Lặp tuyến tính",
    "params": {
+    "alight": {
+     "label": "Bố cục",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "copyDelay": {
      "label": "Độ trễ mỗi bản sao"
     },
@@ -3201,9 +5939,9 @@
      "label": "Làm mượt",
      "options": [
       "Tuyến tính",
-      "Vào mượt",
-      "Ra mượt",
-      "Làm mượt vào ra"
+      "Vào chậm",
+      "Ra chậm",
+      "Vào và ra chậm"
      ]
     },
     "fillAmount": {
@@ -3253,11 +5991,18 @@
     },
     "seed": {
      "label": "Hạt giống"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
   "linearstreaks": {
-   "description": "Tạo các vệt thẳng bằng cách trượt bản sao của lớp theo một góc và hòa trộn ở chỗ chúng chồng lên nhau.",
+   "description": "Tạo các vệt thẳng bằng cách trượt bản sao của lớp theo một góc và hòa trộn ở chỗ chúng chồng lên nhau. Khi Hòa trộn là Tắt, lớp được giữ nguyên. Khi Bản sao là Mỗi pixel, mỗi pixel trên Độ dài có một bản sao, thay vì 48 bản sao rải dọc theo đó.",
    "name": "Vệt thẳng",
    "params": {
     "alpha": {
@@ -3269,12 +6014,20 @@
     "bias": {
      "label": "Độ lệch"
     },
+    "copies": {
+     "label": "Bản sao",
+     "options": [
+      "Giãn cách",
+      "Mỗi pixel"
+     ]
+    },
     "mode": {
      "label": "Hòa trộn",
      "options": [
       "Làm sáng",
       "Trung bình",
-      "Làm tối"
+      "Làm tối",
+      "Tắt"
      ]
     },
     "reach": {
@@ -3287,7 +6040,7 @@
    "name": "Liquid Glass",
    "params": {
     "angle": {
-     "label": "Góc sáng"
+     "label": "Góc ánh sáng"
     },
     "blur": {
      "label": "Viền"
@@ -3328,8 +6081,14 @@
     "fade": {
      "label": "Mờ dần"
     },
+    "fill": {
+     "label": "Tô"
+    },
     "reach": {
      "label": "Độ dài"
+    },
+    "samples": {
+     "label": "Số mẫu"
     },
     "solidity": {
      "label": "Độ đặc"
@@ -3340,14 +6099,39 @@
    "description": "Loại bỏ các phần tối (hoặc sáng) của lớp.",
    "name": "Khóa luma",
    "params": {
+    "alight": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "high": {
+     "label": "Ngưỡng trên"
+    },
     "invert": {
      "label": "Đảo ngược"
     },
     "softness": {
      "label": "Độ mềm"
     },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "threshold": {
      "label": "Ngưỡng"
+    },
+    "weighting": {
+     "label": "Chế độ",
+     "options": [
+      "Cổ điển",
+      "Luma",
+      "RGB"
+     ]
     }
    }
   },
@@ -3357,6 +6141,13 @@
    "params": {
     "color": {
      "label": "Màu"
+    },
+    "compositing": {
+     "label": "Tổng hợp",
+     "options": [
+      "Con dấu",
+      "Độ phủ màu"
+     ]
     },
     "gamma": {
      "label": "Gamma"
@@ -3369,13 +6160,6 @@
     },
     "low": {
      "label": "Điểm đen"
-    },
-    "compositing": {
-     "label": "Tổng hợp",
-     "options": [
-      "Con dấu",
-      "Độ phủ màu"
-     ]
     }
    }
   },
@@ -3423,15 +6207,50 @@
     "invert": {
      "label": "Đảo ngược"
     },
-    "softness": {
-     "label": "Độ mềm"
-    },
     "method": {
      "label": "Phương pháp",
      "options": [
       "Ngưỡng",
       "Co lại"
      ]
+    },
+    "softness": {
+     "label": "Độ mềm"
+    }
+   }
+  },
+  "metaballs": {
+   "aliases": [
+    "Giọt mềm",
+    "Đèn dung nham",
+    "Dẻo quánh"
+   ],
+   "description": "Các khối mềm trôi nổi và tan vào nhau. Chúng dùng hai màu với ánh sáng dịu, hoặc hiện chính lớp đó bên trong các khối. Mọi thứ ngoài khối đều trong suốt.",
+   "name": "Metaballs",
+   "params": {
+    "color1": {
+     "label": "Màu 1"
+    },
+    "color2": {
+     "label": "Màu 2"
+    },
+    "count": {
+     "label": "Số lượng"
+    },
+    "goo": {
+     "label": "Độ mượt"
+    },
+    "light": {
+     "label": "Đèn"
+    },
+    "radius": {
+     "label": "Kích thước"
+    },
+    "speed": {
+     "label": "Tốc độ"
+    },
+    "useLayer": {
+     "label": "Lấy màu từ lớp"
     }
    }
   },
@@ -3445,19 +6264,6 @@
     "angle": {
      "label": "Góc"
     },
-    "center": {
-     "label": "Tâm"
-    },
-    "style": {
-     "label": "Kiểu",
-     "options": [
-      "Gấp",
-      "Lật"
-     ]
-    },
-    "offset": {
-     "label": "Độ lệch"
-    },
     "blend": {
      "label": "Hòa trộn",
      "options": [
@@ -3465,6 +6271,112 @@
       "Nhân",
       "Màn hình"
      ]
+    },
+    "center": {
+     "label": "Tâm"
+    },
+    "cover": {
+     "label": "Bản sao",
+     "options": [
+      "Đè lên",
+      "Thay thế",
+      "Bên dưới"
+     ]
+    },
+    "offset": {
+     "label": "Độ lệch"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Gấp",
+      "Lật"
+     ]
+    }
+   }
+  },
+  "monitor3d": {
+   "aliases": [
+    "Máy tính",
+    "Màn hình",
+    "TV"
+   ],
+   "description": "Hiển thị lớp với màu thật trên một màn hình máy tính 3D. Xoay bằng tay hoặc bằng keyframe. Dùng được với ảnh, video, văn bản và nhóm.",
+   "name": "Màn hình 3D",
+   "params": {
+    "border": {
+     "label": "Viền"
+    },
+    "brightness": {
+     "label": "Độ sáng khung"
+    },
+    "color": {
+     "label": "Màu khung"
+    },
+    "direction": {
+     "label": "Hướng",
+     "options": [
+      "Tự động",
+      "Dọc",
+      "Ngang"
+     ]
+    },
+    "fit": {
+     "label": "Ảnh",
+     "options": [
+      "Lấp đầy",
+      "Vừa khít",
+      "Kéo giãn"
+     ]
+    },
+    "lean": {
+     "label": "Ngả ra sau"
+    },
+    "light": {
+     "label": "Góc sáng"
+    },
+    "perspective": {
+     "label": "Phối cảnh"
+    },
+    "position": {
+     "label": "Vị trí"
+    },
+    "ratio": {
+     "label": "Tỷ lệ"
+    },
+    "reflection": {
+     "label": "Phản chiếu"
+    },
+    "rotX": {
+     "label": "Xoay X"
+    },
+    "rotY": {
+     "label": "Xoay Y"
+    },
+    "rotZ": {
+     "label": "Xoay Z"
+    },
+    "scale": {
+     "label": "Tỷ lệ"
+    },
+    "screenColor": {
+     "label": "Màu màn hình"
+    },
+    "shadow": {
+     "label": "Bóng"
+    },
+    "shape": {
+     "label": "Dạng màn hình",
+     "options": [
+      "Theo ảnh",
+      "Tỷ lệ riêng"
+     ]
+    },
+    "softness": {
+     "label": "Độ mềm của bóng"
+    },
+    "stand": {
+     "label": "Chân đế"
     }
    }
   },
@@ -3472,6 +6384,16 @@
    "description": "Chia lớp thành các ô vuông và tô mỗi ô bằng màu trung bình của nó.",
    "name": "Mosaic",
    "params": {
+    "average": {
+     "label": "Trung bình",
+     "options": [
+      "Ô",
+      "Góc"
+     ]
+    },
+    "cellSize": {
+     "label": "Kích thước"
+    },
     "count": {
      "label": "Số lượng"
     },
@@ -3508,6 +6430,9 @@
     "inset": {
      "label": "Thu vào/phình ra"
     },
+    "legacyCoordinates": {
+     "label": "Tọa độ kiểu cũ"
+    },
     "offset": {
      "label": "Độ lệch"
     },
@@ -3519,6 +6444,48 @@
     },
     "rotate": {
      "label": "Tự động xoay"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    }
+   }
+  },
+  "newsprint": {
+   "aliases": [
+    "Báo giấy",
+    "Bản in cũ"
+   ],
+   "description": "In ảnh như một tờ báo cũ: chấm mực trên giấy, chỗ tối chấm to hơn. Chuyển sang CMYK để in bốn màu. Độ loang làm mép mực không đều, Hạt thêm sợi giấy.",
+   "name": "In báo",
+   "params": {
+    "angle": {
+     "label": "Góc"
+    },
+    "bleed": {
+     "label": "Độ loang mực"
+    },
+    "cell": {
+     "label": "Cỡ chấm"
+    },
+    "contrast": {
+     "label": "Tương phản"
+    },
+    "grain": {
+     "label": "Hạt giấy"
+    },
+    "mode": {
+     "label": "Mực",
+     "options": [
+      "Đen trắng",
+      "CMYK"
+     ]
+    },
+    "paper": {
+     "label": "Màu giấy"
     }
    }
   },
@@ -3561,12 +6528,69 @@
     }
    }
   },
+  "objecttrack": {
+   "aliases": [
+    "Chuyển động đối tượng"
+   ],
+   "description": "Chuyển động theo đối tượng cho lớp video: video dịch chuyển và thu phóng để đối tượng bạn chọn luôn ở cùng một chỗ trong khung hình. Hoạt động với người, động vật, xe, logo và nhân vật hoạt hình hoặc anime. Chạm Chọn đối tượng, rồi kéo một khung quanh đối tượng trên bản xem trước. Đối tượng được theo dõi một lần trong suốt clip và kết quả được giữ lại, nên bản xem trước và khi xuất dùng được ngay. Thu phóng đặt kích thước đối tượng được giữ (100% là kích thước lúc bạn chọn), Vị trí là chỗ nó ở trong khung hình, và Độ mượt giúp chuyển động ổn định hơn.",
+   "name": "Theo dõi đối tượng",
+   "params": {
+    "position": {
+     "label": "Vị trí"
+    },
+    "smoothing": {
+     "label": "Độ mượt"
+    },
+    "zoom": {
+     "label": "Thu phóng"
+    }
+   }
+  },
   "octahedron": {
    "description": "Đặt lớp lên tám mặt của một hình bát diện.",
    "name": "Bát diện",
    "params": {
+    "alElev": {
+     "label": "Độ cao"
+    },
+    "alHeight": {
+     "label": "Chiều cao"
+    },
+    "alLight": {
+     "label": "Hướng"
+    },
+    "alZ": {
+     "label": "Vị trí Z"
+    },
+    "alight": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "ambient": {
+     "label": "Ánh sáng môi trường"
+    },
+    "glossiness": {
+     "label": "Độ sắc nét điểm sáng"
+    },
     "light": {
-     "label": "Góc chiếu sáng"
+     "label": "Góc ánh sáng"
+    },
+    "lightColor": {
+     "label": "Màu ánh sáng"
+    },
+    "lightHeight": {
+     "label": "Độ cao ánh sáng"
+    },
+    "lighting": {
+     "label": "Chiếu sáng",
+     "options": [
+      "Cổ điển",
+      "Mềm",
+      "Trực tiếp"
+     ]
     },
     "perspective": {
      "label": "Phối cảnh"
@@ -3593,7 +6617,59 @@
      "label": "Đổ bóng"
     },
     "shine": {
-     "label": "Lấp lánh"
+     "label": "Độ bóng"
+    },
+    "texAnchor": {
+     "label": "Điểm neo kết cấu",
+     "options": [
+      "Tâm",
+      "Góc"
+     ]
+    },
+    "texAngle": {
+     "label": "Góc kết cấu"
+    },
+    "texCrop": {
+     "label": "Xén kết cấu"
+    },
+    "texMirror": {
+     "label": "Lật gương"
+    },
+    "texMode": {
+     "label": "Kết cấu",
+     "options": [
+      "Vừa khít",
+      "Lát",
+      "Kéo giãn"
+     ]
+    },
+    "texOffset": {
+     "label": "Độ lệch kết cấu"
+    },
+    "texRepeatX": {
+     "label": "Lặp lại X"
+    },
+    "texRepeatY": {
+     "label": "Lặp lại Y"
+    },
+    "texTwirl": {
+     "label": "Xoáy"
+    },
+    "texFit": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "orientA": {
+     "label": "Hướng α"
+    },
+    "orientB": {
+     "label": "Hướng β"
+    },
+    "orientG": {
+     "label": "Hướng γ"
     }
    }
   },
@@ -3601,14 +6677,21 @@
    "description": "Dịch chuyển hình ảnh của lớp, quấn vòng ở các cạnh của khung lớp.",
    "name": "Dịch chuyển",
    "params": {
-    "feather": {
-     "label": "Làm mềm viền"
-    },
     "mask": {
      "label": "Mặt nạ theo lớp"
     },
     "offset": {
      "label": "Độ lệch"
+    },
+    "seamFeather": {
+     "label": "Làm mềm viền"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
@@ -3693,13 +6776,13 @@
      "label": "Ánh sáng môi trường"
     },
     "amount": {
-     "label": "Độ nhám"
+     "label": "Lượng"
+    },
+    "bevel": {
+     "label": "Vát cạnh"
     },
     "blend": {
      "label": "Hòa trộn"
-    },
-    "blur": {
-     "label": "Vát cạnh"
     },
     "color": {
      "label": "Màu"
@@ -3720,7 +6803,7 @@
      "label": "Cường độ"
     },
     "light": {
-     "label": "Màu ánh sáng"
+     "label": "Màu"
     },
     "refraction": {
      "label": "Khúc xạ"
@@ -3729,7 +6812,7 @@
      "label": "Số mẫu làm mượt"
     },
     "scale": {
-     "label": "Tỷ lệ độ nhám"
+     "label": "Tỷ lệ"
     },
     "seed": {
      "label": "Hạt giống"
@@ -3748,6 +6831,13 @@
     "specularity": {
      "label": "Độ phản xạ"
     },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "useLuma": {
      "label": "Dùng độ sáng của lớp"
     }
@@ -3757,6 +6847,13 @@
    "description": "Di chuyển lớp qua lại theo một góc, theo chiều sâu hoặc xoay theo quỹ đạo.",
    "name": "Dao động",
    "params": {
+    "alight": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "angle": {
      "label": "Góc"
     },
@@ -3777,11 +6874,41 @@
     "phase": {
      "label": "Pha"
     },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "wave": {
      "label": "Dạng sóng",
      "options": [
       "Hình sin",
-      "Tam giác"
+      "Hình tam giác"
+     ]
+    }
+   }
+  },
+  "outline": {
+   "description": "Vẽ một đường viền đặc quanh mặt ngoài hình dạng của lớp: Màu quyết định màu của nó và Chiều rộng quyết định độ dày tính bằng pixel.",
+   "name": "Đường viền",
+   "params": {
+    "color": {
+     "label": "Màu"
+    },
+    "radius": {
+     "label": "Chiều rộng"
+    },
+    "rawRadius": {
+     "label": "Bán kính gốc"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Đường viền",
+      "Tô đầy",
+      "Dải"
      ]
     }
    }
@@ -3802,17 +6929,44 @@
     "follow": {
      "label": "Theo hình dạng"
     },
+    "frontShadow": {
+     "label": "Bóng phía trước"
+    },
     "progress": {
      "label": "Tiến trình"
     },
     "radius": {
      "label": "Bán kính"
     },
+    "roll": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "rollAlpha": {
+     "label": "Alpha"
+    },
     "shadow": {
      "label": "Bóng"
     },
     "shine": {
      "label": "Độ bóng"
+    },
+    "space": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
@@ -4134,6 +7288,91 @@
     "twinkle": "Lấp lánh"
    }
   },
+  "phone3d": {
+   "aliases": [
+    "Smartphone",
+    "Di động",
+    "Mockup"
+   ],
+   "description": "Hiển thị lớp với màu thật trên màn hình của một điện thoại 3D. Xoay bằng tay hoặc bằng keyframe. Dùng được với ảnh, video, văn bản và nhóm.",
+   "name": "Điện thoại 3D",
+   "params": {
+    "border": {
+     "label": "Viền"
+    },
+    "brightness": {
+     "label": "Độ sáng khung"
+    },
+    "camera": {
+     "label": "Camera trước"
+    },
+    "color": {
+     "label": "Màu khung"
+    },
+    "direction": {
+     "label": "Hướng",
+     "options": [
+      "Tự động",
+      "Dọc",
+      "Ngang"
+     ]
+    },
+    "fit": {
+     "label": "Ảnh",
+     "options": [
+      "Lấp đầy",
+      "Vừa khít",
+      "Kéo giãn"
+     ]
+    },
+    "lean": {
+     "label": "Ngả ra sau"
+    },
+    "light": {
+     "label": "Góc sáng"
+    },
+    "perspective": {
+     "label": "Phối cảnh"
+    },
+    "position": {
+     "label": "Vị trí"
+    },
+    "ratio": {
+     "label": "Tỷ lệ"
+    },
+    "reflection": {
+     "label": "Phản chiếu"
+    },
+    "rotX": {
+     "label": "Xoay X"
+    },
+    "rotY": {
+     "label": "Xoay Y"
+    },
+    "rotZ": {
+     "label": "Xoay Z"
+    },
+    "scale": {
+     "label": "Tỷ lệ"
+    },
+    "screenColor": {
+     "label": "Màu màn hình"
+    },
+    "shadow": {
+     "label": "Bóng"
+    },
+    "shape": {
+     "label": "Dạng màn hình",
+     "options": [
+      "Theo ảnh",
+      "Tỷ lệ riêng"
+     ]
+    },
+    "softness": {
+     "label": "Độ mềm của bóng"
+    }
+   }
+  },
   "pixelate": {
    "description": "Biến lớp thành các khối mỗi khối một màu, lấy từ giữa khối, trên lưới căn giữa theo lớp (hoặc theo khung hình với Không gian màn hình). Kéo giãn, Độ lệch và Góc tạo hình lưới, còn Tối góc làm tối từng khối về phía mép.",
    "name": "Điểm ảnh hóa",
@@ -4144,8 +7383,28 @@
     "blockSize": {
      "label": "Kích thước"
     },
+    "centerCell": {
+     "label": "Ô trung tâm"
+    },
+    "edgeStyle": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "edges": {
+     "label": "Mép",
+     "options": [
+      "Phản chiếu",
+      "Trong suốt"
+     ]
+    },
     "offset": {
      "label": "Độ lệch"
+    },
+    "saturation": {
+     "label": "Độ bão hòa"
     },
     "screenSpace": {
      "label": "Không gian màn hình"
@@ -4153,8 +7412,81 @@
     "stretch": {
      "label": "Kéo giãn"
     },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "threshold": {
+     "label": "Ngưỡng"
+    },
     "vignette": {
      "label": "Viền tối"
+    }
+   }
+  },
+  "pixelsort": {
+   "description": "Tìm các chuỗi điểm ảnh khớp với mặt nạ ngưỡng theo hàng, cột hoặc một góc và sắp xếp từng đoạn tại chỗ theo độ sáng, sắc độ, độ bão hòa hoặc kênh RGB.",
+   "name": "Sắp xếp điểm ảnh",
+   "params": {
+    "amount": {
+     "label": "Số lượng"
+    },
+    "angle": {
+     "label": "Góc"
+    },
+    "direction": {
+     "label": "Hướng",
+     "options": [
+      "Ngang",
+      "Dọc",
+      "Góc"
+     ]
+    },
+    "jitter": {
+     "label": "Rung hàng"
+    },
+    "lower": {
+     "label": "Ngưỡng dưới"
+    },
+    "maskMode": {
+     "label": "Chế độ mặt nạ",
+     "options": [
+      "Bên trong",
+      "Bên ngoài"
+     ]
+    },
+    "maxSpan": {
+     "label": "Đoạn tối đa"
+    },
+    "order": {
+     "label": "Thứ tự",
+     "options": [
+      "Tăng dần",
+      "Giảm dần"
+     ]
+    },
+    "seed": {
+     "label": "Hạt giống"
+    },
+    "showMask": {
+     "label": "Hiện mặt nạ"
+    },
+    "sortBy": {
+     "label": "Sắp xếp theo",
+     "options": [
+      "Độ sáng",
+      "Sắc độ",
+      "Độ bão hòa",
+      "Đỏ",
+      "Xanh lục",
+      "Xanh lam"
+     ]
+    },
+    "upper": {
+     "label": "Ngưỡng trên"
     }
    }
   },
@@ -4244,17 +7576,46 @@
    }
   },
   "polar": {
-   "description": "Uốn lớp quanh tâm, biến đường thẳng thành vòng tròn hoặc mở cuộn vòng tròn thành đường thẳng.",
+   "description": "Uốn lớp quanh tâm, biến đường thẳng thành vòng tròn hoặc mở cuộn vòng tròn thành đường thẳng. Bố cục chọn cạnh nào của lớp gặp nhau ở giữa.",
    "name": "Tọa độ cực",
    "params": {
     "amount": {
      "label": "Nội suy"
+    },
+    "angle": {
+     "label": "Góc"
     },
     "direction": {
      "label": "Kiểu",
      "options": [
       "Chữ nhật sang cực",
       "Cực sang chữ nhật"
+     ]
+    },
+    "middle": {
+     "label": "Bố cục",
+     "options": [
+      "Cạnh trên ở giữa",
+      "Cạnh dưới ở giữa"
+     ]
+    },
+    "mirror": {
+     "label": "Lật gương"
+    },
+    "radius": {
+     "label": "Bán kính"
+    },
+    "repeat": {
+     "label": "Lặp lại"
+    },
+    "scale": {
+     "label": "Tỷ lệ"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
      ]
     }
    }
@@ -4266,34 +7627,14 @@
     "angle": {
      "label": "Góc"
     },
-    "angleChannel": {
-     "label": "Góc từ",
-     "options": [
-      "R",
-      "G",
-      "B",
-      "Độ sáng",
-      "Alpha"
-     ]
-    },
     "center": {
      "label": "Tâm"
     },
-    "distanceChannel": {
-     "label": "Khoảng cách từ",
-     "options": [
-      "R",
-      "G",
-      "B",
-      "Độ sáng",
-      "Alpha"
-     ]
-    },
     "edges": {
-     "label": "Cạnh",
+     "label": "Mép",
      "options": [
       "Lặp lại",
-      "Gương",
+      "Phản chiếu",
       "Trong suốt",
       "Lát"
      ]
@@ -4304,8 +7645,71 @@
     "invert": {
      "label": "Đảo ngược"
     },
+    "phi": {
+     "label": "φ",
+     "options": [
+      "Lum",
+      "R",
+      "G",
+      "B",
+      "Alpha"
+     ]
+    },
     "reach": {
      "label": "Thu vào/Mở rộng"
+    },
+    "rho": {
+     "label": "ρ",
+     "options": [
+      "Lum",
+      "R",
+      "G",
+      "B",
+      "Alpha"
+     ]
+    }
+   }
+  },
+  "popcorn": {
+   "aliases": [
+    "Bật lên",
+    "Sticker bật ra"
+   ],
+   "description": "Các bản sao của lớp lần lượt bật ra ở những chỗ ngẫu nhiên, mỗi bản phóng to nảy tưng và hơi nghiêng, cho đến khi kín vùng; rồi bắt đầu lại. Hãy đặt lên một từ, nhãn dán hoặc ảnh.",
+   "name": "Bắp rang",
+   "params": {
+    "area": {
+     "label": "Vùng"
+    },
+    "bounce": {
+     "label": "Độ nảy"
+    },
+    "count": {
+     "label": "Số lượng"
+    },
+    "hold": {
+     "label": "Giữ trước khi lặp"
+    },
+    "interval": {
+     "label": "Khoảng cách giữa các lần"
+    },
+    "loop": {
+     "label": "Lặp"
+    },
+    "popTime": {
+     "label": "Thời gian bật"
+    },
+    "seed": {
+     "label": "Seed"
+    },
+    "sizeVariance": {
+     "label": "Độ lệch kích thước"
+    },
+    "spin": {
+     "label": "Xoay khi bật ra"
+    },
+    "tilt": {
+     "label": "Nghiêng"
     }
    }
   },
@@ -4318,6 +7722,13 @@
     },
     "offset": {
      "label": "Độ lệch"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
@@ -4358,6 +7769,14 @@
     },
     "shrink": {
      "label": "Thu nhỏ"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn",
+      "Tiêu chuẩn"
+     ]
     },
     "wave": {
      "label": "Dạng sóng",
@@ -4416,14 +7835,50 @@
    "description": "Đặt lớp lên các mặt của một hình chóp tứ giác.",
    "name": "Kim tự tháp",
    "params": {
+    "alElev": {
+     "label": "Độ cao"
+    },
+    "alLight": {
+     "label": "Hướng"
+    },
+    "alZ": {
+     "label": "Vị trí Z"
+    },
+    "alight": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "ambient": {
+     "label": "Ánh sáng môi trường"
+    },
     "base": {
      "label": "Đáy"
+    },
+    "glossiness": {
+     "label": "Độ sắc nét điểm sáng"
     },
     "height": {
      "label": "Chiều cao"
     },
     "light": {
-     "label": "Góc chiếu sáng"
+     "label": "Góc ánh sáng"
+    },
+    "lightColor": {
+     "label": "Màu ánh sáng"
+    },
+    "lightHeight": {
+     "label": "Độ cao ánh sáng"
+    },
+    "lighting": {
+     "label": "Chiếu sáng",
+     "options": [
+      "Cổ điển",
+      "Mềm",
+      "Trực tiếp"
+     ]
     },
     "perspective": {
      "label": "Phối cảnh"
@@ -4448,18 +7903,99 @@
     },
     "shine": {
      "label": "Độ bóng"
+    },
+    "texAnchor": {
+     "label": "Điểm neo kết cấu",
+     "options": [
+      "Tâm",
+      "Góc"
+     ]
+    },
+    "texAngle": {
+     "label": "Góc kết cấu"
+    },
+    "texCrop": {
+     "label": "Xén kết cấu"
+    },
+    "texMirror": {
+     "label": "Lật gương"
+    },
+    "texMode": {
+     "label": "Kết cấu",
+     "options": [
+      "Vừa khít",
+      "Lát",
+      "Kéo giãn"
+     ]
+    },
+    "texOffset": {
+     "label": "Độ lệch kết cấu"
+    },
+    "texRepeatX": {
+     "label": "Lặp lại X"
+    },
+    "texRepeatY": {
+     "label": "Lặp lại Y"
+    },
+    "texTwirl": {
+     "label": "Xoáy"
+    },
+    "texFit": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "orientA": {
+     "label": "Hướng α"
+    },
+    "orientB": {
+     "label": "Hướng β"
+    },
+    "orientG": {
+     "label": "Hướng γ"
+    }
+   }
+  },
+  "quickshake": {
+   "aliases": [
+    "Rung máy ảnh",
+    "Cầm tay"
+   ],
+   "description": "Làm lớp rung như máy quay cầm tay, kèm xoay nhẹ. Mép được lấp bằng ảnh lật gương nên không lộ nền.",
+   "name": "Rung nhanh",
+   "params": {
+    "intensity": {
+     "label": "Cường độ"
+    },
+    "speed": {
+     "label": "Tốc độ"
     }
    }
   },
   "radialblur": {
-   "description": "Tạo nhòe thu phóng tỏa tròn từ một điểm giữa với độ mạnh tùy chỉnh.",
+   "aliases": [
+    "Nhòe xuyên tâm"
+   ],
+   "description": "Làm nhòe thu phóng tỏa tròn bằng cách lấy trung bình các mẫu dọc theo những tia từ một điểm tâm, với cường độ điều chỉnh được. Khi bật Thích ứng, các vệt dài ra theo khoảng cách tới tâm; khi tắt, mọi vệt dài bằng nhau.",
    "name": "Nhòe thu phóng",
    "params": {
-    "amount": {
-     "label": "Cường độ"
+    "adaptive": {
+     "label": "Thích ứng"
     },
     "center": {
      "label": "Tâm"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "zoom": {
+     "label": "Cường độ"
     }
    }
   },
@@ -4467,6 +8003,13 @@
    "description": "Vẽ những tia tỏa tròn đặc từ một điểm lên phần đục của lớp.",
    "name": "Tia tỏa tròn",
    "params": {
+    "alight": {
+     "label": "Bố cục",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "alpha": {
      "label": "Alpha"
     },
@@ -4474,7 +8017,7 @@
      "label": "Góc"
     },
     "center": {
-     "label": "Tâm"
+     "label": "Vị trí"
     },
     "color": {
      "label": "Màu"
@@ -4491,6 +8034,13 @@
    "description": "Tạo nhiều bản sao của lớp một cách linh hoạt, sắp xếp theo dạng vòng tròn.",
    "name": "Lặp tỏa tròn",
    "params": {
+    "alight": {
+     "label": "Bố cục",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "angle": {
      "label": "Góc"
     },
@@ -4563,6 +8113,13 @@
     "seed": {
      "label": "Hạt giống"
     },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "sweep": {
      "label": "Độ quét"
     }
@@ -4581,17 +8138,27 @@
     "fade": {
      "label": "Mờ dần"
     },
+    "fill": {
+     "label": "Tô"
+    },
     "light": {
      "label": "Ánh sáng"
     },
     "reach": {
-     "label": "Độ dài"
+     "label": "Kích thước"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
   "radialwipe": {
-   "description": "Ẩn một hình quạt của lớp quét quanh Tâm từ Góc bắt đầu, như kim đồng hồ. Tiến độ là góc đã quét, Số lần lặp hình quạt quanh vòng tròn và Cả hai quét cả hai chiều. Tạo hiệu ứng cho Tiến độ để làm chuyển cảnh.",
-   "name": "Xóa tỏa tròn",
+   "description": "Ẩn một hình quạt của lớp, quét quanh Tâm từ Góc bắt đầu như kim đồng hồ. Tiến độ là góc đã quét, Số lần đặt số hình quạt lặp lại quanh vòng tròn, còn Cả hai quét theo cả hai chiều. Tạo hoạt ảnh cho Tiến độ để làm chuyển cảnh. Khi Hình quạt là Chính xác, Số lần giữ cả phần lẻ nên hình quạt cuối hẹp hơn, còn Làm mềm viền làm mềm cả hai cạnh của mỗi hình quạt.",
+   "name": "Quét tỏa tròn",
    "params": {
     "center": {
      "label": "Tâm"
@@ -4602,8 +8169,8 @@
     "direction": {
      "label": "Hướng",
      "options": [
-      "Theo chiều kim đồng hồ",
-      "Ngược chiều kim đồng hồ",
+      "CW",
+      "CCW",
       "Cả hai"
      ]
     },
@@ -4615,6 +8182,16 @@
     },
     "start": {
      "label": "Góc bắt đầu"
+    },
+    "symmetricFeather": {
+     "label": "Làm mềm viền đối xứng"
+    },
+    "wedges": {
+     "label": "Hình quạt",
+     "options": [
+      "Nguyên vẹn",
+      "Chính xác"
+     ]
     }
    }
   },
@@ -4623,7 +8200,7 @@
    "name": "Dịch chuyển ngẫu nhiên",
    "params": {
     "evolution": {
-     "label": "Evolution"
+     "label": "Tiến triển"
     },
     "magnitude": {
      "label": "Biên độ"
@@ -4636,6 +8213,13 @@
     },
     "speed": {
      "label": "Tốc độ"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
@@ -4667,14 +8251,43 @@
    "description": "Đẩy hình ảnh của lớp ra thành một khối đặc; các mặt bên lấy màu bên trong.",
    "name": "Đùn raster",
    "params": {
+    "alElev": {
+     "label": "Độ cao"
+    },
+    "alLight": {
+     "label": "Hướng"
+    },
+    "alZ": {
+     "label": "Vị trí Z"
+    },
+    "ambient": {
+     "label": "Ánh sáng môi trường"
+    },
     "depth": {
      "label": "Độ sâu"
+    },
+    "glossiness": {
+     "label": "Độ sắc nét điểm sáng"
     },
     "interior": {
      "label": "Màu bên trong"
     },
     "light": {
-     "label": "Góc sáng"
+     "label": "Góc ánh sáng"
+    },
+    "lightColor": {
+     "label": "Màu ánh sáng"
+    },
+    "lightHeight": {
+     "label": "Độ cao ánh sáng"
+    },
+    "lighting": {
+     "label": "Chiếu sáng",
+     "options": [
+      "Cổ điển",
+      "Mềm",
+      "Trực tiếp"
+     ]
     },
     "perspective": {
      "label": "Phối cảnh"
@@ -4695,10 +8308,42 @@
      "label": "Tỷ lệ"
     },
     "shading": {
-     "label": "Đổ sáng"
+     "label": "Đổ bóng"
     },
     "shine": {
      "label": "Độ bóng"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "widthRatio": {
+     "label": "Chiều rộng"
+    },
+    "heightRatio": {
+     "label": "Chiều cao"
+    },
+    "fade": {
+     "label": "Mờ dần"
+    },
+    "mixStyle": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "interiorMix": {
+     "label": "Bên trong"
+    },
+    "fadeColor": {
+     "label": "Màu mờ dần"
+    },
+    "rounded": {
+     "label": "Cạnh bo tròn"
     }
    },
    "shortcuts": {
@@ -4736,6 +8381,13 @@
     },
     "scale": {
      "label": "Tỷ lệ"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
@@ -4752,8 +8404,18 @@
     "color": {
      "label": "Màu"
     },
+    "grown": {
+     "label": "Tỷ lệ"
+    },
     "intensity": {
      "label": "Cường độ"
+    },
+    "look": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     },
     "reach": {
      "label": "Độ dài"
@@ -4774,14 +8436,24 @@
    }
   },
   "reorient360": {
+   "aliases": [
+    "Định hướng lại hình cầu 360°"
+   ],
    "description": "Xoay một lớp toàn cảnh 360° bên trong hình cầu của nó, để cân đường chân trời hoặc đổi hướng phía trước.",
-   "name": "Định hướng lại hình cầu 360°",
+   "name": "Định hướng lại hình cầu 360º",
    "params": {
     "pitch": {
      "label": "Góc dọc"
     },
     "roll": {
      "label": "Góc xoay"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     },
     "yaw": {
      "label": "Góc ngang"
@@ -4807,6 +8479,13 @@
     "scale": {
      "label": "Tỷ lệ"
     },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "time": {
      "label": "Thời gian"
     }
@@ -4826,9 +8505,9 @@
      "label": "Làm mượt",
      "options": [
       "Tuyến tính",
-      "Vào mượt",
-      "Ra mượt",
-      "Vào ra mượt"
+      "Vào chậm",
+      "Ra chậm",
+      "Vào và ra chậm"
      ]
     },
     "end": {
@@ -4885,6 +8564,13 @@
     "start": {
      "label": "Bắt đầu"
     },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "tangent": {
      "label": "Tiếp tuyến"
     }
@@ -4894,17 +8580,31 @@
    "description": "Thay thế màu này bằng màu khác. Alpha điều khiển cường độ thay thế; Khóa độ sáng giữ nguyên vùng sáng và vùng tối của bản gốc.",
    "name": "Thay màu",
    "params": {
+    "alight": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "alpha": {
      "label": "Alpha"
     },
     "choke": {
      "label": "Siết"
     },
-    "feather": {
-     "label": "Làm mềm"
-    },
     "lockLuminance": {
      "label": "Khóa độ sáng"
+    },
+    "match": {
+     "label": "So khớp",
+     "options": [
+      "RGB",
+      "Sắc màu"
+     ]
+    },
+    "softness": {
+     "label": "Làm mềm"
     },
     "source": {
      "label": "Màu cần thay"
@@ -4912,7 +8612,7 @@
     "target": {
      "label": "Màu mới"
     },
-    "threshold": {
+    "tolerance": {
      "label": "Ngưỡng"
     }
    }
@@ -4964,7 +8664,7 @@
    }
   },
   "rgbsplit": {
-   "description": "Tách kênh đỏ, lục và lam: kênh Trung tâm đứng yên, hai kênh còn lại dịch ngược hướng nhau theo Góc. Light cộng màu đã dịch, Dark giữ màu đặc, Mask chỉ giữ nơi cả ba kênh trùng nhau và Luma làm viền càng sáng càng đục.",
+   "description": "Tách các kênh đỏ, lục và lam: kênh chọn ở Kênh tâm đứng yên, hai kênh còn lại dịch ngược chiều nhau theo Góc. Sáng cộng các màu đã dịch, Tối giữ màu đặc, Mặt nạ chỉ giữ chỗ cả ba kênh trùng nhau và Luma làm viền càng sáng càng đục. Trung bình làm mỗi điểm đục theo tỷ lệ số kênh phủ lên nó.",
    "name": "Tách RGB",
    "params": {
     "angle": {
@@ -4978,17 +8678,25 @@
       "B"
      ]
     },
-    "mode": {
+    "split": {
      "label": "Chế độ",
      "options": [
       "Sáng",
       "Tối",
       "Mặt nạ",
-      "Luma"
+      "Luma",
+      "Luma Alpha"
      ]
     },
     "strength": {
      "label": "Cường độ"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
@@ -4996,20 +8704,14 @@
    "description": "Vẽ một dải ruy băng xoắn với độ rộng thay đổi trên các phần đục của lớp; tạo keyframe cho Pha để dải chuyển động, hoặc khoét nó ra khỏi lớp.",
    "name": "Ruy băng",
    "params": {
-    "angle": {
-     "label": "Góc"
+    "amplitude": {
+     "label": "Biên độ"
     },
     "color": {
      "label": "Màu"
     },
-    "frequency": {
-     "label": "Tần số"
-    },
-    "magnitude": {
-     "label": "Biên độ"
-    },
-    "offset": {
-     "label": "Độ lệch"
+    "legacy": {
+     "label": "Tọa độ kiểu cũ"
     },
     "phase": {
      "label": "Pha"
@@ -5017,17 +8719,107 @@
     "punch": {
      "label": "Khoét lỗ"
     },
-    "smoothing": {
+    "shift": {
+     "label": "Độ lệch"
+    },
+    "soften": {
      "label": "Làm mượt"
+    },
+    "tilt": {
+     "label": "Góc"
     },
     "tint": {
      "label": "Màu nhuộm"
     },
     "tintAmount": {
-     "label": "Mức nhuộm màu"
+     "label": "Màu nhuộm"
+    },
+    "waves": {
+     "label": "Tần số"
     },
     "width": {
      "label": "Độ rộng"
+    }
+   }
+  },
+  "ring": {
+   "description": "Quấn lớp quanh một chiếc vòng có mặt phẳng, như một đoạn ống ngắn, có ánh sáng và chiều sâu.",
+   "name": "Vòng",
+   "params": {
+    "alZ": {
+     "label": "Vị trí Z"
+    },
+    "ambient": {
+     "label": "Ánh sáng môi trường"
+    },
+    "height": {
+     "label": "Độ dài"
+    },
+    "intensity": {
+     "label": "Cường độ sáng"
+    },
+    "lightColor": {
+     "label": "Màu"
+    },
+    "lightDepth": {
+     "label": "Độ cao"
+    },
+    "lightDir": {
+     "label": "Hướng"
+    },
+    "orientA": {
+     "label": "Hướng α"
+    },
+    "orientB": {
+     "label": "Hướng β"
+    },
+    "orientG": {
+     "label": "Hướng γ"
+    },
+    "position": {
+     "label": "Vị trí"
+    },
+    "radius": {
+     "label": "Bán kính"
+    },
+    "rotX": {
+     "label": "Xoay X"
+    },
+    "rotY": {
+     "label": "Xoay Y"
+    },
+    "rotZ": {
+     "label": "Xoay Z"
+    },
+    "scale": {
+     "label": "Tỷ lệ"
+    },
+    "shine": {
+     "label": "Độ bóng"
+    },
+    "smoothing": {
+     "label": "Độ mượt"
+    },
+    "spec": {
+     "label": "Độ phản xạ"
+    },
+    "texAngle": {
+     "label": "Góc kết cấu"
+    },
+    "texCrop": {
+     "label": "Xén"
+    },
+    "texMirror": {
+     "label": "Lật gương"
+    },
+    "texRepeatX": {
+     "label": "Lặp lại X"
+    },
+    "texRepeatY": {
+     "label": "Lặp lại Y"
+    },
+    "thickness": {
+     "label": "Chiều rộng"
     }
    }
   },
@@ -5056,20 +8848,35 @@
     "blur": {
      "label": "Viền"
     },
+    "detail": {
+     "label": "Chi tiết"
+    },
     "evolution": {
      "label": "Tiến hóa"
+    },
+    "inside": {
+     "label": "Giữ phần bên trong"
     },
     "octaves": {
      "label": "Số bậc"
     },
-    "roughness": {
-     "label": "Độ nhám"
-    },
-    "scale": {
-     "label": "Tỷ lệ"
-    },
     "seed": {
      "label": "Hạt giống"
+    },
+    "strength": {
+     "label": "Cường độ"
+    }
+   }
+  },
+  "saturationvibrance": {
+   "description": "Làm màu đậm hơn hoặc nhạt hơn. Độ rực tăng nhẹ các màu xỉn và để nguyên các màu đậm.",
+   "name": "Độ bão hòa / Độ rực",
+   "params": {
+    "saturation": {
+     "label": "Độ bão hòa"
+    },
+    "vibrance": {
+     "label": "Độ sống động"
     }
    }
   },
@@ -5355,11 +9162,18 @@
    "description": "Áp dụng mặt nạ unsharp với vùng lân cận 3x3 để làm nổi chi tiết nhỏ.",
    "name": "Làm nét",
    "params": {
-    "amount": {
-     "label": "Cường độ"
-    },
     "radius": {
      "label": "Bán kính"
+    },
+    "sharpness": {
+     "label": "Cường độ"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
@@ -5414,6 +9228,14 @@
     },
     "starSize": {
      "label": "Kích thước"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Khối",
+      "Tròn"
+     ]
     }
    }
   },
@@ -5434,13 +9256,31 @@
    "name": "Vát mượt",
    "params": {
     "angle": {
-     "label": "Góc chiếu sáng"
+     "label": "Góc ánh sáng"
+    },
+    "angle_d": {
+     "label": "Góc khuếch tán"
+    },
+    "angle_s": {
+     "label": "Góc phản chiếu"
     },
     "blur": {
-     "label": "Kích thước"
+     "label": "Bán kính"
+    },
+    "color_d": {
+     "label": "Màu khuếch tán"
+    },
+    "color_s": {
+     "label": "Màu phản chiếu"
     },
     "depth": {
      "label": "Độ sâu"
+    },
+    "elevation_d": {
+     "label": "Độ cao khuếch tán"
+    },
+    "elevation_s": {
+     "label": "Độ cao phản chiếu"
     },
     "highlight": {
      "label": "Vùng sáng"
@@ -5448,8 +9288,24 @@
     "intensity": {
      "label": "Cường độ"
     },
+    "intensity_d": {
+     "label": "Cường độ khuếch tán"
+    },
+    "intensity_s": {
+     "label": "Cường độ phản chiếu"
+    },
     "shadow": {
      "label": "Bóng"
+    },
+    "spec": {
+     "label": "Hệ số phản chiếu"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
@@ -5472,9 +9328,6 @@
     "blend": {
      "label": "Hòa trộn"
     },
-    "blur": {
-     "label": "Kích thước"
-    },
     "brightness": {
      "label": "Độ sáng"
     },
@@ -5484,14 +9337,34 @@
     "contrast": {
      "label": "Độ tương phản"
     },
+    "diffusion": {
+     "label": "Khuếch tán"
+    },
+    "falloff": {
+     "label": "Độ suy giảm",
+     "options": [
+      "Đều",
+      "Lớp"
+     ]
+    },
+    "highlightRolloff": {
+     "label": "Suy giảm vùng sáng"
+    },
     "highlights": {
      "label": "Vùng sáng"
     },
     "opacity": {
-     "label": "Độ mờ"
+     "label": "Alpha"
     },
     "outside": {
      "label": "Phát sáng bên ngoài"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
@@ -5542,15 +9415,87 @@
     }
    }
   },
+  "spectralmap": {
+   "description": "Tô lại ảnh theo độ sáng bằng một dải quang phổ ba màu. Lặp lại chạy qua nhiều lần hơn, Pha dịch nó và Nén làm mỗi dải rộng ra.",
+   "name": "Bản đồ quang phổ",
+   "params": {
+    "alpha": {
+     "label": "Alpha"
+    },
+    "blueColor": {
+     "label": "Màu 3"
+    },
+    "greenColor": {
+     "label": "Màu 2"
+    },
+    "phase": {
+     "label": "Pha"
+    },
+    "redColor": {
+     "label": "Màu 1"
+    },
+    "repeat": {
+     "label": "Số lần lặp"
+    },
+    "reverse": {
+     "label": "Đảo ngược"
+    },
+    "saturation": {
+     "label": "Độ bão hòa"
+    },
+    "scaleBrightness": {
+     "label": "Nhân độ sáng"
+    },
+    "squeeze": {
+     "label": "Siết"
+    }
+   }
+  },
   "spherize": {
    "description": "Bọc lớp lên hình cầu bằng phép chiếu trực diện hoặc kết cấu equirectangular.",
    "name": "Tạo cầu",
    "params": {
+    "alElev": {
+     "label": "Độ cao"
+    },
+    "alLight": {
+     "label": "Hướng"
+    },
+    "alZ": {
+     "label": "Vị trí Z"
+    },
+    "alight": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "ambient": {
+     "label": "Ánh sáng môi trường"
+    },
     "coverage": {
      "label": "Độ phủ"
     },
+    "glossiness": {
+     "label": "Độ sắc nét điểm sáng"
+    },
     "light": {
-     "label": "Góc chiếu sáng"
+     "label": "Góc ánh sáng"
+    },
+    "lightColor": {
+     "label": "Màu ánh sáng"
+    },
+    "lightHeight": {
+     "label": "Độ cao ánh sáng"
+    },
+    "lighting": {
+     "label": "Chiếu sáng",
+     "options": [
+      "Cổ điển",
+      "Mềm",
+      "Trực tiếp"
+     ]
     },
     "perspective": {
      "label": "Phối cảnh"
@@ -5584,7 +9529,59 @@
      "label": "Đổ bóng"
     },
     "shine": {
-     "label": "Độ sáng bóng"
+     "label": "Độ bóng"
+    },
+    "texAnchor": {
+     "label": "Điểm neo kết cấu",
+     "options": [
+      "Tâm",
+      "Góc"
+     ]
+    },
+    "texAngle": {
+     "label": "Góc kết cấu"
+    },
+    "texCrop": {
+     "label": "Xén kết cấu"
+    },
+    "texMirror": {
+     "label": "Lật gương"
+    },
+    "texMode": {
+     "label": "Kết cấu",
+     "options": [
+      "Vừa khít",
+      "Lát",
+      "Kéo giãn"
+     ]
+    },
+    "texOffset": {
+     "label": "Độ lệch kết cấu"
+    },
+    "texRepeatX": {
+     "label": "Lặp lại X"
+    },
+    "texRepeatY": {
+     "label": "Lặp lại Y"
+    },
+    "texTwirl": {
+     "label": "Xoáy"
+    },
+    "texFit": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "orientA": {
+     "label": "Hướng α"
+    },
+    "orientB": {
+     "label": "Hướng β"
+    },
+    "orientG": {
+     "label": "Hướng γ"
     }
    }
   },
@@ -5614,6 +9611,13 @@
    "params": {
     "rpm": {
      "label": "RPM"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
@@ -5623,6 +9627,13 @@
    "params": {
     "center": {
      "label": "Tâm"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     },
     "sweep": {
      "label": "Góc"
@@ -5684,8 +9695,11 @@
    }
   },
   "splittone": {
+   "aliases": [
+    "Tách tông"
+   ],
    "description": "Nhuộm vùng tối sang một tông màu và vùng sáng sang tông khác, giữ nguyên đen, trắng và độ sáng. Cấp độ vùng tối uốn đường cong độ sáng và Cấp độ vùng sáng dời điểm bắt đầu màu vùng sáng. Kiểu Bản đồ chuyển màu cho mỗi điểm ảnh một màu chỉ từ độ sáng của nó.",
-   "name": "Tách tông",
+   "name": "Màu nóng",
    "params": {
     "highlightAmount": {
      "label": "Mức vùng sáng"
@@ -5727,7 +9741,14 @@
     "feather": {
      "label": "Làm mềm"
     },
-    "saturation": {
+    "grey": {
+     "label": "Xám",
+     "options": [
+      "HD",
+      "SD"
+     ]
+    },
+    "sat": {
      "label": "Độ bão hòa"
     },
     "threshold": {
@@ -5735,8 +9756,100 @@
     }
    }
   },
+  "spritecontroller": {
+   "aliases": [
+    "Sprite Controller",
+    "Joystick",
+    "Nhân vật game"
+   ],
+   "description": "Biến một lớp hình ảnh thành nhân vật game 2D. Chạm Mở bộ điều khiển để thêm sprite cho lúc đứng yên và lúc đi lên, xuống, trái, phải, rồi nhấn Ghi và điều khiển bằng joystick (phím mũi tên hoặc WASD trên máy tính, Shift để chạy). Nhân vật đi với tốc độ riêng tính bằng pixel mỗi giây và đường đi được lưu thành keyframe vị trí, nên phát lại và xuất giống như mọi chuyển động khác. Sprite phù hợp tự phát khi nhân vật di chuyển. Chạy và Chạy nước rút thêm các tốc độ nhanh hơn, còn tường 2D Collider sẽ chặn nhân vật lại.",
+   "name": "Điều khiển sprite 2D",
+   "params": {
+    "directions": {
+     "label": "Hướng",
+     "options": [
+      "Lên, Xuống, Trái, Phải",
+      "Trái và Phải",
+      "Chỉ keyframe"
+     ]
+    },
+    "hitSize": {
+     "label": "Kích thước va chạm"
+    },
+    "moveFrom": {
+     "label": "Di chuyển từ"
+    },
+    "pixelArt": {
+     "label": "Điểm ảnh sắc nét"
+    },
+    "run": {
+     "label": "Chạy"
+    },
+    "runSpeed": {
+     "label": "Tốc độ chạy"
+    },
+    "sprint": {
+     "label": "Chạy nước rút"
+    },
+    "sprintSpeed": {
+     "label": "Tốc độ chạy nước rút"
+    },
+    "stopped": {
+     "label": "Khi dừng",
+     "options": [
+      "Nhìn hướng cuối",
+      "Đứng yên"
+     ]
+    },
+    "walkSpeed": {
+     "label": "Tốc độ đi bộ"
+    }
+   }
+  },
+  "spritecorruption": {
+   "description": "Xé nhân vật hoặc lớp thành các lát ngang nhấp nháy với tách kênh RGB, khối bị hoán đổi hoặc đảo ngược, dải phản chiếu và nhiễu tĩnh theo từng đợt đột ngột.",
+   "name": "Hỏng sprite",
+   "params": {
+    "blockSize": {
+     "label": "Kích thước khối"
+    },
+    "blocks": {
+     "label": "Khối"
+    },
+    "burst": {
+     "label": "Đợt"
+    },
+    "channelSplit": {
+     "label": "Tách kênh"
+    },
+    "density": {
+     "label": "Mật độ"
+    },
+    "offsetMax": {
+     "label": "Độ lệch tối đa"
+    },
+    "offsetMin": {
+     "label": "Độ lệch tối thiểu"
+    },
+    "pixelSnap": {
+     "label": "Bám điểm ảnh"
+    },
+    "rate": {
+     "label": "Tốc độ"
+    },
+    "seed": {
+     "label": "Hạt giống"
+    },
+    "slices": {
+     "label": "Lát cắt"
+    },
+    "staticAmount": {
+     "label": "Nhiễu tĩnh"
+    }
+   }
+  },
   "squeeze": {
-   "description": "Ép phần giữa của lớp vào trong với Cường độ dương và phồng ra ngoài với Cường độ âm. Kiểu cũ giữ nguyên hình dạng của dự án cũ.",
+   "description": "Ép phần giữa của lớp vào trong với Cường độ dương và phồng ra ngoài với Cường độ âm. Kiểu cũ giữ nguyên hình dạng của các dự án cũ. Đồng hồ cát còn đẩy phần giữa của cạnh trên và cạnh dưới ra ngoài.",
    "name": "Ép",
    "params": {
     "amount": {
@@ -5746,7 +9859,23 @@
      "label": "Hình dạng",
      "options": [
       "Ép/Phồng",
-      "Kiểu cũ"
+      "Kiểu cũ",
+      "Đồng hồ cát"
+     ]
+    }
+   }
+  },
+  "stabilizer": {
+   "description": "Làm vững lớp video bị rung. Chọn Thấp, Vừa hoặc Cao, chuyển động máy quay của clip được đo một lần và lưu cùng dự án; sau đó hình được dịch và xoay ngược chiều rung, với độ phóng vừa đủ để che các cạnh. Mức càng cao hình càng vững.",
+   "name": "Bộ ổn định",
+   "params": {
+    "stabilization": {
+     "label": "Ổn định",
+     "options": [
+      "Tắt",
+      "Thấp",
+      "Vừa",
+      "Cao"
      ]
     }
    }
@@ -5781,6 +9910,13 @@
     "color": {
      "label": "Màu"
     },
+    "edgeStyle": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "points": {
      "label": "Số điểm"
     },
@@ -5814,14 +9950,91 @@
    }
   },
   "starpolyhedron": {
-   "description": "Đặt lớp lên một ngôi sao tạo từ hai kim tự tháp chéo nhau.",
+   "description": "Đặt lớp lên một ngôi sao có các cánh nhô lên thành gờ ở phía trước và phía sau, có ánh sáng và chiều sâu.",
    "name": "Đa diện sao",
    "params": {
+    "alAmbient": {
+     "label": "Ánh sáng môi trường"
+    },
+    "alColor": {
+     "label": "Màu"
+    },
+    "alCrop": {
+     "label": "Xén"
+    },
+    "alMirror": {
+     "label": "Lật gương"
+    },
+    "alPos": {
+     "label": "Vị trí"
+    },
+    "alRepeatX": {
+     "label": "Lặp lại X"
+    },
+    "alRepeatY": {
+     "label": "Lặp lại Y"
+    },
+    "alScale": {
+     "label": "Tỷ lệ"
+    },
+    "alShine": {
+     "label": "Độ bóng"
+    },
+    "alTexAngle": {
+     "label": "Góc kết cấu"
+    },
+    "alZ": {
+     "label": "Vị trí Z"
+    },
+    "ambient": {
+     "label": "Ánh sáng môi trường"
+    },
+    "glossiness": {
+     "label": "Độ sắc nét điểm sáng"
+    },
+    "intensity": {
+     "label": "Cường độ sáng"
+    },
     "light": {
-     "label": "Góc sáng"
+     "label": "Góc ánh sáng"
+    },
+    "lightColor": {
+     "label": "Màu ánh sáng"
+    },
+    "lightDepth": {
+     "label": "Độ cao"
+    },
+    "lightDir": {
+     "label": "Hướng"
+    },
+    "lightHeight": {
+     "label": "Độ cao ánh sáng"
+    },
+    "lighting": {
+     "label": "Chiếu sáng",
+     "options": [
+      "Cổ điển",
+      "Mềm",
+      "Trực tiếp"
+     ]
+    },
+    "orientA": {
+     "label": "Hướng α"
+    },
+    "orientB": {
+     "label": "Hướng β"
+    },
+    "orientG": {
+     "label": "Hướng γ"
     },
     "perspective": {
      "label": "Phối cảnh"
+    },
+    "pointLength": {
+     "label": "Độ dài cánh"
+    },
+    "points": {
+     "label": "Số điểm"
     },
     "position": {
      "label": "Vị trí"
@@ -5845,7 +10058,69 @@
      "label": "Đổ bóng"
     },
     "shine": {
-     "label": "Độ lấp lánh"
+     "label": "Độ bóng"
+    },
+    "smoothing": {
+     "label": "Độ mượt"
+    },
+    "spec": {
+     "label": "Độ phản xạ"
+    },
+    "starDepth": {
+     "label": "Độ sâu"
+    },
+    "starSize": {
+     "label": "Kích thước"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "texAnchor": {
+     "label": "Điểm neo kết cấu",
+     "options": [
+      "Tâm",
+      "Góc"
+     ]
+    },
+    "texAngle": {
+     "label": "Góc kết cấu"
+    },
+    "texCrop": {
+     "label": "Xén kết cấu"
+    },
+    "texMirror": {
+     "label": "Lật gương"
+    },
+    "texMode": {
+     "label": "Kết cấu",
+     "options": [
+      "Vừa khít",
+      "Lát",
+      "Kéo giãn"
+     ]
+    },
+    "texOffset": {
+     "label": "Độ lệch kết cấu"
+    },
+    "texRepeatX": {
+     "label": "Lặp lại X"
+    },
+    "texRepeatY": {
+     "label": "Lặp lại Y"
+    },
+    "texTwirl": {
+     "label": "Xoáy"
+    },
+    "texFit": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
@@ -5853,14 +10128,50 @@
    "description": "Cắt lớp thành hình ngôi sao và tạo chiều sâu.",
    "name": "Lăng kính sao",
    "params": {
+    "alElev": {
+     "label": "Độ cao"
+    },
+    "alLight": {
+     "label": "Hướng"
+    },
+    "alZ": {
+     "label": "Vị trí Z"
+    },
+    "alight": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "ambient": {
+     "label": "Ánh sáng môi trường"
+    },
     "depth": {
      "label": "Độ sâu"
+    },
+    "glossiness": {
+     "label": "Độ sắc nét điểm sáng"
     },
     "inner": {
      "label": "Bán kính trong"
     },
     "light": {
-     "label": "Góc sáng"
+     "label": "Góc ánh sáng"
+    },
+    "lightColor": {
+     "label": "Màu ánh sáng"
+    },
+    "lightHeight": {
+     "label": "Độ cao ánh sáng"
+    },
+    "lighting": {
+     "label": "Chiếu sáng",
+     "options": [
+      "Cổ điển",
+      "Mềm",
+      "Trực tiếp"
+     ]
     },
     "perspective": {
      "label": "Phối cảnh"
@@ -5890,10 +10201,79 @@
      "label": "Đổ bóng"
     },
     "shine": {
-     "label": "Độ lấp lánh"
+     "label": "Độ bóng"
     },
     "smoothing": {
-     "label": "Làm mượt"
+     "label": "Độ mượt"
+    },
+    "starStyle": {
+     "label": "Kiểu",
+     "options": [
+      "Phẳng",
+      "Nhọn"
+     ]
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "texAnchor": {
+     "label": "Điểm neo kết cấu",
+     "options": [
+      "Tâm",
+      "Góc"
+     ]
+    },
+    "texAngle": {
+     "label": "Góc kết cấu"
+    },
+    "texCrop": {
+     "label": "Xén kết cấu"
+    },
+    "texMirror": {
+     "label": "Lật gương"
+    },
+    "texMode": {
+     "label": "Kết cấu",
+     "options": [
+      "Vừa khít",
+      "Lát",
+      "Kéo giãn"
+     ]
+    },
+    "texOffset": {
+     "label": "Độ lệch kết cấu"
+    },
+    "texRepeatX": {
+     "label": "Lặp lại X"
+    },
+    "texRepeatY": {
+     "label": "Lặp lại Y"
+    },
+    "texTwirl": {
+     "label": "Xoáy"
+    },
+    "texFit": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "orientA": {
+     "label": "Hướng α"
+    },
+    "orientB": {
+     "label": "Hướng β"
+    },
+    "orientG": {
+     "label": "Hướng γ"
+    },
+    "rounded": {
+     "label": "Cạnh bo tròn"
     }
    }
   },
@@ -5909,24 +10289,55 @@
     }
    }
   },
+  "streakstrips": {
+   "description": "Cắt lớp thành các dải song song và kéo giãn một đường của hình ảnh trên mỗi dải, giống như bản quét bị lỗi.",
+   "name": "Dải kéo vệt",
+   "params": {
+    "alpha": {
+     "label": "Alpha"
+    },
+    "angle": {
+     "label": "Góc"
+    },
+    "count": {
+     "label": "Số lượng"
+    },
+    "maskToLayer": {
+     "label": "Mặt nạ theo lớp"
+    },
+    "phase": {
+     "label": "Pha"
+    }
+   }
+  },
   "stretch": {
    "description": "Cắt lớp theo một đường và kéo hai nửa ra xa, kéo giãn các điểm ảnh trên đường cắt vào khoảng trống.",
    "name": "Kéo giãn đoạn",
    "params": {
-    "angle": {
+    "cutAngle": {
      "label": "Góc"
-    },
-    "offset": {
-     "label": "Độ lệch"
     },
     "relative": {
      "label": "Đo theo kích thước lớp"
     },
+    "shift": {
+     "label": "Độ lệch"
+    },
+    "soften": {
+     "label": "Độ mượt"
+    },
+    "span": {
+     "label": "Kéo giãn"
+    },
     "spread": {
      "label": "Độ lan"
     },
-    "stretch": {
-     "label": "Kéo giãn"
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
@@ -5942,6 +10353,13 @@
     },
     "scale": {
      "label": "Tỷ lệ"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
@@ -5970,8 +10388,24 @@
     "smoothing": {
      "label": "Làm mượt"
     },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "width": {
      "label": "Chiều rộng"
+    }
+   }
+  },
+  "strokecolor": {
+   "description": "Tô các nét của lớp bằng một màu: viền của hình hoặc chữ, và mọi nét bút và cọ của bản vẽ.",
+   "name": "Màu nét viền",
+   "params": {
+    "color": {
+     "label": "Màu"
     }
    }
   },
@@ -5987,6 +10421,13 @@
     },
     "start": {
      "label": "Bắt đầu"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
@@ -6000,11 +10441,18 @@
     "angle2": {
      "label": "Góc 2"
     },
-    "frequency": {
+    "freq": {
      "label": "Tần số"
     },
     "phase": {
      "label": "Pha"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     },
     "wave": {
      "label": "Dạng sóng",
@@ -6012,6 +10460,89 @@
       "Hình sin",
       "Hình tam giác"
      ]
+    }
+   }
+  },
+  "tablet3d": {
+   "aliases": [
+    "Mockup"
+   ],
+   "description": "Hiển thị lớp với màu thật trên màn hình của một máy tính bảng 3D. Xoay bằng tay hoặc bằng keyframe. Dùng được với ảnh, video, văn bản và nhóm.",
+   "name": "Tablet 3D",
+   "params": {
+    "border": {
+     "label": "Viền"
+    },
+    "brightness": {
+     "label": "Độ sáng khung"
+    },
+    "camera": {
+     "label": "Camera trước"
+    },
+    "color": {
+     "label": "Màu khung"
+    },
+    "direction": {
+     "label": "Hướng",
+     "options": [
+      "Tự động",
+      "Dọc",
+      "Ngang"
+     ]
+    },
+    "fit": {
+     "label": "Ảnh",
+     "options": [
+      "Lấp đầy",
+      "Vừa khít",
+      "Kéo giãn"
+     ]
+    },
+    "lean": {
+     "label": "Ngả ra sau"
+    },
+    "light": {
+     "label": "Góc sáng"
+    },
+    "perspective": {
+     "label": "Phối cảnh"
+    },
+    "position": {
+     "label": "Vị trí"
+    },
+    "ratio": {
+     "label": "Tỷ lệ"
+    },
+    "reflection": {
+     "label": "Phản chiếu"
+    },
+    "rotX": {
+     "label": "Xoay X"
+    },
+    "rotY": {
+     "label": "Xoay Y"
+    },
+    "rotZ": {
+     "label": "Xoay Z"
+    },
+    "scale": {
+     "label": "Tỷ lệ"
+    },
+    "screenColor": {
+     "label": "Màu màn hình"
+    },
+    "shadow": {
+     "label": "Bóng"
+    },
+    "shape": {
+     "label": "Dạng màn hình",
+     "options": [
+      "Theo ảnh",
+      "Tỷ lệ riêng"
+     ]
+    },
+    "softness": {
+     "label": "Độ mềm của bóng"
     }
    }
   },
@@ -6065,7 +10596,9 @@
       "Robot",
       "Chít chít",
       "Máy đánh chữ",
-      "Chiptune"
+      "Chiptune",
+      "Bộ xương",
+      "Âm thanh tùy chỉnh"
      ]
     },
     "volume": {
@@ -6132,6 +10665,62 @@
     }
    }
   },
+  "textphysics": {
+   "description": "Làm các chữ rơi theo trọng lực và vỡ tan khi chạm cạnh màn hình, sàn hoặc một lớp khác. Mặc định dùng Cạnh màn hình; chọn Sàn để chỉnh độ cao sàn, hoặc Lớp để va chạm với một lớp khác trong dự án.",
+   "name": "Vật lý văn bản",
+   "params": {
+    "bounce": {
+     "label": "Nảy"
+    },
+    "colliderLayer": {
+     "label": "Lớp"
+    },
+    "colliderMode": {
+     "label": "Va chạm",
+     "options": [
+      "Sàn",
+      "Lớp",
+      "Cạnh màn hình"
+     ]
+    },
+    "fadeAfterImpact": {
+     "label": "Mờ dần"
+    },
+    "fadeDelay": {
+     "label": "Độ trễ mờ dần"
+    },
+    "fadeDuration": {
+     "label": "Thời lượng mờ dần"
+    },
+    "floorY": {
+     "label": "Độ cao sàn"
+    },
+    "friction": {
+     "label": "Ma sát"
+    },
+    "gravity": {
+     "label": "Trọng lực"
+    },
+    "gravityAngle": {
+     "label": "Hướng"
+    },
+    "seed": {
+     "label": "Seed"
+    },
+    "shatterForce": {
+     "label": "Lực phân tán"
+    },
+    "solidUntilImpact": {
+     "label": "Cứng cho đến khi va chạm"
+    },
+    "spin": {
+     "label": "Xoay"
+    },
+    "startTime": {
+     "label": "Thời điểm bắt đầu"
+    }
+   }
+  },
   "textprogress": {
    "description": "Hiển thị văn bản giữa Bắt đầu và Kết thúc, theo ký tự, từ hoặc dòng, kèm tùy chọn mờ dần, trượt, thay đổi tỷ lệ hoặc làm mờ.",
    "name": "Tiến trình văn bản",
@@ -6174,6 +10763,13 @@
     "start": {
      "label": "Bắt đầu"
     },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "unit": {
      "label": "Dựa trên",
      "options": [
@@ -6201,7 +10797,7 @@
      "label": "Tùy chỉnh"
     },
     "charset": {
-     "label": "Ký tự",
+     "label": "Bộ ký tự",
      "options": [
       "Chữ cái",
       "Chữ in hoa",
@@ -6313,51 +10909,79 @@
     "wobbly": "Lảo đảo"
    }
   },
+  "textspacing": {
+   "description": "Thay đổi khoảng cách giữa các chữ cái và giữa các dòng của lớp văn bản. Khoảng cách chữ giãn các chữ ra xa nhau, hoặc kéo chúng sát lại khi dưới 0%. Khoảng cách dòng đặt độ xa giữa các dòng: 100% là bình thường và 200% là gấp đôi. Đặt keyframe cho một trong hai để tạo chuyển động cho khoảng cách.",
+   "name": "Giãn cách văn bản",
+   "params": {
+    "letterspacing": {
+     "label": "Khoảng cách chữ"
+    },
+    "linespacing": {
+     "label": "Khoảng cách dòng"
+    }
+   }
+  },
   "texttransform": {
-   "description": "Di chuyển, thu phóng, xoay, làm mờ dần và nhuộm màu chữ cái, từ hoặc dòng trong một phạm vi. Anchor đặt việc thu phóng và xoay dùng từng thành phần hay tâm của lớp. Di chuyển phạm vi bằng Offset để thay đổi lan dần qua văn bản.",
+   "description": "Di chuyển, thu phóng, xoay, làm mờ dần và nhuộm màu chữ cái, từ hoặc dòng trong một phạm vi. Anchor đặt việc thu phóng và xoay dùng từng thành phần hay tâm của lớp. Di chuyển phạm vi bằng Pha để thay đổi lan dần qua văn bản.",
    "name": "Biến đổi văn bản",
    "params": {
-    "anchor": {
+    "alpha": {
+     "label": "Độ mờ"
+    },
+    "anchorTo": {
      "label": "Điểm neo",
      "options": [
-      "Thành phần",
-      "Lớp"
+      "Lớp",
+      "Thành phần"
      ]
+    },
+    "curve": {
+     "label": "Hình dạng",
+     "options": [
+      "Vuông",
+      "Mượt",
+      "Tam giác",
+      "Tăng dần",
+      "Giảm dần",
+      "Tròn"
+     ]
+    },
+    "easeIn": {
+     "label": "Vào mượt"
+    },
+    "easeOut": {
+     "label": "Ra mượt"
     },
     "end": {
      "label": "Kết thúc"
     },
-    "offset": {
-     "label": "Độ lệch"
+    "fade": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     },
-    "opacity": {
-     "label": "Độ mờ"
+    "offset": {
+     "label": "Pha"
+    },
+    "overlap": {
+     "label": "Chồng lấp"
     },
     "position": {
-     "label": "Vị trí"
+     "label": "Độ lệch"
     },
     "randomOrder": {
      "label": "Thứ tự ngẫu nhiên"
     },
     "rotation": {
-     "label": "Xoay"
+     "label": "Góc"
     },
-    "scale": {
+    "scaleBy": {
      "label": "Tỷ lệ"
     },
     "seed": {
      "label": "Hạt giống"
-    },
-    "shape": {
-     "label": "Hình dạng",
-     "options": [
-      "Vuông",
-      "Tăng dần",
-      "Giảm dần",
-      "Tam giác",
-      "Tròn",
-      "Mượt"
-     ]
     },
     "smoothness": {
      "label": "Độ mượt"
@@ -6365,15 +10989,33 @@
     "start": {
      "label": "Bắt đầu"
     },
+    "stretch": {
+     "label": "Kéo giãn"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "tint": {
      "label": "Nhuộm màu"
     },
     "unit": {
-     "label": "Dựa trên",
+     "label": "Thành phần",
      "options": [
       "Ký tự",
       "Từ",
-      "Dòng"
+      "Dòng",
+      "Đường viền"
+     ]
+    },
+    "version": {
+     "label": "Phạm vi",
+     "options": [
+      "Cũ",
+      "Tiêu chuẩn"
      ]
     }
    },
@@ -6403,14 +11045,14 @@
       "Làm tối màu"
      ]
     },
+    "feather": {
+     "label": "Độ mềm"
+    },
     "invert": {
      "label": "Đảo ngược"
     },
     "level": {
      "label": "Ngưỡng"
-    },
-    "softness": {
-     "label": "Độ mềm"
     }
    }
   },
@@ -6439,6 +11081,20 @@
     "count": {
      "label": "Số lượng"
     },
+    "edgeStyle": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "edges": {
+     "label": "Mép",
+     "options": [
+      "Phản chiếu",
+      "Trong suốt"
+     ]
+    },
     "offset": {
      "label": "Độ lệch"
     },
@@ -6448,20 +11104,33 @@
     "rotation": {
      "label": "Xoay"
     },
+    "screenSpace": {
+     "label": "Không gian màn hình"
+    },
     "seed": {
      "label": "Mã ngẫu nhiên"
     },
     "stretch": {
      "label": "Kéo giãn"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
   "tiles": {
-   "description": "Lặp lại lớp để lấp đầy màn hình. Tăng Xén để tạo các ô nhỏ hơn, có thể lật, dịch hàng và xoay. Tỷ lệ cũ giữ nguyên dự án cũ.",
+   "description": "Lặp lại lớp để lấp đầy màn hình. Tăng Xén để ô nhỏ hơn, có thể thêm lật gương, lệch hàng và xoay. Tỷ lệ cũ giữ nguyên các dự án cũ. Bên trong ô giữ mỗi ô bằng kích thước lớp, rồi phóng to và xoay hình bên trong ô.",
    "name": "Ô lát",
    "params": {
     "angle": {
      "label": "Góc"
+    },
+    "growth": {
+     "label": "Lề lấy mẫu"
     },
     "mirror": {
      "label": "Lật gương"
@@ -6469,11 +11138,15 @@
     "offset": {
      "label": "Độ lệch"
     },
+    "sampleInset": {
+     "label": "Lề lấy mẫu"
+    },
     "sizing": {
      "label": "Kích thước",
      "options": [
       "Xén",
-      "Tỷ lệ cũ"
+      "Tỷ lệ cũ",
+      "Bên trong ô"
      ]
     },
     "vertical": {
@@ -6494,8 +11167,25 @@
     "count": {
      "label": "Số lượng"
     },
+    "edgeStyle": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "edges": {
+     "label": "Mép",
+     "options": [
+      "Phản chiếu",
+      "Trong suốt"
+     ]
+    },
     "offset": {
      "label": "Độ lệch"
+    },
+    "screenSpace": {
+     "label": "Không gian màn hình"
     },
     "seed": {
      "label": "Mã ngẫu nhiên"
@@ -6505,6 +11195,13 @@
     },
     "stretch": {
      "label": "Kéo giãn"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
@@ -6520,7 +11217,8 @@
       "MM:SS",
       "MM:SS.hh",
       "SS.hh",
-      "Khung hình"
+      "Khung hình",
+      "MM:SS:FF"
      ]
     },
     "offset": {
@@ -6539,11 +11237,57 @@
    }
   },
   "timequant": {
+   "aliases": [
+    "Tốc độ khung hình"
+   ],
    "description": "Làm lớp này chuyển động ở tốc độ khung hình thấp hơn, giống như cảnh quay bị giật hoặc stop-motion.",
-   "name": "Tốc độ khung hình",
+   "name": "Lượng tử hóa thời gian",
    "params": {
     "fps": {
-     "label": "Khung hình/giây"
+     "label": "Bước/giây"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    }
+   }
+  },
+  "timeslice": {
+   "aliases": [
+    "Quét khe",
+    "Dịch chuyển thời gian"
+   ],
+   "description": "Cắt khung hình thành các dải hoặc vòng và hiển thị lớp ở một thời điểm khác nhau trong từng phần, nên chuyển động bị lệch và nhòe qua các lát. Góc xoay các dải, Độ lệch khung hình dời từng lát theo thời gian, còn Làm mềm viền hòa các lát cạnh nhau. Dùng được cho video, ảnh, văn bản và hình dạng.",
+   "name": "Cắt lát thời gian",
+   "params": {
+    "angle": {
+     "label": "Góc"
+    },
+    "direction": {
+     "label": "Hướng",
+     "options": [
+      "Trái sang phải",
+      "Phải sang trái",
+      "Trên xuống dưới",
+      "Dưới lên trên",
+      "Từ tâm ra ngoài",
+      "Từ mép vào trong"
+     ]
+    },
+    "feather": {
+     "label": "Làm mềm viền"
+    },
+    "frames": {
+     "label": "Khung hình mỗi lát"
+    },
+    "offset": {
+     "label": "Độ lệch khung hình"
+    },
+    "slices": {
+     "label": "Số lát"
     }
    }
   },
@@ -6566,8 +11310,44 @@
    "description": "Uốn lớp quanh một vòng.",
    "name": "Vòng xuyến",
    "params": {
+    "alElev": {
+     "label": "Độ cao"
+    },
+    "alLight": {
+     "label": "Hướng"
+    },
+    "alZ": {
+     "label": "Vị trí Z"
+    },
+    "alight": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "ambient": {
+     "label": "Ánh sáng môi trường"
+    },
+    "glossiness": {
+     "label": "Độ sắc nét điểm sáng"
+    },
     "light": {
-     "label": "Góc chiếu sáng"
+     "label": "Góc ánh sáng"
+    },
+    "lightColor": {
+     "label": "Màu ánh sáng"
+    },
+    "lightHeight": {
+     "label": "Độ cao ánh sáng"
+    },
+    "lighting": {
+     "label": "Chiếu sáng",
+     "options": [
+      "Cổ điển",
+      "Mềm",
+      "Trực tiếp"
+     ]
     },
     "perspective": {
      "label": "Phối cảnh"
@@ -6596,8 +11376,60 @@
     "shine": {
      "label": "Độ bóng"
     },
+    "texAnchor": {
+     "label": "Điểm neo kết cấu",
+     "options": [
+      "Tâm",
+      "Góc"
+     ]
+    },
+    "texAngle": {
+     "label": "Góc kết cấu"
+    },
+    "texCrop": {
+     "label": "Xén kết cấu"
+    },
+    "texMirror": {
+     "label": "Lật gương"
+    },
+    "texMode": {
+     "label": "Kết cấu",
+     "options": [
+      "Vừa khít",
+      "Lát",
+      "Kéo giãn"
+     ]
+    },
+    "texOffset": {
+     "label": "Độ lệch kết cấu"
+    },
+    "texRepeatX": {
+     "label": "Lặp lại X"
+    },
+    "texRepeatY": {
+     "label": "Lặp lại Y"
+    },
     "thickness": {
      "label": "Độ dày"
+    },
+    "texTwirl": {
+     "label": "Xoáy"
+    },
+    "texFit": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "orientA": {
+     "label": "Hướng α"
+    },
+    "orientB": {
+     "label": "Hướng β"
+    },
+    "orientG": {
+     "label": "Hướng γ"
     }
    }
   },
@@ -6605,6 +11437,9 @@
    "description": "Lót đường hầm vô tận bằng lớp và bay xuyên qua. Pha dịch chuyển kết cấu dọc theo chiều dài.",
    "name": "Đường hầm",
    "params": {
+    "depth": {
+     "label": "Độ sâu"
+    },
     "fog": {
      "label": "Sương mù"
     },
@@ -6635,8 +11470,22 @@
     "speed": {
      "label": "Tốc độ"
     },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "twist": {
      "label": "Xoắn"
+    },
+    "wrapStyle": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
@@ -6644,6 +11493,13 @@
    "description": "Tô các phần mờ đục của lớp bằng nhiễu fractal mượt, dùng cho mây, khói hoặc bản đồ độ sáng.",
    "name": "Nhiễu loạn",
    "params": {
+    "alight": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "alpha": {
      "label": "Alpha"
     },
@@ -6696,6 +11552,13 @@
     },
     "stretch": {
      "label": "Kéo giãn"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
@@ -6703,6 +11566,9 @@
    "description": "Đẩy lớp theo nhiễu fractal mượt, dùng cho lửa, nước, hơi nóng hoặc các mép tự nhiên gồ ghề.",
    "name": "Biến dạng nhiễu loạn",
    "params": {
+    "axes": {
+     "label": "Kiểu"
+    },
     "bias": {
      "label": "Độ thiên lệch"
     },
@@ -6719,6 +11585,9 @@
     "evolution": {
      "label": "Tiến trình"
     },
+    "legacy": {
+     "label": "Tọa độ kiểu cũ"
+    },
     "octaves": {
      "label": "Số bậc"
     },
@@ -6731,26 +11600,53 @@
     "scale": {
      "label": "Tỷ lệ"
     },
+    "screenSpace": {
+     "label": "Không gian màn hình"
+    },
     "seed": {
      "label": "Hạt giống"
+    },
+    "singleAxis": {
+     "label": "Một trục"
     },
     "strength": {
      "label": "Độ mạnh"
     },
     "stretch": {
      "label": "Kéo giãn"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
   "twirl": {
-   "description": "Xoắn lớp quanh Tâm như xoáy nước, mạnh nhất ở giữa và giảm dần tại Bán kính (theo tỷ lệ kích thước lớp). Cường độ âm xoắn theo chiều ngược lại.",
+   "description": "Xoắn lớp quanh Tâm như xoáy nước, mạnh nhất ở giữa và giảm dần tới Bán kính (theo tỷ lệ kích thước lớp). Cường độ âm xoắn theo chiều ngược lại. Khi Đo theo Màn hình, Bán kính tính theo tỷ lệ màn hình và độ xoắn giảm dần mượt mà.",
    "name": "Xoáy",
    "params": {
     "center": {
      "label": "Tâm"
     },
+    "edgeStyle": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "radius": {
      "label": "Bán kính"
+    },
+    "reach": {
+     "label": "Đo theo",
+     "options": [
+      "Lớp",
+      "Màn hình"
+     ]
     },
     "strength": {
      "label": "Cường độ"
@@ -6758,20 +11654,87 @@
    }
   },
   "unsharpmask": {
-   "description": "Làm nét bằng cách cộng lại phần chênh lệch giữa lớp và bản sao đã làm mờ của nó. Cường độ đặt độ rộng vùng mờ, Mức đặt mức cộng lại, và Ngưỡng trên 50% sẽ bỏ qua khác biệt nhỏ.",
+   "description": "Làm nét bằng cách cộng lại phần chênh lệch giữa lớp và một bản sao đã làm mờ của nó. Cường độ đặt độ rộng của vùng mờ, Mức đặt lượng được cộng lại, còn Ngưỡng trên 50% bỏ qua các khác biệt nhỏ. Khi Màu mặt nạ là Đỏ, mặt nạ hiện màu đỏ ở những chỗ độ sáng chênh với bản sao làm mờ nhiều hơn phần Ngưỡng vượt quá 50%.",
    "name": "Mặt nạ làm nét",
    "params": {
     "amount": {
      "label": "Mức"
     },
-    "radius": {
+    "blurRadius": {
      "label": "Cường độ"
+    },
+    "maskColor": {
+     "label": "Màu mặt nạ",
+     "options": [
+      "Xám",
+      "Đỏ"
+     ]
     },
     "showMask": {
      "label": "Hiện mặt nạ"
     },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "threshold": {
      "label": "Ngưỡng"
+    }
+   }
+  },
+  "vaporize": {
+   "description": "Xóa lớp từ trên xuống theo từng hàng rời rạc và biến hình bóng bị xóa thành các hạt điểm ảnh trôi hoặc các vệt ngang tản ra, bay ra ngoài ranh giới lớp rồi mờ dần.",
+   "name": "Bốc hơi",
+   "params": {
+    "colorMode": {
+     "label": "Chế độ màu",
+     "options": [
+      "Màu bụi",
+      "Màu sprite"
+     ]
+    },
+    "density": {
+     "label": "Mật độ"
+    },
+    "driftAngle": {
+     "label": "Hướng trôi"
+    },
+    "driftDistance": {
+     "label": "Khoảng cách trôi"
+    },
+    "dustColor": {
+     "label": "Màu bụi"
+    },
+    "edgeSoftness": {
+     "label": "Độ mềm cạnh"
+    },
+    "linesPerStep": {
+     "label": "Đường mỗi bước"
+    },
+    "pixelSize": {
+     "label": "Kích thước điểm ảnh"
+    },
+    "progress": {
+     "label": "Tiến trình"
+    },
+    "seed": {
+     "label": "Hạt giống"
+    },
+    "speckLife": {
+     "label": "Tuổi thọ hạt"
+    },
+    "speckSize": {
+     "label": "Kích thước hạt"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Bụi",
+      "Đường"
+     ]
     }
    }
   },
@@ -6795,7 +11758,7 @@
      "label": "Dòng quét"
     },
     "seed": {
-     "label": "Seed"
+     "label": "Hạt giống"
     },
     "smear": {
      "label": "Nhòe"
@@ -6853,17 +11816,46 @@
    }
   },
   "viewer360": {
+   "aliases": [
+    "Trình xem 360°"
+   ],
    "description": "Hiển thị lớp toàn cảnh 360° qua một máy ảnh ảo mà bạn có thể xoay và thu phóng.",
-   "name": "Trình xem 360°",
+   "name": "Trình xem 360º",
    "params": {
+    "alight": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "eyeDistance": {
+     "label": "Khoảng cách"
+    },
     "fov": {
      "label": "Trường nhìn"
+    },
+    "frame": {
+     "label": "Tỷ lệ khung hình"
+    },
+    "mirror": {
+     "label": "Lật gương"
     },
     "pitch": {
      "label": "Xoay dọc"
     },
+    "projection": {
+     "label": "Đầu ra",
+     "options": [
+      "Góc nhìn",
+      "Toàn cảnh"
+     ]
+    },
     "roll": {
      "label": "Xoay nghiêng"
+    },
+    "scale": {
+     "label": "Tỷ lệ"
     },
     "yaw": {
      "label": "Xoay ngang"
@@ -6874,6 +11866,13 @@
    "description": "Làm tối lớp về phía các cạnh ngoài một hình bo tròn: Kích thước đặt hình dạng, Độ bo quyết định độ tròn, Làm mềm quyết định độ mềm của viền, Cường độ quyết định độ tối và Phủ màu quyết định mức áp màu. Đục lỗ giúp các cạnh trở nên trong suốt thay vào đó.",
    "name": "Tối góc",
    "params": {
+    "alight": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
     "color": {
      "label": "Màu"
     },
@@ -6904,10 +11903,96 @@
     }
    }
   },
+  "volumetricclouds": {
+   "description": "Tạo mây thể tích 3D bằng raymarching với ánh nắng có hướng, tán xạ bầu trời, chuyển động của gió, cùng chất lượng và độ phân giải có thể điều chỉnh để phát lại mượt theo thời gian thực.",
+   "name": "Mây thể tích",
+   "params": {
+    "camera": {
+     "label": "Camera XY"
+    },
+    "cameraTilt": {
+     "label": "Độ nghiêng camera"
+    },
+    "cameraYaw": {
+     "label": "Hướng camera"
+    },
+    "cameraZ": {
+     "label": "Độ sâu camera"
+    },
+    "coverage": {
+     "label": "Độ phủ"
+    },
+    "density": {
+     "label": "Mật độ"
+    },
+    "evolution": {
+     "label": "Tiến hóa"
+    },
+    "height": {
+     "label": "Độ cao mây"
+    },
+    "lightColor": {
+     "label": "Màu ánh sáng"
+    },
+    "quality": {
+     "label": "Chất lượng",
+     "options": [
+      "Thấp",
+      "Trung bình",
+      "Cao",
+      "Siêu cao"
+     ]
+    },
+    "resolution": {
+     "label": "Độ phân giải",
+     "options": [
+      "Đầy đủ",
+      "Một nửa",
+      "Một phần tư"
+     ]
+    },
+    "scale": {
+     "label": "Tỷ lệ"
+    },
+    "seed": {
+     "label": "Hạt giống"
+    },
+    "shadowColor": {
+     "label": "Màu bóng"
+    },
+    "sky": {
+     "label": "Hiện bầu trời"
+    },
+    "skyHorizon": {
+     "label": "Chân trời"
+    },
+    "skyTop": {
+     "label": "Đỉnh bầu trời"
+    },
+    "sunAngle": {
+     "label": "Góc mặt trời"
+    },
+    "sunColor": {
+     "label": "Màu mặt trời"
+    },
+    "sunElevation": {
+     "label": "Độ cao mặt trời"
+    },
+    "thickness": {
+     "label": "Độ dày"
+    },
+    "wind": {
+     "label": "Gió"
+    }
+   }
+  },
   "voronoicells": {
    "description": "Tô các phần mờ đục của lớp bằng họa tiết các ô quanh những điểm đặt ngẫu nhiên.",
    "name": "Ô Voronoi",
    "params": {
+    "cellScale": {
+     "label": "Tỷ lệ"
+    },
     "color1": {
      "label": "Màu 1"
     },
@@ -6923,26 +12008,164 @@
     "phase": {
      "label": "Pha"
     },
-    "scale": {
-     "label": "Tỷ lệ"
-    },
     "seed": {
      "label": "Hạt giống"
     }
    }
   },
+  "vortexblur": {
+   "description": "Làm mờ lớp theo vòng xoáy quanh Tâm, mạnh nhất ở giữa và mờ dần tại Bán kính (một phần của màn hình). Quang sai màu tách các kênh đỏ, lục và lam ra xa nhau quanh Kênh trung tâm.",
+   "name": "Làm mờ xoáy",
+   "params": {
+    "aberration": {
+     "label": "Quang sai màu"
+    },
+    "center": {
+     "label": "Tâm"
+    },
+    "centerChannel": {
+     "label": "Kênh trung tâm",
+     "options": [
+      "Đỏ",
+      "Lục",
+      "Lam"
+     ]
+    },
+    "radius": {
+     "label": "Bán kính"
+    },
+    "strength": {
+     "label": "Cường độ"
+    }
+   }
+  },
+  "warmglow": {
+   "description": "Làm mờ lớp và giữ phần tối hơn giữa ảnh mờ và ảnh gốc ở mỗi màu, nên bóng đổ lan nhẹ nhàng vào các vùng sáng. Mặt nạ giới hạn hiệu ứng trong một hình chữ nhật, hình elip hoặc đa giác.",
+   "name": "Ánh sáng ấm",
+   "params": {
+    "blur": {
+     "label": "Mức"
+    },
+    "feather": {
+     "label": "Độ mềm"
+    },
+    "mask": {
+     "label": "Mặt nạ",
+     "options": [
+      "Không",
+      "Hình chữ nhật",
+      "Hình elip",
+      "Đa giác"
+     ]
+    },
+    "maskCenter": {
+     "label": "Vị trí mặt nạ"
+    },
+    "maskHeight": {
+     "label": "Chiều cao mặt nạ"
+    },
+    "maskWidth": {
+     "label": "Chiều rộng mặt nạ"
+    },
+    "sides": {
+     "label": "Số cạnh"
+    }
+   }
+  },
+  "warpblur": {
+   "description": "Kéo nhòe lớp theo nhiễu fractal mượt, nên mỗi điểm tạo một vệt có độ dài và hướng khác nhau. Hướng chọn chiều chạy của các vệt, Một trục giữ chúng chỉ theo chiều đó, và Độ lệch đẩy mọi vệt về cùng một phía.",
+   "name": "Làm mờ biến dạng",
+   "params": {
+    "bias": {
+     "label": "Độ thiên lệch"
+    },
+    "direction": {
+     "label": "Hướng",
+     "options": [
+      "Ngang",
+      "Dọc",
+      "Cả hai",
+      "Hướng tâm",
+      "Xoắn ốc",
+      "Xoắn"
+     ]
+    },
+    "evolution": {
+     "label": "Tiến trình"
+    },
+    "octaves": {
+     "label": "Số bậc"
+    },
+    "offset": {
+     "label": "Độ lệch"
+    },
+    "parallax": {
+     "label": "Thị sai"
+    },
+    "scale": {
+     "label": "Tỷ lệ"
+    },
+    "screenSpace": {
+     "label": "Không gian màn hình"
+    },
+    "seed": {
+     "label": "Hạt giống"
+    },
+    "singleAxis": {
+     "label": "Một trục"
+    },
+    "strength": {
+     "label": "Độ mạnh"
+    },
+    "stretch": {
+     "label": "Kéo giãn"
+    }
+   }
+  },
   "wavewarp": {
-   "description": "Uốn lớp bằng sóng sin: Khoảng cách đặt số sóng cắt qua, Độ lớn đặt độ đẩy, Góc đặt hướng sóng chạy và Góc uốn đặt hướng đẩy.",
+   "description": "Uốn lớp bằng sóng sin: Khoảng cách đặt số sóng cắt qua lớp, Độ lớn đặt độ đẩy, Góc đặt hướng sóng chạy và Góc uốn đặt hướng đẩy. Không gian màn hình đặt kích thước sóng theo màn hình thay vì theo lớp. Độ lớn chéo thêm một sóng thứ hai có kích thước theo Khoảng cách chéo, chạy theo Góc uốn và đẩy theo Góc. Khi Gốc là Góc dưới trái màn hình, sóng được đo từ góc đó theo cạnh ngắn của màn hình, rồi Pha trượt sóng đi. Giảm chấn làm sóng yếu dần về phía Điểm neo giảm chấn, một vị trí trên lớp từ 0 đến 1 theo Góc; Khoảng cách giảm chấn kéo giãn sóng gần điểm neo khi lớn hơn 0 và xa điểm neo khi nhỏ hơn 0.",
    "name": "Biến dạng sóng",
    "params": {
     "angle": {
      "label": "Góc"
     },
+    "axes": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "crossMagnitude": {
+     "label": "Độ lớn chéo"
+    },
+    "crossSpacing": {
+     "label": "Khoảng cách chéo"
+    },
+    "damping": {
+     "label": "Giảm chấn"
+    },
+    "dampingOrigin": {
+     "label": "Điểm neo giảm chấn"
+    },
+    "dampingSpace": {
+     "label": "Khoảng cách giảm chấn"
+    },
     "magnitude": {
      "label": "Độ lớn"
     },
+    "origin": {
+     "label": "Gốc",
+     "options": [
+      "Góc lớp",
+      "Góc dưới trái màn hình"
+     ]
+    },
     "phase": {
      "label": "Pha"
+    },
+    "screenSpace": {
+     "label": "Không gian màn hình"
     },
     "spacing": {
      "label": "Khoảng cách"
@@ -6950,7 +12173,14 @@
     "speed": {
      "label": "Tốc độ"
     },
-    "warpAngle": {
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
+    },
+    "warp": {
      "label": "Góc uốn"
     }
    }
@@ -6966,13 +12196,20 @@
      "label": "Kết thúc"
     },
     "feather": {
-     "label": "Làm mềm"
+     "label": "Độ mềm"
     },
     "softness": {
-     "label": "Độ mềm"
+     "label": "Làm mềm"
     },
     "start": {
      "label": "Bắt đầu"
+    },
+    "style": {
+     "label": "Kiểu",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn"
+     ]
     }
    }
   },
@@ -6987,6 +12224,15 @@
       "Cao nhất",
       "Trung bình",
       "Tắt"
+     ]
+    },
+    "alight": {
+     "label": "Bố cục",
+     "options": [
+      "Cổ điển",
+      "Tiêu chuẩn",
+      "Tiêu chuẩn",
+      "Tiêu chuẩn"
      ]
     },
     "alpha": {
@@ -7025,7 +12271,7 @@
       "Tắt"
      ]
     },
-    "strength": {
+    "zoom": {
      "label": "Cường độ"
     }
    }

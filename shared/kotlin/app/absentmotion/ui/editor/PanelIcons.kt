@@ -12,11 +12,11 @@ import androidx.compose.ui.unit.dp
 internal object PanelIcons {
     val Speed = icon("Speed", width = 1.7f, stroke = "M12 14L16 10M3.34 19A10 10 0 1 1 20.66 19")
     val Animate = icon("Animate", width = 1.7f, stroke = "M9 12A6 6 0 1 0 21 12A6 6 0 1 0 9 12ZM2 8L6 8M3 12L6 12M2 16L6 16")
-    val TrimLeft = icon("TrimLeft", width = 1.7f, stroke = "M12 2.5L12 21.5M13.5 7.5L19.5 7.5A1.5 1.5 0 0 1 21 9L21 15A1.5 1.5 0 0 1 19.5 16.5L13.5 16.5A1.5 1.5 0 0 1 12 15L12 9A1.5 1.5 0 0 1 13.5 7.5ZM3.5 7.5" +
-            "L5.3 7.5M6.8 7.5L8.6 7.5M3.5 16.5L5.3 16.5M6.8 16.5L8.6 16.5")
-    val Split = icon("Split", width = 1.7f, stroke = "M3 6A3 3 0 1 0 9 6A3 3 0 1 0 3 6ZM8.12 8.12L12 12M20 4L8.12 15.88M3 18A3 3 0 1 0 9 18A3 3 0 1 0 3 18ZM14.8 14.8L20 20")
-    val TrimRight = icon("TrimRight", width = 1.7f, stroke = "M12 2.5L12 21.5M10.5 7.5L4.5 7.5A1.5 1.5 0 0 0 3 9L3 15A1.5 1.5 0 0 0 4.5 16.5L10.5 16.5A1.5 1.5 0 0 0 12 15L12 9A1.5 1.5 0 0 0 10.5 7.5ZM20.5 7.5" +
+    val TrimLeft = icon("TrimLeft", width = 1.7f, stroke = "M12 2.5L12 21.5M10.5 7.5L4.5 7.5A1.5 1.5 0 0 0 3 9L3 15A1.5 1.5 0 0 0 4.5 16.5L10.5 16.5A1.5 1.5 0 0 0 12 15L12 9A1.5 1.5 0 0 0 10.5 7.5ZM20.5 7.5" +
             "L18.7 7.5M17.2 7.5L15.4 7.5M20.5 16.5L18.7 16.5M17.2 16.5L15.4 16.5")
+    val Split = icon("Split", width = 1.7f, stroke = "M3 6A3 3 0 1 0 9 6A3 3 0 1 0 3 6ZM8.12 8.12L12 12M20 4L8.12 15.88M3 18A3 3 0 1 0 9 18A3 3 0 1 0 3 18ZM14.8 14.8L20 20")
+    val TrimRight = icon("TrimRight", width = 1.7f, stroke = "M12 2.5L12 21.5M13.5 7.5L19.5 7.5A1.5 1.5 0 0 1 21 9L21 15A1.5 1.5 0 0 1 19.5 16.5L13.5 16.5A1.5 1.5 0 0 1 12 15L12 9A1.5 1.5 0 0 1 13.5 7.5ZM3.5 7.5" +
+            "L5.3 7.5M6.8 7.5L8.6 7.5M3.5 16.5L5.3 16.5M6.8 16.5L8.6 16.5")
     val AudioMuted = icon("AudioMuted", width = 1.7f, stroke = "M11 4.702A0.7 0.7 0 0 0 9.797 4.204L6.413 7.587A1.4 1.4 0 0 1 5.416 8L3 8A1 1 0 0 0 2 9L2 15A1 1 0 0 0 3 16L5.416 16A1.4 1.4 0 0 1 6.413 16.413" +
             "L9.796 19.797A0.7 0.7 0 0 0 11 19.298ZM16.5 14.5L21.5 9.5M16.5 9.5L21.5 14.5")
 
@@ -56,6 +56,8 @@ internal object PanelIcons {
     val TabRotate = icon("TabRotate", stroke = "M21 12A9 9 0 1 1 12 3C14.52 3 16.93 4 18.74 5.74L21 8M21 3L21 8L16 8")
     val TabTilt = icon("TabTilt", stroke = "M8 3.5L17 6.5L17 14.5L8 17.5ZM3.5 18.5C6.5 21.5 17.5 21.5 20.5 18.5M20.5 18.5L17.6 18.4M20.5 18.5L20.2 15.7")
     val TabSize = icon("TabSize", stroke = "M12 3L5 3A2 2 0 0 0 3 5L3 19A2 2 0 0 0 5 21L19 21A2 2 0 0 0 21 19L21 12M14 15L9 15L9 10M16 3L21 3L21 8M21 3L9 15")
+    val Magnet = icon("Magnet", stroke = "M4 4L4 12A8 8 0 0 0 20 12L20 4L15 4L15 12A3 3 0 0 1 9 12L9 4ZM4 8L9 8M15 8L20 8")
+    val Floor = icon("Floor", stroke = "M12 3L12 14M8 10L12 14L16 10M3 20L21 20")
     val TabPivot = icon("TabPivot", stroke = "M12 2.5L12 7.5M12 16.5L12 21.5M2.5 12L7.5 12M16.5 12L21.5 12M12 8.5A3.5 3.5 0 1 1 12 15.5A3.5 3.5 0 1 1 12 8.5Z")
     val Pin = icon("Pin", stroke = "M12 21.5L12 13.5M12 3A5 5 0 1 1 12 13A5 5 0 1 1 12 3Z")
     val TabSkew = icon("TabSkew", stroke = "M9.5 6.5L20.5 6.5L14.5 17.5L3.5 17.5ZM3.5 6.5L3.5 8.1M3.5 9.5L3.5 11.1M3.5 12.5L3.5 14.1M3.5 15.5L3.5 17.1")
@@ -89,6 +91,9 @@ internal object PanelIcons {
     val Bot = icon("Bot", width = 1.7f, stroke = "M12 8L12 4L8 4M6 8L18 8A2 2 0 0 1 20 10L20 18A2 2 0 0 1 18 20L6 20A2 2 0 0 1 4 18L4 10A2 2 0 0 1 6 8ZM2 14L4 14M20 14L22 14M15 13L15 15M9 13L9 15")
     val Screenshot = icon("Screenshot", width = 1.7f, stroke = "M14.5 4L9.5 4L7 7L4 7A2 2 0 0 0 2 9L2 18A2 2 0 0 0 4 20L20 20A2 2 0 0 0 22 18L22 9A2 2 0 0 0 20 7L17 7ZM9 13A3 3 0 1 0 15 13A3 3 0 1 0 9 13Z")
     val Reverse = icon("Reverse", width = 1.7f, stroke = "M16 3L20 7L16 11M20 7L4 7M8 21L4 17L8 13M4 17L20 17")
+    val Textures = icon("Textures", width = 1.5f, stroke = "M6 3.5L18 3.5A2.5 2.5 0 0 1 20.5 6L20.5 18A2.5 2.5 0 0 1 18 20.5L6 20.5A2.5 2.5 0 0 1 3.5 18L3.5 6A2.5 2.5 0 0 1 6 3.5Z" +
+        "M3.5 9.5L20.5 9.5M3.5 14.5L20.5 14.5M9.5 3.5L9.5 20.5M14.5 3.5L14.5 20.5")
+    val Bone = icon("Bone", width = 1.6f, stroke = "M7.5 5.5A2.2 2.2 0 1 0 4.5 8.5L5.5 9.4L14.6 18.5L15.5 19.5A2.2 2.2 0 1 0 18.5 16.5A2.2 2.2 0 1 0 15.5 13.5L6.4 4.4Z")
 }
 
 private const val STAR = "M11.525 2.295A0.53 0.53 0 0 1 12.475 2.295L14.785 6.974A2.123 2.123 0 0 0 16.38 8.134L21.546 8.89A0.53 0.53 0 0 1 21.84 9.794L18.104 13.432" +

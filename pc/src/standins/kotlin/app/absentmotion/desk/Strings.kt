@@ -11,6 +11,11 @@ object Strings {
     private val strings = HashMap<String, String>()
     private val plurals = HashMap<String, Map<String, String>>()
     private var language = "en"
+    var loaded: app.absentmotion.i18n.AppLanguage = app.absentmotion.i18n.AppLanguage.English
+        private set
+    var locale: Locale = Locale.getDefault()
+        private set
+    val rtl: Boolean get() = language in setOf("ar", "fa", "ur")
 
     fun resDir(): File = System.getProperty("am.res")?.let(::File)
         ?: System.getProperty("am.assets")?.let { File(it).parentFile.resolve("res") }
@@ -18,9 +23,9 @@ object Strings {
 
     init {
         load(resDir().resolve("values/strings.xml"))
-        val tag = runCatching { android.content.SharedPreferences.named("language").getString("tag", null) }.getOrNull()
-            ?: java.util.Locale.getDefault().toLanguageTag()
-        folderFor(tag)?.let { load(resDir().resolve("$it/strings.xml")) }
+        val chosen = runCatching { android.content.SharedPreferences.named("language").getString("tag", null) }.getOrNull()
+        folderFor(chosen ?: Locale.getDefault().toLanguageTag())?.let { load(resDir().resolve("$it/strings.xml")) }
+        if (chosen != null) locale = Locale.forLanguageTag(chosen)
         val reveal = DeskOs.revealLabel
         listOf("export_share", "export_share_video", "export_share_gif", "export_share_sequence", "export_share_image", "export_share_xml", "compress_share").forEach { strings[it] = reveal }
     }
@@ -28,9 +33,9 @@ object Strings {
     private fun folderFor(tag: String): String? {
         val match = app.absentmotion.i18n.AppLanguage.match(listOf(tag)) ?: return null
         val code = if (match.language == "id") "in" else match.language
-        if (code == "en") return null
+        if (match == app.absentmotion.i18n.AppLanguage.English) return null
         return listOfNotNull(match.region?.let { "values-$code-r$it" }, "values-$code").firstOrNull { resDir().resolve("$it/strings.xml").isFile }
-            ?.also { language = code }
+            ?.also { language = if (match == app.absentmotion.i18n.AppLanguage.PortuguesePortugal) match.tag else code; loaded = match }
     }
 
     internal fun pluralCategory(language: String, count: Int): String {
@@ -40,10 +45,11 @@ object Strings {
         val millions = n != 0 && n % 1_000_000 == 0
         return when (language) {
             "ru", "uk" -> when { tens == 1 && hundreds != 11 -> "one"; tens in 2..4 && hundreds !in 12..14 -> "few"; else -> "many" }
+            "ro" -> when { n == 1 -> "one"; n == 0 || hundreds in 1..19 -> "few"; else -> "other" }
             "pl" -> when { n == 1 -> "one"; tens in 2..4 && hundreds !in 12..14 -> "few"; else -> "many" }
             "ar" -> when { n == 0 -> "zero"; n == 1 -> "one"; n == 2 -> "two"; hundreds in 3..10 -> "few"; hundreds in 11..99 -> "many"; else -> "other" }
             "fr", "pt" -> when { n <= 1 -> "one"; millions -> "many"; else -> "other" }
-            "es", "it" -> when { n == 1 -> "one"; millions -> "many"; else -> "other" }
+            "es", "it", "pt-PT" -> when { n == 1 -> "one"; millions -> "many"; else -> "other" }
             "fa", "hi", "bn" -> if (n <= 1) "one" else "other"
             "fil" -> if (tens != 4 && tens != 6 && tens != 9) "one" else "other"
             "in", "ms", "th", "vi", "ja", "ko", "zh" -> "other"

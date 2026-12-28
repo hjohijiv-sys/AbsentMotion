@@ -7,6 +7,9 @@
 
 #include "scene.h"
 #include "effects.h"
+#include "include/core/SkBitmap.h"
+#include "include/core/SkCanvas.h"
+#include "include/core/SkSurface.h"
 
 namespace {
 
@@ -210,6 +213,114 @@ int main() {
         am::SeeLayers(list, 320, 320, true, 30, 0, true, &seen);
         am::SplitSeen(&seen, 0);
         Expect(seen.size() <= list.size(), "a broken placement is not split");
+    }
+#endif
+
+#ifdef RENDER_BENCH_SMALL
+    {
+        am::EffectRuntime runtime;
+        const std::string half = "uniform shader image; uniform float2 size; uniform float edge; half4 main(float2 p) { "
+                                 "return half4(mod(floor(p.x), 2.0), p.x > size.x * edge ? 1.0 : 0.0, image.eval(p + float2(20.0, 0.0)).a, 1.0); }";
+        Expect(runtime.load("<effect id=\"user.plain\" sksl=\"" + std::string(half) + "\"><param name=\"edge\" value=\"0.500000\"/></effect>") == "ok", "added effect");
+        Expect(runtime.load("<effect id=\"user.passes\" sksl=\"uniform shader image; uniform shader b0; half4 main(float2 p) { return b0.eval(p); }\">"
+                            "<param name=\"edge\" value=\"0.500000\"/><pass target=\"b0\" sksl=\"" + half + "\"/></effect>") == "ok", "added effect with a pass");
+        am::LayerEffects fx;
+        fx.active = [&](const am::Layer& l) { return runtime.active(l); };
+        fx.lifted = [&](const am::Layer& l) { return runtime.lifted(l); };
+        fx.behind = [&](const am::Layer& l) { return runtime.behind(l); };
+        fx.draw = [&](SkCanvas* canvas, const am::Scene& s, const am::Layer& l, double time, const SkRect& area, const SkMatrix& placed,
+                      const std::function<void(SkCanvas*)>& source, const std::function<void(SkCanvas*)>& below, const std::function<void(SkCanvas*)>& over) {
+            return runtime.draw(canvas, s, l, time, area, placed, source, below, nullptr, nullptr, 0, over);
+        };
+        for (const char* id : {"plain", "passes"}) for (const bool moving : {false, true}) {
+            am::Scene x;
+            std::string why;
+            Expect(am::ParseScene("<scene width=\"200\" height=\"200\"><shape id=\"1\" startTime=\"0\" endTime=\"1000\" fillType=\"color\" s=\".rect\"><transform><location value=\"100,100,0\"/></transform>"
+                                  "<fillColor value=\"#ffffffff\"/><property name=\"size\" type=\"vec2\" value=\"50,100\"/><effect id=\"user." + std::string(id) + "\"/></shape></scene>", &x, &why), "scene with an added effect parses");
+            const sk_sp<SkSurface> screen = SkSurfaces::Raster(SkImageInfo::MakeN32Premul(50, 50));
+            screen->getCanvas()->scale(0.25f, 0.25f);
+            am::SetSmallEffects(moving);
+            am::DrawScene(screen->getCanvas(), x, 500, [](const std::string&, int64_t) { return sk_sp<SkImage>(); }, &fx);
+            am::SetSmallEffects(false);
+            SkBitmap row;
+            row.allocPixels(SkImageInfo::MakeN32Premul(50, 1));
+            Expect(screen->readPixels(row, 0, 25), "the middle of the screen can be read");
+            Expect((SkColorGetR(row.getColor(20, 0)) < 16) == moving, "an added effect is worked out small only while the preview moves");
+            Expect(SkColorGetG(row.getColor(22, 0)) < 16 && SkColorGetG(row.getColor(28, 0)) > 239, "an added effect keeps its place when it is worked out small");
+            Expect(SkColorGetB(row.getColor(30, 0)) > 239 && SkColorGetB(row.getColor(34, 0)) < 16, "an added effect reads the picture at the same place when it is worked out small");
+        }
+    }
+#endif
+
+#ifdef RENDER_BENCH_SHOWN
+    {
+        am::EffectRuntime runtime;
+        for (const char* id : {"glow", "bones", "particles"}) Expect(runtime.load("<effect id=\"absent." + std::string(id) + "\"/>") == "ok", id);
+        Expect(runtime.load("<effect id=\"absent.mirror\" sksl=\"uniform shader image; half4 main(float2 p) { return image.eval(p); }\"/>") == "ok", "mirror");
+        am::LayerEffects fx;
+        fx.active = [&](const am::Layer& l) { return runtime.active(l); };
+        fx.lifted = [&](const am::Layer& l) { return runtime.lifted(l); };
+        fx.behind = [&](const am::Layer& l) { return runtime.behind(l); };
+        fx.steady = [&](const am::Layer& l, float from, float to) { return runtime.steady(l, from, to); };
+        fx.draw = [&](SkCanvas* canvas, const am::Scene& s, const am::Layer& l, double time, const SkRect& area, const SkMatrix& placed,
+                      const std::function<void(SkCanvas*)>& source, const std::function<void(SkCanvas*)>& below, const std::function<void(SkCanvas*)>& over) {
+            return runtime.draw(canvas, s, l, time, area, placed, source, below, nullptr, nullptr, 0, over);
+        };
+        const sk_sp<SkSurface> filled = SkSurfaces::Raster(SkImageInfo::MakeN32Premul(400, 200));
+        filled->getCanvas()->clear(SK_ColorRED);
+        const sk_sp<SkImage> frame = filled->makeImageSnapshot();
+        int seen = 0;
+        const am::MediaPictures pictures = [&](const std::string&, int64_t) { return frame; };
+        const auto shown = [&](const std::string& layers) {
+            am::Scene x;
+            std::string why;
+            Expect(am::ParseScene("<scene width=\"200\" height=\"200\">" + layers + "</scene>", &x, &why), "scene with a video parses");
+            const sk_sp<SkSurface> screen = SkSurfaces::Raster(SkImageInfo::MakeN32Premul(600, 600));
+            screen->getCanvas()->scale(3, 3);
+            am::ShownMedia widths;
+            am::SetFastShutterBlur(true);
+            am::SetSmallEffects(true);
+            am::SetShownMedia(&widths);
+            am::DrawScene(screen->getCanvas(), x, 500, pictures, &fx);
+            am::SetShownMedia(nullptr);
+            am::SetSmallEffects(false);
+            am::SetFastShutterBlur(false);
+            SkBitmap row;
+            row.allocPixels(SkImageInfo::MakeN32Premul(600, 1));
+            Expect(screen->readPixels(row, 0, 300), "the middle of the screen can be read");
+            seen = 0;
+            for (int at = 0; at < 600; at++) seen += row.getColor(at, 0) == SK_ColorRED;
+            return widths.empty() ? 0.0f : widths.begin()->second;
+        };
+        const auto clip = [](const std::string& effects, const std::string& size = "25,12") {
+            return "<shape id=\"1\" startTime=\"0\" endTime=\"1000\" fillType=\"media\" fillVideo=\"clip\" mediaFillMode=\"stretch\" s=\".rect\"><transform><location value=\"100,100,0\"/></transform>"
+                   "<property name=\"size\" type=\"vec2\" value=\"" + size + "\"/>" + effects + "</shape>";
+        };
+        const std::string glow = "<effect id=\"absent.glow\" hidden=\"false\"><property name=\"strength\" type=\"float\" value=\"1\"/><property name=\"radius\" type=\"float\" value=\"0.1\"/></effect>";
+        const std::string stabilized = "<effect id=\"absent.stabilizer\" hidden=\"false\"><property name=\"stabpath\" type=\"vec3\"><kf t=\"0\" v=\"0,0,0\"/><kf t=\"1\" v=\"0,0,0\"/></property>"
+                                       "<property name=\"stabzoom\" type=\"float\" value=\"2\"/></effect>";
+        const std::string bones = "<effect id=\"absent.bones\" hidden=\"false\"><property name=\"joint1\" type=\"vec2\" value=\"-20,0\"/><property name=\"joint2\" type=\"vec2\" value=\"20,0\"/>"
+                                  "<property name=\"parent2\" type=\"float\" value=\"1\"/><property name=\"turn2\" type=\"float\" value=\"20\"/></effect>";
+        const std::string particles = "<effect id=\"absent.particles\" hidden=\"false\"><property name=\"kind\" type=\"float\" value=\"8\"/><property name=\"size\" type=\"float\" value=\"2\"/></effect>";
+        const auto group = [&](const std::string& effects) {
+            return "<embedScene id=\"9\" startTime=\"0\" endTime=\"1000\"><transform><location value=\"100,100,0\"/><scale value=\"2,2\"/></transform>"
+                   "<scene width=\"200\" height=\"200\" totalTime=\"1000\" fps=\"30\">" + clip("") + "</scene>" + effects + "</embedScene>";
+        };
+        const float plain = shown(clip(""));
+        const int plainSeen = seen;
+        const float grouped = shown(group(""));
+        const int groupSeen = seen;
+        const float glowing = shown(clip(glow)), zoomed = shown(clip(stabilized)), groupGlow = shown(group(glow));
+        const float large = shown(clip("", "90,45")), boned = shown(clip(bones, "90,45")), scattered = shown(clip(particles));
+        const float huge = shown(clip("", "700,100")), mirrored = shown(clip("<effect id=\"absent.mirror\" hidden=\"false\"/>", "700,100"));
+        std::printf("shown widths: plain %.0f, glow %.0f, stabilized %.0f, bones %.0f of %.0f, particles %.0f, mirror %.0f of %.0f, group %.0f, group with glow %.0f\n", plain, glowing, zoomed, boned, large, scattered, mirrored, huge, grouped, groupGlow);
+        Expect(plainSeen > 0 && groupSeen > plainSeen && plain == plainSeen && grouped == groupSeen, "a video is measured as wide as it is on the screen");
+        Expect(glowing >= plain, "a glowing video is measured as wide as it is on the screen");
+        Expect(groupGlow >= grouped, "a video in a glowing group is measured as wide as it is on the screen");
+        Expect(zoomed >= 2 * plain, "a stabilized video is measured with its zoom");
+        Expect(boned >= large, "a video with bones is measured as wide as it is on the screen");
+        Expect(scattered >= 2 * plain, "a video as particles is measured as wide as the largest particle");
+        Expect(mirrored > 0.97f * std::min(huge, 4096.0f), "a very large video with a mirror is measured as wide as it is drawn");
     }
 #endif
 

@@ -24,7 +24,7 @@ val Layer.canTrack: Boolean get() = mediaFill?.video == true
 fun EditorState.startTracking() {
     val layer = selected?.takeIf { it.canTrack } ?: return
     val media = scene.media(layer.mediaFill!!.uri)?.takeIf { it.width > 0 && it.height > 0 } ?: return
-    if (!layer.activeAt(timeMs)) frame = scene.firstShownFrame(layer.startTime)
+    if (sampleMs !in layer.startTime..layer.endTime) frame = scene.firstShownFrame(layer.startTime)
     selectedId = layer.id
     playing = false
     panel = EditorPanel.Tools
@@ -86,6 +86,7 @@ fun EditorState.runTracking(context: Context, mode: TrackMode, scope: CoroutineS
         var partial: (() -> Map<Int, Sim>)? = null
         try {
             withContext(Dispatchers.IO) {
+                val model = MotionTracker.model(context)
                 FrameReader(context, uri).use { reader ->
                     for ((index, run) in runs.withIndex()) {
                         var shown = 0L
@@ -95,7 +96,7 @@ fun EditorState.runTracking(context: Context, mode: TrackMode, scope: CoroutineS
                         val outcome = trackFrames(
                             run.frames, pts, reader.timestamps, run.points, width, height,
                             read = { batch, deliver -> reader.read(batch) { p, yuv -> deliver(p, yuv.luma(trackFactor(yuv.width, yuv.height))) } },
-                            tracker = { MotionTracker(it) }, found = found,
+                            tracker = { MotionTracker(it, model) }, found = found,
                         ) { step, fraction ->
                             val now = System.nanoTime()
                             if (now - shown > LIVE_NS) {

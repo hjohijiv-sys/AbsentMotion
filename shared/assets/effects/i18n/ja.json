@@ -2,20 +2,117 @@
  "categories": {
   "3d": "3D",
   "ai": "AI",
-  "beat": "ビート",
   "blur": "ブラー",
-  "color": "カラー",
-  "distort": "歪み",
-  "key": "キー",
-  "move": "移動",
+  "color": "カラーとライト",
+  "distort": "歪み/ワープ",
+  "drawing": "描画とエッジ",
+  "key": "マット/マスク/キー",
+  "move": "移動/トランスフォーム",
   "new": "新着",
-  "noise": "ノイズ",
+  "opacity": "不透明度/表示",
   "other": "その他",
+  "procedural": "プロシージャル",
   "repeat": "繰り返し",
-  "stylize": "スタイライズ",
   "text": "テキスト"
  },
  "effects": {
+  "advancedchromakey": {
+   "description": "最大4色を同時に抜きます。色ごとに抜く(除外)か、ほかのキーから守る(含める)かを選べ、しきい値・ぼかし・輝度の感度もそれぞれ設定できます。マスクを表示で残る部分を赤で表示します。",
+   "name": "高度なクロマキー",
+   "params": {
+    "c1active": {
+     "label": "色1"
+    },
+    "c1color": {
+     "label": "色"
+    },
+    "c1feather": {
+     "label": "フェザー"
+    },
+    "c1luma": {
+     "label": "輝度の感度"
+    },
+    "c1mode": {
+     "label": "モード",
+     "options": [
+      "除外",
+      "含める"
+     ]
+    },
+    "c1threshold": {
+     "label": "しきい値"
+    },
+    "c2active": {
+     "label": "色2"
+    },
+    "c2color": {
+     "label": "色"
+    },
+    "c2feather": {
+     "label": "フェザー"
+    },
+    "c2luma": {
+     "label": "輝度の感度"
+    },
+    "c2mode": {
+     "label": "モード",
+     "options": [
+      "除外",
+      "含める"
+     ]
+    },
+    "c2threshold": {
+     "label": "しきい値"
+    },
+    "c3active": {
+     "label": "色3"
+    },
+    "c3color": {
+     "label": "色"
+    },
+    "c3feather": {
+     "label": "フェザー"
+    },
+    "c3luma": {
+     "label": "輝度の感度"
+    },
+    "c3mode": {
+     "label": "モード",
+     "options": [
+      "除外",
+      "含める"
+     ]
+    },
+    "c3threshold": {
+     "label": "しきい値"
+    },
+    "c4active": {
+     "label": "色4"
+    },
+    "c4color": {
+     "label": "色"
+    },
+    "c4feather": {
+     "label": "フェザー"
+    },
+    "c4luma": {
+     "label": "輝度の感度"
+    },
+    "c4mode": {
+     "label": "モード",
+     "options": [
+      "除外",
+      "含める"
+     ]
+    },
+    "c4threshold": {
+     "label": "しきい値"
+    },
+    "showMask": {
+     "label": "マスクを表示"
+    }
+   }
+  },
   "ascii": {
    "description": "レイヤーを文字や記号で描いたテキストアートに変換します。明るい部分ほど密度の高い文字になります。「サイズ」でレイヤー上の1文字の幅を決めるので、文字はレイヤーと一緒に動き、回転し、拡大縮小します。「色」は画像本来の色を残すか、1色にします。「輪郭線」は | - / \\ の文字で輪郭を描きます。",
    "name": "ASCII",
@@ -78,10 +175,124 @@
     "terminal": "ターミナル"
    }
   },
+  "audioreact": {
+   "aliases": [
+    "オーディオリアクティブ",
+    "ベースシェイク",
+    "サウンドリアクト"
+   ],
+   "description": "プロジェクトの音に合わせてレイヤーを動かします。音が大きいほど、拡大、回転、移動、揺れ、またはフェードします。音全体、低音だけ、中音域の声、高音のどれに反応するか選べます。ビートの目印は不要です。",
+   "name": "オーディオ連動",
+   "params": {
+    "attack": {
+     "label": "立ち上がり"
+    },
+    "audioSource": {
+     "label": "音源"
+    },
+    "band": {
+     "label": "反応する音",
+     "options": [
+      "音量",
+      "低音",
+      "中音",
+      "高音"
+     ]
+    },
+    "fade": {
+     "label": "静かなときは薄く"
+    },
+    "move": {
+     "label": "移動"
+    },
+    "release": {
+     "label": "戻り"
+    },
+    "rotation": {
+     "label": "回転"
+    },
+    "scale": {
+     "label": "サイズ"
+    },
+    "shake": {
+     "label": "揺れ"
+    },
+    "threshold": {
+     "label": "無視する音量"
+    }
+   }
+  },
+  "audiospectrum": {
+   "aliases": [
+    "ビジュアライザー",
+    "オーディオビジュアライザー",
+    "イコライザーバー",
+    "ミュージックバー"
+   ],
+   "description": "プロジェクトの音に合わせて動くバー、線、リングを描きます。左が低音、右が高音です。反応する音、バーの数、下がる速さを選べます。音がないとバーは静止します。",
+   "name": "オーディオスペクトラム",
+   "params": {
+    "across": {
+     "label": "横方向に色を変える"
+    },
+    "audioSource": {
+     "label": "音源"
+    },
+    "color1": {
+     "label": "色"
+    },
+    "color2": {
+     "label": "色2"
+    },
+    "count": {
+     "label": "バー"
+    },
+    "gap": {
+     "label": "間隔"
+    },
+    "height": {
+     "label": "高さ"
+    },
+    "keep": {
+     "label": "レイヤーを表示"
+    },
+    "radius": {
+     "label": "リングの大きさ"
+    },
+    "rest": {
+     "label": "静止時の高さ"
+    },
+    "roundness": {
+     "label": "丸み"
+    },
+    "sensitivity": {
+     "label": "感度"
+    },
+    "smoothing": {
+     "label": "滑らかさ"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "バー",
+      "ミラーバー",
+      "線",
+      "リング"
+     ]
+    }
+   }
+  },
   "autoshake": {
    "description": "設定した範囲内でレイヤーを時間経過に沿ってランダムに動かします。",
    "name": "オートシェイク",
    "params": {
+    "alight": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "angle": {
      "label": "角度"
     },
@@ -107,6 +318,13 @@
     "slack": {
      "label": "ゆるみ"
     },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "zshake": {
      "label": "Zシェイク"
     }
@@ -120,7 +338,7 @@
      "label": "レイヤーにマスク"
     },
     "mix": {
-     "label": "ミックス"
+     "label": "塗り"
     },
     "spill": {
      "label": "エフェクトを外側に広げる"
@@ -420,6 +638,48 @@
     },
     "tuneTail": {
      "label": "末端を調整"
+    },
+    "pivot": {
+     "label": "ピボットから開始"
+    }
+   }
+  },
+  "bitwisecorruption": {
+   "description": "ビット演算によるバイト操作、座標XORによるピクセル入れ替え、折り返すブロック行シフト、マクロブロックの量子化、YCbCrのクロマ破損でデータベンディング風のアーティファクトを加えます。",
+   "name": "ビット演算破損",
+   "params": {
+    "amount": {
+     "label": "量"
+    },
+    "bits": {
+     "label": "ビット数"
+    },
+    "blockSize": {
+     "label": "ブロックサイズ"
+    },
+    "chromaShift": {
+     "label": "クロマシフト"
+    },
+    "coordXor": {
+     "label": "座標XOR"
+    },
+    "operation": {
+     "label": "演算",
+     "options": [
+      "XOR",
+      "AND",
+      "OR",
+      "シフト"
+     ]
+    },
+    "quantize": {
+     "label": "量子化レベル"
+    },
+    "rate": {
+     "label": "レート"
+    },
+    "seed": {
+     "label": "シード"
     }
    }
   },
@@ -429,6 +689,13 @@
    "params": {
     "frequency": {
      "label": "頻度"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
@@ -497,26 +764,243 @@
    }
   },
   "blur": {
-   "description": "滑らかで均一なぼかしです。",
+   "description": "滑らかで均一なぼかしです。形状を「ボックス」にすると、各点の周りの正方形の範囲を均等に平均します。",
    "name": "ぼかし",
    "params": {
+    "iterations": {
+     "label": "反復回数"
+    },
+    "shape": {
+     "label": "形状",
+     "options": [
+      "スムーズ",
+      "ボックス",
+      "高速ボックス"
+     ]
+    },
     "strength": {
      "label": "強さ"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
+   }
+  },
+  "bones": {
+   "aliases": [
+    "ボーン",
+    "リグ",
+    "骨組み",
+    "キャラクターリグ",
+    "パペットボーン"
+   ],
+   "description": "画像、描画、グループの中に骨組みを入れます。ボーンを描いて回すと、画像がそれに合わせて曲がります。ボーンはつながっている親のボーンに追従し、手を引けば腕全体が動き、髪、耳、尻尾は自然に揺らせます。",
+   "name": "2Dボーン",
+   "params": {
+    "damping": {
+     "label": "減衰"
+    },
+    "detail": {
+     "label": "細かさ"
+    },
+    "drag": {
+     "label": "空気抵抗"
+    },
+    "gravity": {
+     "label": "重力"
+    },
+    "limit": {
+     "label": "最大の揺れ幅"
+    },
+    "physics": {
+     "label": "揺れ",
+     "options": [
+      "オフ",
+      "選んだボーン",
+      "すべてのボーン"
+     ]
+    },
+    "reach": {
+     "label": "影響範囲"
+    },
+    "softness": {
+     "label": "柔らかさ"
+    },
+    "stiffness": {
+     "label": "硬さ"
+    },
+    "wind": {
+     "label": "風"
+    }
+   }
+  },
+  "book3d": {
+   "aliases": [
+    "フォトアルバム",
+    "雑誌",
+    "ページめくり",
+    "パラパラ本"
+   ],
+   "description": "ページをめくれる本です。グループに適用すると、グループ内の各レイヤーが1ページになり、一番下のレイヤーが表紙になります。「ページ」をアニメーションさせると、本が開いて1ページずつめくれます。レイヤー1つの場合は、全ページに同じ画像が表示されます。",
+   "name": "3Dブック",
+   "params": {
+    "bend": {
+     "label": "曲がり"
+    },
+    "closes": {
+     "label": "最後に閉じる"
+    },
+    "color": {
+     "label": "表紙の色"
+    },
+    "cover": {
+     "label": "表紙の画像"
+    },
+    "fit": {
+     "label": "画像",
+     "options": [
+      "全面表示",
+      "フィット",
+      "引き伸ばし"
+     ]
+    },
+    "light": {
+     "label": "光の角度"
+    },
+    "margin": {
+     "label": "余白"
+    },
+    "order": {
+     "label": "最初のページ",
+     "options": [
+      "一番下のレイヤー",
+      "一番上のレイヤー"
+     ]
+    },
+    "page": {
+     "label": "ページ"
+    },
+    "paper": {
+     "label": "紙の色"
+    },
+    "perspective": {
+     "label": "遠近感"
+    },
+    "position": {
+     "label": "位置"
+    },
+    "ratio": {
+     "label": "比率"
+    },
+    "rotX": {
+     "label": "回転X"
+    },
+    "rotY": {
+     "label": "回転Y"
+    },
+    "rotZ": {
+     "label": "回転Z"
+    },
+    "scale": {
+     "label": "スケール"
+    },
+    "shading": {
+     "label": "陰影"
+    },
+    "shadow": {
+     "label": "影"
+    },
+    "shape": {
+     "label": "ページの形",
+     "options": [
+      "画像に合わせる",
+      "比率を指定"
+     ]
+    },
+    "shine": {
+     "label": "ツヤ"
+    },
+    "softness": {
+     "label": "影の柔らかさ"
+    },
+    "spread": {
+     "label": "見開きで表示"
+    },
+    "thickness": {
+     "label": "厚み"
+    }
+   },
+   "presets": {
+    "flip-through": "パラパラめくり",
+    "open": "開く"
    }
   },
   "box": {
    "description": "レイヤーを、指定した幅・高さ・奥行きのボックスに巻き付けます。",
    "name": "ボックス",
    "params": {
+    "alElev": {
+     "label": "仰角"
+    },
+    "alLight": {
+     "label": "方向"
+    },
+    "alZ": {
+     "label": "位置 Z"
+    },
+    "alight": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "ambient": {
+     "label": "環境光"
+    },
     "depth": {
      "label": "奥行き"
+    },
+    "faceStyle": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "glossiness": {
+     "label": "ハイライトの鋭さ"
     },
     "height": {
      "label": "高さ"
     },
     "light": {
      "label": "光の角度"
+    },
+    "lightColor": {
+     "label": "光の色"
+    },
+    "lightHeight": {
+     "label": "光の高さ"
+    },
+    "lightStyle": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "lighting": {
+     "label": "ライティング",
+     "options": [
+      "クラシック",
+      "ソフト",
+      "ダイレクト"
+     ]
     },
     "perspective": {
      "label": "遠近感"
@@ -545,14 +1029,99 @@
     "smoothing": {
      "label": "スムージング"
     },
+    "texAnchor": {
+     "label": "テクスチャのアンカー",
+     "options": [
+      "中心",
+      "角"
+     ]
+    },
+    "texAngle": {
+     "label": "テクスチャの角度"
+    },
+    "texCrop": {
+     "label": "テクスチャのクロップ"
+    },
+    "texMirror": {
+     "label": "ミラー"
+    },
+    "texMode": {
+     "label": "テクスチャ",
+     "options": [
+      "フィット",
+      "タイル",
+      "ストレッチ"
+     ]
+    },
+    "texOffset": {
+     "label": "テクスチャのオフセット"
+    },
+    "texRepeatX": {
+     "label": "繰り返しX"
+    },
+    "texRepeatY": {
+     "label": "繰り返しY"
+    },
     "width": {
      "label": "幅"
+    },
+    "texTwirl": {
+     "label": "渦巻き"
+    },
+    "texFit": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "向き α"
+    },
+    "orientB": {
+     "label": "向き β"
+    },
+    "orientG": {
+     "label": "向き γ"
+    }
+   }
+  },
+  "boxblur": {
+   "description": "周りのピクセルを均等な正方形で平均してレイヤーをぼかします。強さでぼかしの広がりを決めます。ガウスぼかしの方がなめらかです。",
+   "name": "ボックスぼかし",
+   "params": {
+    "iterations": {
+     "label": "反復回数"
+    },
+    "scale": {
+     "label": "スケール"
+    },
+    "shape": {
+     "label": "形状",
+     "options": [
+      "スムーズ",
+      "ボックス",
+      "高速ボックス"
+     ]
+    },
+    "strength": {
+     "label": "強さ"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
   "brightnesscontrast": {
+   "aliases": [
+    "明るさとコントラスト"
+   ],
    "description": "画像の明るさとコントラストを調整します。",
-   "name": "明るさとコントラスト",
+   "name": "明るさ/コントラスト",
    "params": {
     "brightness": {
      "label": "明るさ"
@@ -569,8 +1138,60 @@
     }
    }
   },
+  "brokenglass": {
+   "description": "衝突点で叩かれたガラスのように画像を砕きます。そこからひびが走り、やがて破片が飛び散り、3Dで回転しながら落ちていきます。進行度を0から100%までアニメーションすると、無傷のガラスから飛び散る破片まで変化します。保存済みのプロジェクトはクラシックの見た目のままです。",
+   "name": "ブロークングラス",
+   "params": {
+    "crackBright": {
+     "label": "ひびの明るさ"
+    },
+    "crackWidth": {
+     "label": "ひびの太さ"
+    },
+    "cracks": {
+     "label": "ひび線"
+    },
+    "debris": {
+     "label": "破片"
+    },
+    "edges": {
+     "label": "エッジハイライト"
+    },
+    "force": {
+     "label": "力"
+    },
+    "gravity": {
+     "label": "重力"
+    },
+    "impact": {
+     "label": "衝突点"
+    },
+    "pieces": {
+     "label": "破片数"
+    },
+    "progress": {
+     "label": "進行度"
+    },
+    "seed": {
+     "label": "シード"
+    },
+    "spin": {
+     "label": "スピン"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "粉砕"
+     ]
+    },
+    "tilt": {
+     "label": "3D傾き"
+    }
+   }
+  },
   "bulge": {
-   "description": "レイヤーをレンズのように膨らませ（正の強さ）、または半径内で中心に向かってピンチします（負、半径はレイヤーサイズに対する割合）。",
+   "description": "半径（レイヤーサイズに対する割合）の円の中で、レイヤーをレンズのように膨らませる（強さが正）か、中心に向かってつまみます（強さが負）。基準を「画面」にすると、半径を画面に対する割合として扱います。減衰を「スムーズ」にすると、レンズがレイヤーの周囲によりなめらかになじみます。",
    "name": "ピンチ/バルジ",
    "params": {
     "amount": {
@@ -579,8 +1200,22 @@
     "center": {
      "label": "中心"
     },
+    "curve": {
+     "label": "減衰",
+     "options": [
+      "クラシック",
+      "スムーズ"
+     ]
+    },
     "radius": {
      "label": "半径"
+    },
+    "reach": {
+     "label": "基準",
+     "options": [
+      "レイヤー",
+      "画面"
+     ]
     }
    }
   },
@@ -605,6 +1240,130 @@
     }
    }
   },
+  "bumpmap2": {
+   "description": "移動できるハイライトと6種類の表面テクスチャーから選んで、レイヤーに光を当てます。",
+   "name": "バンプマップ2",
+   "params": {
+    "ambient": {
+     "label": "環境光"
+    },
+    "coloring": {
+     "label": "着色",
+     "options": [
+      "黒",
+      "レイヤーの色",
+      "テクスチャーの色"
+     ]
+    },
+    "height": {
+     "label": "高さ"
+    },
+    "legacy": {
+     "label": "従来の座標"
+    },
+    "lightColor": {
+     "label": "光の色"
+    },
+    "lightDepth": {
+     "label": "光の深さ"
+    },
+    "lightDirection": {
+     "label": "光の方向"
+    },
+    "lightIntensity": {
+     "label": "光の強さ"
+    },
+    "mirror": {
+     "label": "ミラー"
+    },
+    "shadingType": {
+     "label": "シェーディングの種類",
+     "options": [
+      "拡散",
+      "拡散と鏡面"
+     ]
+    },
+    "shine": {
+     "label": "光沢"
+    },
+    "shineColor": {
+     "label": "光沢の色"
+    },
+    "smoothing": {
+     "label": "スムージング"
+    },
+    "spec": {
+     "label": "鏡面反射"
+    },
+    "texture": {
+     "label": "テクスチャー",
+     "options": [
+      "なし",
+      "キャンバスの織り目",
+      "しわの入った革",
+      "ひび割れた大地",
+      "粗いプラスター",
+      "木目の板",
+      "パネル状スタッコ",
+      "レイヤーの明るさ"
+     ]
+    },
+    "textureAngle": {
+     "label": "テクスチャーの角度"
+    },
+    "textureColor": {
+     "label": "テクスチャーの色"
+    },
+    "textureCrop": {
+     "label": "テクスチャーのクロップ"
+    },
+    "textureScale": {
+     "label": "テクスチャーのスケール"
+    },
+    "textureStretch": {
+     "label": "テクスチャーの伸縮"
+    }
+   }
+  },
+  "cartoon": {
+   "description": "色を少数の段階にまとめ、画像が急に変わる所に輪郭を描きます。強さで輪郭を付けるエッジの数を決めます。",
+   "name": "カートゥーン",
+   "params": {
+    "color": {
+     "label": "輪郭の色"
+    },
+    "strength": {
+     "label": "強さ"
+    }
+   }
+  },
+  "channelmixer": {
+   "description": "赤・緑・青のチャンネルから画像を組み立て直します。各チャンネルがそれぞれの色を加え、ガンマで各チャンネルを曲げ、オフセットで全体を上げ下げします。",
+   "name": "チャンネルミキサー",
+   "params": {
+    "blue": {
+     "label": "青"
+    },
+    "gammaBlue": {
+     "label": "青ガンマ"
+    },
+    "gammaGreen": {
+     "label": "緑ガンマ"
+    },
+    "gammaRed": {
+     "label": "赤ガンマ"
+    },
+    "green": {
+     "label": "緑"
+    },
+    "offset": {
+     "label": "オフセット"
+    },
+    "red": {
+     "label": "赤"
+    }
+   }
+  },
   "channelremap": {
    "description": "各カラーチャンネルをレイヤーの別チャンネルから再構築し、フォルスカラーや輝度をアルファへ移動するのに使います。",
    "name": "チャンネルリマップ（RGB）",
@@ -612,49 +1371,49 @@
     "a": {
      "label": "A",
      "options": [
-      "赤",
-      "緑",
-      "青",
-      "アルファ",
-      "輝度",
-      "ゼロ",
-      "フル"
+      "R",
+      "G",
+      "B",
+      "A",
+      "Y",
+      "0",
+      "1"
      ]
     },
     "b": {
      "label": "B",
      "options": [
-      "赤",
-      "緑",
-      "青",
-      "アルファ",
-      "輝度",
-      "ゼロ",
-      "フル"
+      "R",
+      "G",
+      "B",
+      "A",
+      "Y",
+      "0",
+      "1"
      ]
     },
     "g": {
      "label": "G",
      "options": [
-      "赤",
-      "緑",
-      "青",
-      "アルファ",
-      "輝度",
-      "ゼロ",
-      "フル"
+      "R",
+      "G",
+      "B",
+      "A",
+      "Y",
+      "0",
+      "1"
      ]
     },
     "r": {
      "label": "R",
      "options": [
-      "赤",
-      "緑",
-      "青",
-      "アルファ",
-      "輝度",
-      "ゼロ",
-      "フル"
+      "R",
+      "G",
+      "B",
+      "A",
+      "Y",
+      "0",
+      "1"
      ]
     }
    }
@@ -666,49 +1425,49 @@
     "a": {
      "label": "A",
      "options": [
-      "色相",
-      "彩度",
-      "明度",
-      "アルファ",
-      "輝度",
-      "ゼロ",
-      "フル"
+      "H",
+      "S",
+      "V",
+      "A",
+      "Y",
+      "0",
+      "1"
      ]
     },
     "h": {
      "label": "H",
      "options": [
-      "色相",
-      "彩度",
-      "明度",
-      "アルファ",
-      "輝度",
-      "ゼロ",
-      "フル"
+      "H",
+      "S",
+      "V",
+      "A",
+      "Y",
+      "0",
+      "1"
      ]
     },
     "s": {
      "label": "S",
      "options": [
-      "色相",
-      "彩度",
-      "明度",
-      "アルファ",
-      "輝度",
-      "ゼロ",
-      "フル"
+      "H",
+      "S",
+      "V",
+      "A",
+      "Y",
+      "0",
+      "1"
      ]
     },
     "v": {
      "label": "V",
      "options": [
-      "色相",
-      "彩度",
-      "明度",
-      "アルファ",
-      "輝度",
-      "ゼロ",
-      "フル"
+      "H",
+      "S",
+      "V",
+      "A",
+      "Y",
+      "0",
+      "1"
      ]
     }
    }
@@ -720,11 +1479,11 @@
     "angle": {
      "label": "角度"
     },
+    "cells": {
+     "label": "数"
+    },
     "color": {
      "label": "色"
-    },
-    "count": {
-     "label": "数"
     },
     "offset": {
      "label": "オフセット"
@@ -753,8 +1512,22 @@
     "key": {
      "label": "キーカラー"
     },
+    "luma": {
+     "label": "輝度の重み"
+    },
+    "neutralLuma": {
+     "label": "ニュートラル輝度"
+    },
     "softness": {
      "label": "ぼかし"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準",
+      "スタンダード"
+     ]
     },
     "tolerance": {
      "label": "許容値"
@@ -777,11 +1550,18 @@
       "リニア",
       "光線"
      ]
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
   "circularripple": {
-   "description": "水滴が落ちたように、点から円形の波紋を広げます。",
+   "description": "水滴が落ちたように、点から円形の波紋を広げます。基準を「画面」にすると、周波数・強さ・半径をレイヤーではなく画面で測ります。",
    "name": "円形リップル",
    "params": {
     "center": {
@@ -799,8 +1579,22 @@
     "radius": {
      "label": "半径"
     },
+    "reach": {
+     "label": "基準",
+     "options": [
+      "レイヤー",
+      "画面"
+     ]
+    },
     "strength": {
      "label": "強さ"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
@@ -814,8 +1608,17 @@
     "color2": {
      "label": "色2"
     },
+    "contrast": {
+     "label": "コントラスト"
+    },
+    "gain": {
+     "label": "強度"
+    },
     "intensity": {
      "label": "強度"
+    },
+    "legacy": {
+     "label": "従来の座標"
     },
     "octaves": {
      "label": "オクターブ"
@@ -841,6 +1644,13 @@
    "description": "レイヤーを雑誌印刷風に再描画します。シアン、マゼンタ、イエロー、ブラックのドットを4つの回転スクリーンで表現します。",
    "name": "CMYKハーフトーンドット",
    "params": {
+    "alight": {
+     "label": "配置",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "amount": {
      "label": "量"
     },
@@ -855,11 +1665,117 @@
     },
     "strength": {
      "label": "強さ"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "くっきり"
+     ]
+    }
+   }
+  },
+  "codedisintegration": {
+   "description": "レイヤー上に崩壊の前線を走らせ、ピクセルを光る先頭と薄れる軌跡を持つ、落下するデジタルコードの列に変換します。",
+   "name": "コード崩壊",
+   "params": {
+    "background": {
+     "label": "背景",
+     "options": [
+      "透明",
+      "ダーク"
+     ]
+    },
+    "bandWidth": {
+     "label": "帯の幅"
+    },
+    "cellSize": {
+     "label": "セルサイズ"
+    },
+    "changeRate": {
+     "label": "文字の変化レート"
+    },
+    "codeColor": {
+     "label": "コードの色"
+    },
+    "direction": {
+     "label": "方向",
+     "options": [
+      "上から下",
+      "下から上",
+      "左から右",
+      "ディゾルブ",
+      "明るさ"
+     ]
+    },
+    "fallSpeed": {
+     "label": "落下速度"
+    },
+    "headGlow": {
+     "label": "先頭の発光"
+    },
+    "keepColor": {
+     "label": "画像の色を保持"
+    },
+    "progress": {
+     "label": "進行度"
+    },
+    "seed": {
+     "label": "シード"
+    },
+    "trailLength": {
+     "label": "軌跡の長さ"
+    }
+   }
+  },
+  "collider2d": {
+   "aliases": [
+    "コライダー",
+    "壁",
+    "ヒットボックス"
+   ],
+   "description": "Sprite Controllerとテキストフィジックス用の見えない壁です。どのレイヤーにも追加でき（ヌルレイヤーが便利です）、四角形・三角形・円から選んで、幅と高さを設定します。輪郭の点をドラッグして大きさを変えるか、「レイヤーに合わせる」をオンにすると、レイヤーの形や画像の不透明な部分に沿います。レイヤーと一緒に移動・回転・拡大縮小もします。輪郭はレイヤーを選択中かコントローラーを開いている間だけ表示され、コライダーがレイヤーの見た目や書き出しを変えることはありません。",
+   "name": "2Dコライダー",
+   "params": {
+    "fit": {
+     "label": "レイヤーに合わせる"
+    },
+    "height": {
+     "label": "高さ"
+    },
+    "shape": {
+     "label": "形状",
+     "options": [
+      "四角形",
+      "三角形",
+      "円"
+     ]
+    },
+    "width": {
+     "label": "幅"
+    }
+   }
+  },
+  "coloradjust": {
+   "description": "明るさ、コントラスト、彩度、自然な彩度を一度に調整します。自然な彩度はくすんだ色ほど強めます。",
+   "name": "カラー調整",
+   "params": {
+    "brightness": {
+     "label": "明るさ"
+    },
+    "contrast": {
+     "label": "コントラスト"
+    },
+    "saturation": {
+     "label": "彩度"
+    },
+    "vibrance": {
+     "label": "バイブランス"
     }
    }
   },
   "colorbalance": {
-   "description": "シャドウ、ミッドトーン、ハイライトをそれぞれの色に寄せます（グレーは変化しません）。",
+   "description": "シャドウ、ミッドトーン、ハイライトをそれぞれの色に寄せます（グレーは変化しません）。明るさを保持は、色が変わっても各ピクセルの明るさを保ちます。",
    "name": "カラーバランス",
    "params": {
     "amount": {
@@ -871,8 +1787,18 @@
     "midtones": {
      "label": "ミッドトーン"
     },
+    "preserve": {
+     "label": "明るさを保持"
+    },
     "shadows": {
      "label": "シャドウ"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
@@ -896,8 +1822,11 @@
    }
   },
   "colorwheels": {
+   "aliases": [
+    "リフトガンマゲイン"
+   ],
    "description": "シャドウ（リフト）、ミッドトーン（ガンマ）、ハイライト（ゲイン）のカラーホイールです。色相、寄せる量、レベルを設定します。オフセットはすべての階調をシフトします。「明るさで重み付け」スタイルは各ホイールをピクセルの明るさで重み付けします。",
-   "name": "リフトガンマゲイン",
+   "name": "カラーチューン",
    "params": {
     "gainAmount": {
      "label": "ゲイン量"
@@ -939,7 +1868,8 @@
      "label": "スタイル",
      "options": [
       "クラシック",
-      "明るさで重み付け"
+      "明るさで重み付け",
+      "標準"
      ]
     }
    }
@@ -965,6 +1895,16 @@
     },
     "fill": {
      "label": "塗り"
+    },
+    "offset": {
+     "label": "オフセット"
+    },
+    "spread": {
+     "label": "広がり",
+     "options": [
+      "ぼかし",
+      "距離"
+     ]
     }
    }
   },
@@ -987,8 +1927,18 @@
     "fill": {
      "label": "塗り"
     },
+    "offset": {
+     "label": "オフセット"
+    },
     "phase": {
      "label": "位相"
+    },
+    "spread": {
+     "label": "広がり",
+     "options": [
+      "ぼかし",
+      "距離"
+     ]
     },
     "width": {
      "label": "幅"
@@ -999,6 +1949,13 @@
    "description": "レイヤーの明るさや不透明度に合わせて高さが変わる紙の帯を重ねて描画し、稜線のような風景を作れます。",
    "name": "コンターストリップ",
    "params": {
+    "alight": {
+     "label": "配置",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "angle": {
      "label": "角度"
     },
@@ -1039,8 +1996,57 @@
     "phase": {
      "label": "位相"
     },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "積み重ね"
+     ]
+    },
     "thickness": {
      "label": "太さ"
+    }
+   }
+  },
+  "copies3d": {
+   "description": "レイヤーのコピーを3D空間で横、上下、前後に並べます。カメラにはそれぞれのコピーがその位置なりの角度で映ります。",
+   "name": "3Dコピー",
+   "params": {
+    "countX": {
+     "label": "コピー数X"
+    },
+    "countY": {
+     "label": "コピー数Y"
+    },
+    "countZ": {
+     "label": "コピー数Z"
+    },
+    "distanceX": {
+     "label": "距離X"
+    },
+    "distanceY": {
+     "label": "距離Y"
+    },
+    "distanceZ": {
+     "label": "距離Z"
+    },
+    "turnX": {
+     "label": "X回転"
+    },
+    "turnY": {
+     "label": "Y回転"
+    },
+    "turnZ": {
+     "label": "Z回転"
+    },
+    "mirrorX": {
+     "label": "ミラーX"
+    },
+    "mirrorY": {
+     "label": "ミラーY"
+    },
+    "mirrorZ": {
+     "label": "ミラーZ"
     }
    }
   },
@@ -1106,8 +2112,47 @@
    "description": "レイヤーを中央で交差する3本のバーに配置します。",
    "name": "3軸クロス",
    "params": {
+    "alElev": {
+     "label": "仰角"
+    },
+    "alLight": {
+     "label": "方向"
+    },
+    "alZ": {
+     "label": "位置 Z"
+    },
+    "alight": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "ambient": {
+     "label": "環境光"
+    },
+    "glossiness": {
+     "label": "ハイライトの鋭さ"
+    },
+    "keep": {
+     "label": "レイヤーを残す"
+    },
     "light": {
      "label": "光の角度"
+    },
+    "lightColor": {
+     "label": "光の色"
+    },
+    "lightHeight": {
+     "label": "光の高さ"
+    },
+    "lighting": {
+     "label": "ライティング",
+     "options": [
+      "クラシック",
+      "ソフト",
+      "ダイレクト"
+     ]
     },
     "perspective": {
      "label": "パースペクティブ"
@@ -1139,20 +2184,138 @@
     "smoothing": {
      "label": "スムージング"
     },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "texAnchor": {
+     "label": "テクスチャのアンカー",
+     "options": [
+      "中心",
+      "角"
+     ]
+    },
+    "texAngle": {
+     "label": "テクスチャの角度"
+    },
+    "texCrop": {
+     "label": "テクスチャのクロップ"
+    },
+    "texMirror": {
+     "label": "ミラー"
+    },
+    "texMode": {
+     "label": "テクスチャ",
+     "options": [
+      "フィット",
+      "タイル",
+      "ストレッチ"
+     ]
+    },
+    "texOffset": {
+     "label": "テクスチャのオフセット"
+    },
+    "texRepeatX": {
+     "label": "繰り返しX"
+    },
+    "texRepeatY": {
+     "label": "繰り返しY"
+    },
     "thickness": {
      "label": "太さ"
+    },
+    "texTwirl": {
+     "label": "渦巻き"
+    },
+    "texFit": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "向き α"
+    },
+    "orientB": {
+     "label": "向き β"
+    },
+    "orientG": {
+     "label": "向き γ"
     }
    }
   },
   "cube": {
-   "description": "レイヤーを丸みのある回転キューブの各面に貼り付け、ライティングを加えます。",
+   "description": "レイヤーを、3Dで回転できるボックスのすべての面に貼り付けます。光と奥行きも加わります。",
    "name": "キューブ",
    "params": {
+    "alDepth": {
+     "label": "奥行き"
+    },
+    "alElev": {
+     "label": "仰角"
+    },
+    "alHeight": {
+     "label": "高さ"
+    },
+    "alLight": {
+     "label": "方向"
+    },
+    "alShading": {
+     "label": "シェーディング",
+     "options": [
+      "フラット",
+      "ポイントライト",
+      "ディレクショナルライト"
+     ]
+    },
+    "alZ": {
+     "label": "位置 Z"
+    },
+    "alight": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "ambient": {
+     "label": "環境光"
+    },
     "edge": {
-     "label": "サイズ"
+     "label": "幅"
+    },
+    "glossiness": {
+     "label": "スペキュラ"
     },
     "light": {
      "label": "光の角度"
+    },
+    "lightColor": {
+     "label": "色"
+    },
+    "lightHeight": {
+     "label": "光の高さ"
+    },
+    "lighting": {
+     "label": "ライティング",
+     "options": [
+      "クラシック",
+      "ソフト",
+      "ダイレクト"
+     ]
+    },
+    "orientA": {
+     "label": "向き α"
+    },
+    "orientB": {
+     "label": "向き β"
+    },
+    "orientG": {
+     "label": "向き γ"
     },
     "perspective": {
      "label": "パースペクティブ"
@@ -1173,13 +2336,66 @@
      "label": "スケール"
     },
     "shading": {
-     "label": "シェーディング"
+     "label": "光の強さ"
     },
     "shine": {
      "label": "光沢"
     },
     "smoothing": {
      "label": "スムージング"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "texAnchor": {
+     "label": "テクスチャのアンカー",
+     "options": [
+      "中心",
+      "角"
+     ]
+    },
+    "texAngle": {
+     "label": "テクスチャの角度"
+    },
+    "texCrop": {
+     "label": "クロップ"
+    },
+    "texMirror": {
+     "label": "ミラー"
+    },
+    "texMode": {
+     "label": "テクスチャ",
+     "options": [
+      "フィット",
+      "タイル",
+      "ストレッチ"
+     ]
+    },
+    "texOffset": {
+     "label": "テクスチャのオフセット"
+    },
+    "texRepeatX": {
+     "label": "繰り返しX"
+    },
+    "texRepeatY": {
+     "label": "繰り返しY"
+    },
+    "texTwirl": {
+     "label": "渦巻き"
+    },
+    "texFit": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "rounded": {
+     "label": "角の丸み"
     }
    }
   },
@@ -1201,6 +2417,13 @@
       "下"
      ]
     },
+    "edgeStyle": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "offset": {
      "label": "オフセット"
     },
@@ -1216,11 +2439,47 @@
    "description": "レイヤーをシリンダーの側面と丸い両端に巻き付けます。",
    "name": "シリンダー",
    "params": {
+    "alElev": {
+     "label": "仰角"
+    },
+    "alLight": {
+     "label": "方向"
+    },
+    "alZ": {
+     "label": "位置 Z"
+    },
+    "alight": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "ambient": {
+     "label": "環境光"
+    },
+    "glossiness": {
+     "label": "ハイライトの鋭さ"
+    },
     "height": {
      "label": "高さ"
     },
     "light": {
      "label": "光の角度"
+    },
+    "lightColor": {
+     "label": "光の色"
+    },
+    "lightHeight": {
+     "label": "光の高さ"
+    },
+    "lighting": {
+     "label": "ライティング",
+     "options": [
+      "クラシック",
+      "ソフト",
+      "ダイレクト"
+     ]
     },
     "perspective": {
      "label": "パースペクティブ"
@@ -1251,6 +2510,58 @@
     },
     "smoothing": {
      "label": "スムージング"
+    },
+    "texAnchor": {
+     "label": "テクスチャのアンカー",
+     "options": [
+      "中心",
+      "角"
+     ]
+    },
+    "texAngle": {
+     "label": "テクスチャの角度"
+    },
+    "texCrop": {
+     "label": "テクスチャのクロップ"
+    },
+    "texMirror": {
+     "label": "ミラー"
+    },
+    "texMode": {
+     "label": "テクスチャ",
+     "options": [
+      "フィット",
+      "タイル",
+      "ストレッチ"
+     ]
+    },
+    "texOffset": {
+     "label": "テクスチャのオフセット"
+    },
+    "texRepeatX": {
+     "label": "繰り返しX"
+    },
+    "texRepeatY": {
+     "label": "繰り返しY"
+    },
+    "texTwirl": {
+     "label": "渦巻き"
+    },
+    "texFit": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "向き α"
+    },
+    "orientB": {
+     "label": "向き β"
+    },
+    "orientG": {
+     "label": "向き γ"
     }
    }
   },
@@ -1269,6 +2580,13 @@
     },
     "color": {
      "label": "色"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     },
     "threshold": {
      "label": "しきい値"
@@ -1309,6 +2627,9 @@
     "blur": {
      "label": "半径"
     },
+    "exposure": {
+     "label": "露出"
+    },
     "falloff": {
      "label": "減衰"
     },
@@ -1320,6 +2641,9 @@
     },
     "intensity": {
      "label": "強度"
+    },
+    "knee": {
+     "label": "しきい値の柔らかさ"
     },
     "limit": {
      "label": "しきい値"
@@ -1341,6 +2665,16 @@
     },
     "softness": {
      "label": "しきい値の柔らかさ"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "threshold": {
+     "label": "しきい値"
     },
     "tint": {
      "label": "ティントの色"
@@ -1368,8 +2702,29 @@
     }
    }
   },
+  "difference": {
+   "description": "レイヤーが背後のものとどれだけ違うかを表示します。描画モードの「差の絶対値」と同じですが、エフェクトリストのこの位置で働きます。",
+   "name": "差分",
+   "params": {
+    "amount": {
+     "label": "量"
+    }
+   }
+  },
+  "differencematte": {
+   "description": "背後のレイヤーと似ている部分を隠し、違う部分だけを残します。しきい値で残すのに必要な違いの大きさを、フェザーで境界のやわらかさを決めます。",
+   "name": "差分マット",
+   "params": {
+    "feather": {
+     "label": "フェザー"
+    },
+    "threshold": {
+     "label": "しきい値"
+    }
+   }
+  },
   "directionalblur": {
-   "description": "指定した角度に沿ってサンプルを平均し、モーションブラーをかけます。",
+   "description": "指定した角度に沿ってサンプルを平均し、モーションブラーをかけます。広がりを「両側」にすると、前後に均等にぼかします。",
    "name": "方向ブラー",
    "params": {
     "angle": {
@@ -1377,6 +2732,45 @@
     },
     "blurLength": {
      "label": "長さ"
+    },
+    "spread": {
+     "label": "広がり",
+     "options": [
+      "片側",
+      "両側"
+     ]
+    }
+   }
+  },
+  "directionalecho": {
+   "aliases": [
+    "トレイル",
+    "残像エコー"
+   ],
+   "description": "レイヤーの薄れていくコピーを、一方向に尾を引くように描きます。「フェードアウト」で消える速さ、「スケール変化」でコピーを順に大きくまたは小さくします。コピーはレイヤーの後ろか前に配置できます。",
+   "name": "方向エコー",
+   "params": {
+    "angle": {
+     "label": "角度"
+    },
+    "count": {
+     "label": "数"
+    },
+    "fade": {
+     "label": "フェードアウト"
+    },
+    "place": {
+     "label": "コピー",
+     "options": [
+      "後ろ",
+      "前"
+     ]
+    },
+    "scaleStep": {
+     "label": "スケール変化"
+    },
+    "spacing": {
+     "label": "距離"
     }
    }
   },
@@ -1409,12 +2803,20 @@
     "offset": {
      "label": "オフセット"
     },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "xchannel": {
      "label": "X",
      "options": [
       "R",
       "G",
-      "B"
+      "B",
+      "輝度"
      ]
     },
     "ychannel": {
@@ -1422,7 +2824,8 @@
      "options": [
       "R",
       "G",
-      "B"
+      "B",
+      "輝度"
      ]
     }
    }
@@ -1466,6 +2869,9 @@
     "density": {
      "label": "密度"
     },
+    "dotRadius": {
+     "label": "半径"
+    },
     "feather": {
      "label": "フェザー"
     },
@@ -1478,17 +2884,21 @@
     "phase": {
      "label": "フェーズ"
     },
-    "radius": {
-     "label": "半径"
-    },
-    "scale": {
-     "label": "スケール"
-    },
     "seed": {
      "label": "シード"
     },
     "slack": {
      "label": "ゆらぎ"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "スタンダード"
+     ]
+    },
+    "zoom": {
+     "label": "スケール"
     }
    }
   },
@@ -1501,11 +2911,18 @@
     },
     "start": {
      "label": "開始"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
   "dropshadow": {
-   "description": "レイヤーの形の柔らかな影を背後に描き、オフセットXとオフセットYで位置をずらします。",
+   "description": "レイヤーの形の柔らかな影を背後に描き、オフセットXとオフセットYで位置をずらします。広がりは、影が薄れる前に影を大きくします。",
    "name": "ドロップシャドウ",
    "params": {
     "blur": {
@@ -1516,6 +2933,9 @@
     },
     "opacity": {
      "label": "不透明度"
+    },
+    "spread": {
+     "label": "広がり"
     },
     "x": {
      "label": "オフセットX"
@@ -1550,27 +2970,54 @@
     "alpha": {
      "label": "アルファ"
     },
-    "composite": {
-     "label": "合成",
-     "options": [
-      "背面",
-      "前面"
-     ]
-    },
     "count": {
      "label": "回数"
     },
+    "mode": {
+     "label": "合成",
+     "options": [
+      "前面",
+      "背面"
+     ]
+    },
     "seconds": {
      "label": "秒"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
   "edgedetect": {
-   "description": "画像が変化する部分を明るい線で、それ以外を暗く描画します。",
-   "name": "エッジ検出",
+   "aliases": [
+    "エッジ検出"
+   ],
+   "description": "画像が変化する部分を明るい線で、それ以外を暗く描画します。インクは白地に暗い線を描き、色はエッジに画像自身の色を残します。",
+   "name": "輪郭検出",
    "params": {
+    "invert": {
+     "label": "反転"
+    },
+    "spacing": {
+     "label": "スムージング"
+    },
     "strength": {
      "label": "強さ"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "インク",
+      "色"
+     ]
+    },
+    "threshold": {
+     "label": "しきい値"
     }
    }
   },
@@ -1596,14 +3043,33 @@
     "gamma": {
      "label": "ガンマ"
     },
+    "hardEdges": {
+     "label": "ハードエッジのミックス"
+    },
     "invert": {
      "label": "反転"
+    },
+    "mask": {
+     "label": "レイヤーにマスク"
     },
     "own": {
      "label": "画像の色"
     },
+    "smoothing": {
+     "label": "スムージング"
+    },
     "spread": {
      "label": "広がり"
+    },
+    "strength": {
+     "label": "強さ"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     },
     "threshold": {
      "label": "しきい値"
@@ -1620,6 +3086,13 @@
    "description": "レイヤーの周囲にパチパチと光る輪郭を描画します。太さで光の帯に広がり、シードの値ごとに模様が変わるので、シードをアニメーションするとフレームごとに火花が走り、エボリューションで流れるように動きます。内側に等高線も表示できます。",
    "name": "エレクトリックエッジ",
    "params": {
+    "alight": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "alpha": {
      "label": "アルファ"
     },
@@ -1631,6 +3104,13 @@
     },
     "contourAngle": {
      "label": "等高線の角度"
+    },
+    "contourStyle": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "細線"
+     ]
     },
     "contours": {
      "label": "等高線を描画"
@@ -1689,11 +3169,47 @@
    "description": "レイヤーを球体に巻き付け、押しつぶしたり平らにしたりできます。",
    "name": "楕円体",
    "params": {
+    "alElev": {
+     "label": "仰角"
+    },
+    "alLight": {
+     "label": "方向"
+    },
+    "alZ": {
+     "label": "位置 Z"
+    },
+    "alight": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "ambient": {
+     "label": "環境光"
+    },
     "flattenRatio": {
      "label": "平坦化"
     },
+    "glossiness": {
+     "label": "ハイライトの鋭さ"
+    },
     "light": {
      "label": "光源の角度"
+    },
+    "lightColor": {
+     "label": "光の色"
+    },
+    "lightHeight": {
+     "label": "光の高さ"
+    },
+    "lighting": {
+     "label": "ライティング",
+     "options": [
+      "クラシック",
+      "ソフト",
+      "ダイレクト"
+     ]
     },
     "perspective": {
      "label": "パースペクティブ"
@@ -1724,6 +3240,58 @@
     },
     "squeezeRatio": {
      "label": "圧縮"
+    },
+    "texAnchor": {
+     "label": "テクスチャのアンカー",
+     "options": [
+      "中心",
+      "角"
+     ]
+    },
+    "texAngle": {
+     "label": "テクスチャの角度"
+    },
+    "texCrop": {
+     "label": "テクスチャのクロップ"
+    },
+    "texMirror": {
+     "label": "ミラー"
+    },
+    "texMode": {
+     "label": "テクスチャ",
+     "options": [
+      "フィット",
+      "タイル",
+      "ストレッチ"
+     ]
+    },
+    "texOffset": {
+     "label": "テクスチャのオフセット"
+    },
+    "texRepeatX": {
+     "label": "繰り返しX"
+    },
+    "texRepeatY": {
+     "label": "繰り返しY"
+    },
+    "texTwirl": {
+     "label": "渦巻き"
+    },
+    "texFit": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "向き α"
+    },
+    "orientB": {
+     "label": "向き β"
+    },
+    "orientG": {
+     "label": "向き γ"
     }
    }
   },
@@ -1787,6 +3355,13 @@
     "span": {
      "label": "長さ"
     },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "to": {
      "label": "終了点"
     },
@@ -1799,8 +3374,11 @@
    }
   },
   "exposure": {
+   "aliases": [
+    "露出"
+   ],
    "description": "ストップ、オフセット、ガンマ補正で写真の露出を再現します。半透明部分を明るくすると、ぼかした輪郭などの半透明のピクセルを白より明るくできます。",
-   "name": "露出",
+   "name": "露出/ガンマ",
    "params": {
     "gamma": {
      "label": "ガンマ"
@@ -1816,6 +3394,24 @@
     }
    }
   },
+  "facetrack": {
+   "aliases": [
+    "フェイスモーション"
+   ],
+   "description": "動画レイヤー用のフェイスモーションです。選んだ顔がフレーム内の同じ位置にとどまるよう、動画が移動・ズームします。「顔を選ぶ」をタップしてから、プレビューの顔をタップしてください。顔はクリップ全体で一度だけ追跡され、結果が保存されるので、プレビューと書き出しですぐに使われます。ズームは顔を保つ大きさ（100%は選んだときの大きさ）、位置はフレーム内でとどまる場所を決め、スムージングで動きが安定します。",
+   "name": "顔トラッキング",
+   "params": {
+    "position": {
+     "label": "位置"
+    },
+    "smoothing": {
+     "label": "スムージング"
+    },
+    "zoom": {
+     "label": "ズーム"
+    }
+   }
+  },
   "fade": {
    "description": "レイヤーの開始時にフェードインし、終了時にフェードアウトします。時間は設定できます。",
    "name": "フェードイン/アウト",
@@ -1825,21 +3421,38 @@
     },
     "fadeOut": {
      "label": "アウト"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
   "feather": {
-   "description": "レイヤーのアルファの輪郭を柔らかくします。「内側」は既存の輪郭の内側に向かってフェードし、「アルファをぼかす」は柔らかくなった輪郭を外側にも広げます。",
+   "description": "レイヤーのアルファの輪郭を柔らかくし、輪郭からフェードインさせます。反復回数を増やすと、より滑らかで深いフェードになります。スタイル「クラシック」：「内側」は既存の輪郭の内側に向かってフェードし、「アルファをぼかす」は柔らかくなった輪郭を外側にも広げます。",
    "name": "フェザー",
    "params": {
-    "blur": {
-     "label": "強さ"
+    "iter": {
+     "label": "反復回数"
     },
     "mode": {
      "label": "エッジ",
      "options": [
       "内側",
       "アルファをぼかす"
+     ]
+    },
+    "strength": {
+     "label": "強さ"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
      ]
     }
    }
@@ -1869,6 +3482,13 @@
     "edgeStrength": {
      "label": "エッジの強さ"
     },
+    "edgeStyle": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "feather": {
      "label": "フェザー"
     },
@@ -1893,6 +3513,13 @@
     "scanStrength": {
      "label": "走査線の強さ"
     },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "tint": {
      "label": "ティント"
     },
@@ -1916,6 +3543,53 @@
     }
    }
   },
+  "fisheye": {
+   "aliases": [
+    "樽型",
+    "広角"
+   ],
+   "description": "1つのスライダーで、レイヤー全体をつまむ（マイナス）から膨らませる（プラス）まで調整します。「ズームで埋める」は、つまんだときに端まで画像で埋めます。",
+   "name": "魚眼",
+   "params": {
+    "amount": {
+     "label": "強さ"
+    },
+    "center": {
+     "label": "中心"
+    },
+    "zoom": {
+     "label": "ズームで埋める"
+    }
+   }
+  },
+  "flagwave": {
+   "aliases": [
+    "布",
+    "はためく旗"
+   ],
+   "description": "風になびく布のようにレイヤーを波打たせ、しわに柔らかい光と影を付けます。「角度」は旗がなびく向き、「固定する辺」は旗を支える辺を指定します。",
+   "name": "旗なびき",
+   "params": {
+    "amount": {
+     "label": "強さ"
+    },
+    "angle": {
+     "label": "角度"
+    },
+    "pin": {
+     "label": "固定する辺"
+    },
+    "shading": {
+     "label": "陰影"
+    },
+    "speed": {
+     "label": "速度"
+    },
+    "waves": {
+     "label": "波の数"
+    }
+   }
+  },
   "flicker": {
    "description": "レイヤーの不透明度をランダムにちらつかせます。",
    "name": "フリッカー",
@@ -1935,6 +3609,13 @@
       "点滅",
       "安定"
      ]
+    },
+    "wave": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
@@ -1942,6 +3623,12 @@
    "description": "レイヤーを3Dでカードのように回転させ、背面を透明・画像・色にできます。",
    "name": "レイヤーフリップ",
    "params": {
+    "alZ": {
+     "label": "位置 Z"
+    },
+    "ambient": {
+     "label": "環境光"
+    },
     "axis": {
      "label": "軸"
     },
@@ -1956,11 +3643,37 @@
     "backColor": {
      "label": "背面の色"
     },
+    "depthTravel": {
+     "label": "奥行きの移動"
+    },
+    "glossiness": {
+     "label": "ハイライトの鋭さ"
+    },
     "light": {
      "label": "光源の角度"
     },
+    "lightColor": {
+     "label": "光の色"
+    },
+    "lightHeight": {
+     "label": "光の高さ"
+    },
+    "lighting": {
+     "label": "ライティング",
+     "options": [
+      "クラシック",
+      "ソフト",
+      "ダイレクト"
+     ]
+    },
     "perspective": {
      "label": "遠近感"
+    },
+    "pivot": {
+     "label": "ピボット"
+    },
+    "pivotDepth": {
+     "label": "ピボットの奥行き"
     },
     "position": {
      "label": "位置"
@@ -1982,11 +3695,61 @@
     },
     "shine": {
      "label": "光沢"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "texAnchor": {
+     "label": "テクスチャのアンカー",
+     "options": [
+      "中心",
+      "角"
+     ]
+    },
+    "texAngle": {
+     "label": "テクスチャの角度"
+    },
+    "texCrop": {
+     "label": "テクスチャのクロップ"
+    },
+    "texMirror": {
+     "label": "ミラー"
+    },
+    "texMode": {
+     "label": "テクスチャ",
+     "options": [
+      "フィット",
+      "タイル",
+      "ストレッチ"
+     ]
+    },
+    "texOffset": {
+     "label": "テクスチャのオフセット"
+    },
+    "texRepeatX": {
+     "label": "繰り返しX"
+    },
+    "texRepeatY": {
+     "label": "繰り返しY"
+    },
+    "texTwirl": {
+     "label": "渦巻き"
+    },
+    "texFit": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
   "fontweight": {
-   "description": "文字の太さを細字から太字まで設定でき、キーフレームでアニメーションさせることもできます。1つのファイルにすべての太さを含むバリアブルフォントに対応しています。フォント一覧のRaleway、Quicksand、Comfortaa、Lora、Bitter、Orbitron、Playfair Display、Dancing Script、またはインポートしたバリアブルフォントが使えます。太さが固定されたフォントは元の見た目のままです。",
+   "description": "文字の太さを細字から太字まで設定でき、キーフレームでアニメーションさせることもできます。1つのファイルにすべての太さを含むバリアブルフォントに対応しています。フォント一覧のRoboto、Raleway、Quicksand、Comfortaa、Lora、Bitter、Orbitron、Playfair Display、Dancing Script、またはインポートしたバリアブルフォントが使えます。太さが固定されたフォントは元の見た目のままです。",
    "name": "フォントの太さ",
    "params": {
     "weight": {
@@ -1995,6 +3758,9 @@
    }
   },
   "fourcolor": {
+   "aliases": [
+    "4色グラデーション"
+   ],
    "description": "レイヤー上に、4点（レイヤー中心からのピクセル位置）の色をブレンドして重ねます。",
    "name": "4色グラデーション",
    "params": {
@@ -2030,6 +3796,13 @@
     "corner": {
      "label": "コーナーオフセット"
     },
+    "falloff": {
+     "label": "減衰",
+     "options": [
+      "距離",
+      "スムーズ"
+     ]
+    },
     "opacity": {
      "label": "不透明度"
     },
@@ -2047,6 +3820,16 @@
     },
     "softness": {
      "label": "ぼかし"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "wideBlend": {
+     "label": "ワイドブレンド"
     }
    }
   },
@@ -2075,6 +3858,9 @@
     "offset": {
      "label": "オフセット"
     },
+    "parallax": {
+     "label": "視差"
+    },
     "scale": {
      "label": "スケール"
     },
@@ -2083,6 +3869,13 @@
     },
     "stretch": {
      "label": "ストレッチ"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
@@ -2107,6 +3900,13 @@
     },
     "scale": {
      "label": "スケール"
+    },
+    "screenSize": {
+     "label": "サイズの基準",
+     "options": [
+      "レイヤー",
+      "画面"
+     ]
     },
     "screenSpace": {
      "label": "スクリーン空間"
@@ -2186,6 +3986,13 @@
     "feather": {
      "label": "フェザー"
     },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "threshold1": {
      "label": "範囲1"
     },
@@ -2197,8 +4004,20 @@
     }
    }
   },
+  "gaussianblur": {
+   "description": "なめらかでやわらかなぼかしです。強さでぼかしの広がりを決めます。",
+   "name": "ガウスぼかし",
+   "params": {
+    "scale": {
+     "label": "スケール"
+    },
+    "strength": {
+     "label": "強さ"
+    }
+   }
+  },
   "glass": {
-   "description": "レイヤーの形状をベベル付きガラスに変え、背後のレイヤーを屈折させ、縁にハイライトを加えます。",
+   "description": "レイヤーの形状をベベル付きのガラスに変えて背後のレイヤーを屈折させ、縁にハイライトを加えます。ライトを「ソフト」にすると、レイヤーを塗りの割合で表示し、ガラスを色で照らします。光の側を向いたベベルの内側の縁がいちばん明るくなります。",
    "name": "ガラス",
    "params": {
     "angle": {
@@ -2210,11 +4029,29 @@
     "color": {
      "label": "色"
     },
+    "fill": {
+     "label": "塗り"
+    },
     "highlight": {
      "label": "ハイライト"
     },
+    "light": {
+     "label": "ライト",
+     "options": [
+      "縁",
+      "ソフト"
+     ]
+    },
     "refraction": {
      "label": "屈折"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準",
+      "スタンダード"
+     ]
     },
     "tint": {
      "label": "色合い"
@@ -2270,14 +4107,26 @@
    }
   },
   "glowscan": {
-   "description": "レイヤーのうち明るさが特定の帯に入る部分だけをぼかして発光させます。位置をアニメーションすると、グローがシャドウからハイライトへ移動します。",
+   "description": "画像の明るさがしきい値をまたぐ所に光る輪郭を描きます。輪郭スキャンのような効果です。",
    "name": "グロースキャン",
    "params": {
+    "alpha": {
+     "label": "アルファ"
+    },
+    "blend": {
+     "label": "ブレンド"
+    },
     "blur": {
      "label": "ぼかし"
     },
     "color": {
      "label": "グローの色"
+    },
+    "feather": {
+     "label": "ぼかし"
+    },
+    "fill": {
+     "label": "塗り"
     },
     "intensity": {
      "label": "強度"
@@ -2285,11 +4134,30 @@
     "position": {
      "label": "位置"
     },
+    "radius": {
+     "label": "半径"
+    },
     "show": {
      "label": "帯のみ表示"
     },
+    "smoothing": {
+     "label": "スムージング"
+    },
     "softness": {
      "label": "やわらかさ"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "threshold": {
+     "label": "しきい値"
+    },
+    "tint": {
+     "label": "色"
     },
     "width": {
      "label": "幅"
@@ -2326,6 +4194,19 @@
     },
     "scaleBrightness": {
      "label": "明るさスケール"
+    },
+    "squeeze": {
+     "label": "絞り"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "グラデーション",
+      "スペクトル"
+     ]
+    },
+    "useStopAlpha": {
+     "label": "ストップのアルファを使用"
     }
    }
   },
@@ -2358,6 +4239,13 @@
     },
     "color2": {
      "label": "色2"
+    },
+    "look": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     },
     "offset": {
      "label": "オフセット"
@@ -2402,11 +4290,32 @@
     "offset": {
      "label": "オフセット"
     },
+    "origin": {
+     "label": "原点",
+     "options": [
+      "中心",
+      "レイヤーの角",
+      "画面の角"
+     ]
+    },
     "punch": {
      "label": "くり抜き"
     },
+    "smoothing": {
+     "label": "スムージング"
+    },
+    "spacing": {
+     "label": "間隔"
+    },
     "stretch": {
      "label": "ストレッチ"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     },
     "width": {
      "label": "幅"
@@ -2417,6 +4326,13 @@
    "description": "レイヤーのコピーをグリッド状に複数生成します。",
    "name": "グリッドリピート",
    "params": {
+    "alight": {
+     "label": "配置",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "copyDelay": {
      "label": "コピーごとの遅延"
     },
@@ -2482,6 +4398,13 @@
     },
     "stagger": {
      "label": "スタッガー"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
@@ -2501,6 +4424,9 @@
     "grain": {
      "label": "粒子"
     },
+    "legacy": {
+     "label": "従来の座標"
+    },
     "scale": {
      "label": "汚れのサイズ"
     },
@@ -2510,14 +4436,71 @@
     "strength": {
      "label": "強さ"
     },
+    "t1active": {
+     "label": "テクスチャ"
+    },
+    "t1alpha": {
+     "label": "不透明度"
+    },
+    "t1angle": {
+     "label": "テクスチャの角度"
+    },
+    "t1blendMode": {
+     "label": "ブレンドモード"
+    },
+    "t1burn": {
+     "label": "焼け跡"
+    },
+    "t1color": {
+     "label": "テクスチャーの色"
+    },
+    "t1grain": {
+     "label": "粒子"
+    },
+    "t1region": {
+     "label": "端の処理"
+    },
+    "t1scale": {
+     "label": "テクスチャーのスケール"
+    },
+    "t2active": {
+     "label": "テクスチャ"
+    },
+    "t2alpha": {
+     "label": "不透明度"
+    },
+    "t2angle": {
+     "label": "テクスチャの角度"
+    },
+    "t2blendMode": {
+     "label": "ブレンドモード"
+    },
+    "t2burn": {
+     "label": "焼け跡"
+    },
+    "t2color": {
+     "label": "テクスチャーの色"
+    },
+    "t2grain": {
+     "label": "粒子"
+    },
+    "t2region": {
+     "label": "端の処理"
+    },
+    "t2scale": {
+     "label": "テクスチャーのスケール"
+    },
     "tint": {
      "label": "色付け"
     }
    }
   },
   "halftone": {
+   "aliases": [
+    "ハーフトーン"
+   ],
    "description": "暗い部分ほど大きくなる印刷ドットで表現します。",
-   "name": "ハーフトーン",
+   "name": "ハーフトーンドット",
    "params": {
     "angle": {
      "label": "角度"
@@ -2528,17 +4511,31 @@
     "colored": {
      "label": "カラードット"
     },
+    "edgeStyle": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "ink": {
      "label": "ドットの色"
     },
     "paper": {
      "label": "用紙の色"
     },
+    "phase": {
+     "label": "フェーズ"
+    },
+    "strength": {
+     "label": "強さ"
+    },
     "style": {
      "label": "スタイル",
      "options": [
       "クラシック",
-      "2色"
+      "2色",
+      "標準"
      ]
     }
    }
@@ -2559,11 +4556,25 @@
     "color2": {
      "label": "カラー2"
     },
+    "edgeStyle": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "phase": {
      "label": "フェーズ"
     },
     "strength": {
      "label": "強さ"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
@@ -2571,14 +4582,50 @@
    "description": "レイヤーをふっくらとしたハート形に切り抜きます。",
    "name": "ハート",
    "params": {
+    "alElev": {
+     "label": "仰角"
+    },
+    "alLight": {
+     "label": "方向"
+    },
+    "alZ": {
+     "label": "位置 Z"
+    },
+    "alight": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "ambient": {
+     "label": "環境光"
+    },
     "depth": {
      "label": "奥行き"
+    },
+    "glossiness": {
+     "label": "ハイライトの鋭さ"
     },
     "heartSize": {
      "label": "サイズ"
     },
     "light": {
      "label": "光の角度"
+    },
+    "lightColor": {
+     "label": "光の色"
+    },
+    "lightHeight": {
+     "label": "光の高さ"
+    },
+    "lighting": {
+     "label": "ライティング",
+     "options": [
+      "クラシック",
+      "ソフト",
+      "ダイレクト"
+     ]
     },
     "perspective": {
      "label": "パースペクティブ"
@@ -2606,6 +4653,65 @@
     },
     "smoothing": {
      "label": "スムージング"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "texAnchor": {
+     "label": "テクスチャのアンカー",
+     "options": [
+      "中心",
+      "角"
+     ]
+    },
+    "texAngle": {
+     "label": "テクスチャの角度"
+    },
+    "texCrop": {
+     "label": "テクスチャのクロップ"
+    },
+    "texMirror": {
+     "label": "ミラー"
+    },
+    "texMode": {
+     "label": "テクスチャ",
+     "options": [
+      "フィット",
+      "タイル",
+      "ストレッチ"
+     ]
+    },
+    "texOffset": {
+     "label": "テクスチャのオフセット"
+    },
+    "texRepeatX": {
+     "label": "繰り返しX"
+    },
+    "texRepeatY": {
+     "label": "繰り返しY"
+    },
+    "texTwirl": {
+     "label": "渦巻き"
+    },
+    "texFit": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "向き α"
+    },
+    "orientB": {
+     "label": "向き β"
+    },
+    "orientG": {
+     "label": "向き γ"
     }
    }
   },
@@ -2616,8 +4722,18 @@
     "angle": {
      "label": "角度"
     },
+    "cellSize": {
+     "label": "セルサイズ"
+    },
     "count": {
      "label": "数"
+    },
+    "edgeStyle": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     },
     "offset": {
      "label": "オフセット"
@@ -2630,6 +4746,12 @@
     },
     "seed": {
      "label": "シード"
+    },
+    "twirl": {
+     "label": "渦巻き"
+    },
+    "warpAngle": {
+     "label": "ワープ角度"
     }
    }
   },
@@ -2658,14 +4780,59 @@
    "description": "レイヤーの中央部分を六角形タイルで繰り返し、画面全体を埋めます。",
    "name": "六角形タイル",
    "params": {
+    "alight": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "angle": {
      "label": "角度"
+    },
+    "crop": {
+     "label": "クロップ"
+    },
+    "edgeStyle": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "feather": {
+     "label": "フェザー"
+    },
+    "fit": {
+     "label": "画像",
+     "options": [
+      "原寸",
+      "各タイル内"
+     ]
+    },
+    "lineWidth": {
+     "label": "線の太さ"
+    },
+    "mask": {
+     "label": "レイヤーにマスク"
     },
     "mirror": {
      "label": "ミラー"
     },
+    "offset": {
+     "label": "オフセット"
+    },
     "scale": {
      "label": "スケール"
+    },
+    "screenSpace": {
+     "label": "スクリーン空間"
+    },
+    "stretch": {
+     "label": "ストレッチ"
+    },
+    "twirl": {
+     "label": "回転"
     }
    }
   },
@@ -2673,6 +4840,14 @@
    "description": "レイヤーを1〜3色の六角形の格子で覆い、角を柔らかくして隙間を空けます。",
    "name": "六角形アレイ",
    "params": {
+    "alight": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準",
+      "画像"
+     ]
+    },
     "angle": {
      "label": "角度"
     },
@@ -2734,11 +4909,47 @@
    "description": "レイヤーを六角柱の表と裏に貼り付けます。",
    "name": "六角柱",
    "params": {
+    "alElev": {
+     "label": "仰角"
+    },
+    "alLight": {
+     "label": "方向"
+    },
+    "alZ": {
+     "label": "位置 Z"
+    },
+    "alight": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "ambient": {
+     "label": "環境光"
+    },
     "depth": {
      "label": "奥行き"
     },
+    "glossiness": {
+     "label": "ハイライトの鋭さ"
+    },
     "light": {
      "label": "光源角度"
+    },
+    "lightColor": {
+     "label": "光の色"
+    },
+    "lightHeight": {
+     "label": "光の高さ"
+    },
+    "lighting": {
+     "label": "ライティング",
+     "options": [
+      "クラシック",
+      "ソフト",
+      "ダイレクト"
+     ]
     },
     "perspective": {
      "label": "パースペクティブ"
@@ -2769,10 +4980,65 @@
     },
     "smoothing": {
      "label": "スムージング"
+    },
+    "texAnchor": {
+     "label": "テクスチャのアンカー",
+     "options": [
+      "中心",
+      "角"
+     ]
+    },
+    "texAngle": {
+     "label": "テクスチャの角度"
+    },
+    "texCrop": {
+     "label": "テクスチャのクロップ"
+    },
+    "texMirror": {
+     "label": "ミラー"
+    },
+    "texMode": {
+     "label": "テクスチャ",
+     "options": [
+      "フィット",
+      "タイル",
+      "ストレッチ"
+     ]
+    },
+    "texOffset": {
+     "label": "テクスチャのオフセット"
+    },
+    "texRepeatX": {
+     "label": "繰り返しX"
+    },
+    "texRepeatY": {
+     "label": "繰り返しY"
+    },
+    "texTwirl": {
+     "label": "渦巻き"
+    },
+    "texFit": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "向き α"
+    },
+    "orientB": {
+     "label": "向き β"
+    },
+    "orientG": {
+     "label": "向き γ"
     }
    }
   },
   "highlightshadow": {
+   "aliases": [
+    "ハイライトとシャドウ"
+   ],
    "description": "ピクセルの明るさに応じて、明るいハイライトを復元・強調し、暗いシャドウを持ち上げたり深くしたりします。",
    "name": "ハイライトとシャドウ",
    "params": {
@@ -2792,11 +5058,33 @@
    }
   },
   "hollowbox": {
-   "description": "上下が開いた箱で、レイヤーが外側を覆い、内側は内部の色で塗られます。",
+   "description": "内側と外側のすべての面にレイヤーが貼られた中空の箱です。面を隠したり、穴を開けたり、外側に動かしたりできます。",
    "name": "中空ボックス",
    "params": {
+    "alElev": {
+     "label": "仰角"
+    },
+    "alLight": {
+     "label": "方向"
+    },
+    "alZ": {
+     "label": "位置 Z"
+    },
+    "alight": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "ambient": {
+     "label": "環境光"
+    },
     "depth": {
      "label": "奥行き"
+    },
+    "glossiness": {
+     "label": "ハイライトの鋭さ"
     },
     "height": {
      "label": "高さ"
@@ -2806,6 +5094,20 @@
     },
     "light": {
      "label": "光源の角度"
+    },
+    "lightColor": {
+     "label": "光の色"
+    },
+    "lightHeight": {
+     "label": "光の高さ"
+    },
+    "lighting": {
+     "label": "ライティング",
+     "options": [
+      "クラシック",
+      "ソフト",
+      "ダイレクト"
+     ]
     },
     "perspective": {
      "label": "パースペクティブ"
@@ -2834,12 +5136,186 @@
     "smoothing": {
      "label": "スムージング"
     },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "texAnchor": {
+     "label": "テクスチャのアンカー",
+     "options": [
+      "中心",
+      "角"
+     ]
+    },
+    "texAngle": {
+     "label": "テクスチャの角度"
+    },
+    "texCrop": {
+     "label": "テクスチャのクロップ"
+    },
+    "texMirror": {
+     "label": "ミラー"
+    },
+    "texMode": {
+     "label": "テクスチャ",
+     "options": [
+      "フィット",
+      "タイル",
+      "ストレッチ"
+     ]
+    },
+    "texOffset": {
+     "label": "テクスチャのオフセット"
+    },
+    "texRepeatX": {
+     "label": "繰り返しX"
+    },
+    "texRepeatY": {
+     "label": "繰り返しY"
+    },
     "thickness": {
      "label": "厚さ"
     },
     "width": {
      "label": "幅"
+    },
+    "texTwirl": {
+     "label": "渦巻き"
+    },
+    "texFit": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "向き α"
+    },
+    "orientB": {
+     "label": "向き β"
+    },
+    "orientG": {
+     "label": "向き γ"
+    },
+    "outset": {
+     "label": "張り出し"
+    },
+    "frontSide": {
+     "label": "形状",
+     "options": [
+      "全面",
+      "非表示",
+      "四角い穴",
+      "丸い穴",
+      "四角形",
+      "円"
+     ]
+    },
+    "frontAmount": {
+     "label": "サイズ"
+    },
+    "frontOutset": {
+     "label": "張り出し"
+    },
+    "topSide": {
+     "label": "形状",
+     "options": [
+      "全面",
+      "非表示",
+      "四角い穴",
+      "丸い穴",
+      "四角形",
+      "円"
+     ]
+    },
+    "topAmount": {
+     "label": "サイズ"
+    },
+    "topOutset": {
+     "label": "張り出し"
+    },
+    "leftSide": {
+     "label": "形状",
+     "options": [
+      "全面",
+      "非表示",
+      "四角い穴",
+      "丸い穴",
+      "四角形",
+      "円"
+     ]
+    },
+    "leftAmount": {
+     "label": "サイズ"
+    },
+    "leftOutset": {
+     "label": "張り出し"
+    },
+    "rightSide": {
+     "label": "形状",
+     "options": [
+      "全面",
+      "非表示",
+      "四角い穴",
+      "丸い穴",
+      "四角形",
+      "円"
+     ]
+    },
+    "rightAmount": {
+     "label": "サイズ"
+    },
+    "rightOutset": {
+     "label": "張り出し"
+    },
+    "backSide": {
+     "label": "形状",
+     "options": [
+      "全面",
+      "非表示",
+      "四角い穴",
+      "丸い穴",
+      "四角形",
+      "円"
+     ]
+    },
+    "backAmount": {
+     "label": "サイズ"
+    },
+    "backOutset": {
+     "label": "張り出し"
+    },
+    "bottomSide": {
+     "label": "形状",
+     "options": [
+      "全面",
+      "非表示",
+      "四角い穴",
+      "丸い穴",
+      "四角形",
+      "円"
+     ]
+    },
+    "bottomAmount": {
+     "label": "サイズ"
+    },
+    "bottomOutset": {
+     "label": "張り出し"
+    },
+    "sideStyle": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
+   },
+   "presets": {
+    "open-box": "オープンボックス"
    }
   },
   "hsl": {
@@ -2964,11 +5440,21 @@
      "label": "スタイル",
      "options": [
       "クラシック",
-      "明るさを保持"
+      "明るさを保持",
+      "ビデオ"
      ]
     },
     "vibrance": {
      "label": "バイブランス"
+    }
+   }
+  },
+  "hueshift": {
+   "description": "すべての色を色相環の上で同じ角度だけ回し、明るさは保ちます。",
+   "name": "色相シフト",
+   "params": {
+    "hue": {
+     "label": "色相シフト"
     }
    }
   },
@@ -2978,15 +5464,44 @@
    "params": {
     "blur": {
      "label": "強さ"
+    },
+    "iterations": {
+     "label": "反復回数"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
   "innerbulge": {
-   "description": "レイヤーの端を固定したまま、中央を膨らませたり縮めたりします。",
+   "description": "中心の周りの半径の円の中で、レイヤーの端を固定したままレイヤーを膨らませたり縮めたりします。フェザーは端からどれだけ内側でレイヤーが動き始めるかを決め、ガウスは中央を均一に拡大したまま減衰を短くします。",
    "name": "内側ピンチ/バルジ",
    "params": {
+    "center": {
+     "label": "中心"
+    },
+    "feather": {
+     "label": "フェザー"
+    },
+    "gaussian": {
+     "label": "ガウス"
+    },
+    "radius": {
+     "label": "半径"
+    },
     "strength": {
      "label": "強さ"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
@@ -2994,14 +5509,38 @@
    "description": "レイヤーの不透明部分の内側の縁に光を加えます。",
    "name": "内側グロー",
    "params": {
+    "blend": {
+     "label": "ブレンド",
+     "options": [
+      "スクリーン",
+      "通常"
+     ]
+    },
     "blur": {
      "label": "サイズ"
     },
     "color": {
      "label": "色"
     },
+    "corners": {
+     "label": "角の形",
+     "options": [
+      "丸",
+      "四角"
+     ]
+    },
     "intensity": {
      "label": "強度"
+    },
+    "opacity": {
+     "label": "不透明度"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
@@ -3012,8 +5551,17 @@
     "amount": {
      "label": "適用量"
     },
+    "blue": {
+     "label": "青"
+    },
+    "green": {
+     "label": "緑"
+    },
     "invert_alpha": {
      "label": "アルファを反転"
+    },
+    "red": {
+     "label": "赤"
     }
    }
   },
@@ -3068,6 +5616,20 @@
     "center": {
      "label": "中心"
     },
+    "direction": {
+     "label": "方向",
+     "options": [
+      "時計回り",
+      "反時計回り"
+     ]
+    },
+    "edgeStyle": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "mirror": {
      "label": "ミラー"
     },
@@ -3077,9 +5639,16 @@
    }
   },
   "lensblur": {
-   "description": "中心付近はシャープなまま、外側に向かって強くなる回転ブラーです。",
+   "description": "中心付近はシャープなまま、外側に向かって強くなる回転ブラーです。ぼかしを「ズーム」にすると、代わりに中心から外側へ伸び、レイヤーの端の外まで広がります。",
    "name": "レンズブラー",
    "params": {
+    "blur": {
+     "label": "ぼかし",
+     "options": [
+      "スピン",
+      "ズーム"
+     ]
+    },
     "center": {
      "label": "中心"
     },
@@ -3089,15 +5658,36 @@
     "radius": {
      "label": "半径"
     },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "sweep": {
      "label": "角度"
     }
    }
   },
   "lensflare": {
-   "description": "光の輪を伴う明るい光を画像に重ねます。",
-   "name": "ライトフレア",
+   "aliases": [
+    "ライトフレア"
+   ],
+   "description": "星形の光、ハロー、反射のリングを持つ明るい光を画像の上に重ねます。",
+   "name": "レンズフレア",
    "params": {
+    "alpha": {
+     "label": "アルファ"
+    },
+    "blendMode": {
+     "label": "ブレンドモード",
+     "options": [
+      "通常",
+      "乗算",
+      "スクリーン"
+     ]
+    },
     "brightness": {
      "label": "明るさ"
     },
@@ -3107,8 +5697,24 @@
     "color": {
      "label": "色"
     },
+    "importProfile": {
+     "label": "インポートプロファイル"
+    },
+    "points": {
+     "label": "頂点数"
+    },
     "radius": {
      "label": "半径"
+    },
+    "shine": {
+     "label": "輝き"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
@@ -3149,8 +5755,21 @@
     "intensity": {
      "label": "強さ"
     },
+    "mask": {
+     "label": "レイヤーにマスク"
+    },
     "opacity": {
      "label": "不透明度"
+    },
+    "soften": {
+     "label": "柔らかさ"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     },
     "threshold": {
      "label": "しきい値"
@@ -3187,10 +5806,129 @@
     }
    }
   },
+  "lightshadow": {
+   "aliases": [
+    "ランプ",
+    "リライト",
+    "落ち影"
+   ],
+   "description": "画像の周りでドラッグして動かせるランプを追加します。切り抜きには柔らかい光と縁の明かりが付き、床や壁にはランプと反対方向の影が落ちます。ランプが低いほど影は長くなります。",
+   "name": "ライト＆シャドウ",
+   "params": {
+    "behind": {
+     "label": "被写体の後ろ"
+    },
+    "brightness": {
+     "label": "明るさ"
+    },
+    "color": {
+     "label": "色"
+    },
+    "distance": {
+     "label": "光の距離"
+    },
+    "fade": {
+     "label": "影のフェード"
+    },
+    "flicker": {
+     "label": "ちらつき",
+     "options": [
+      "オフ",
+      "炎",
+      "電球",
+      "ネオン"
+     ]
+    },
+    "flickerAmount": {
+     "label": "ちらつきの量"
+    },
+    "flickerSpeed": {
+     "label": "ちらつきの速度"
+    },
+    "floor": {
+     "label": "床",
+     "options": [
+      "自動",
+      "手動"
+     ]
+    },
+    "floorAt": {
+     "label": "床の位置"
+    },
+    "glow": {
+     "label": "グローの大きさ"
+    },
+    "light": {
+     "label": "ライト"
+    },
+    "opacity": {
+     "label": "影の濃さ"
+    },
+    "seed": {
+     "label": "シード"
+    },
+    "shadow": {
+     "label": "影",
+     "options": [
+      "床",
+      "壁",
+      "なし"
+     ]
+    },
+    "softness": {
+     "label": "影の柔らかさ"
+    },
+    "subject": {
+     "label": "被写体への光"
+    },
+    "tilt": {
+     "label": "床の傾き"
+    },
+    "wall": {
+     "label": "壁までの距離"
+    }
+   },
+   "presets": {
+    "neon": "ネオン",
+    "sunset": "夕焼け",
+    "warm-lamp": "暖色ランプ"
+   }
+  },
+  "lightsweep": {
+   "description": "Sweeps a soft band of light across the layer.",
+   "name": "Light Sweep",
+   "params": {
+    "angle": {
+     "label": "角度"
+    },
+    "intensity": {
+     "label": "強度"
+    },
+    "position": {
+     "label": "位置"
+    },
+    "softness": {
+     "label": "柔らかさ"
+    },
+    "speed": {
+     "label": "速度"
+    },
+    "width": {
+     "label": "幅"
+    }
+   }
+  },
   "linearrepeat": {
    "description": "レイヤーの複製を線上に並べて動的に生成します。",
    "name": "リニアリピート",
    "params": {
+    "alight": {
+     "label": "配置",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "copyDelay": {
      "label": "コピーごとの遅延"
     },
@@ -3253,11 +5991,18 @@
     },
     "seed": {
      "label": "シード"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
   "linearstreaks": {
-   "description": "レイヤーの複製を角度に沿ってスライドさせながら重ね、重なった部分をブレンドして直線の筋を作ります。",
+   "description": "レイヤーの複製を角度に沿ってスライドさせながら重ね、重なった部分をブレンドして直線の筋を作ります。ブレンドを「オフ」にすると、レイヤーはそのままです。コピー数を「全ピクセル」にすると、長さに沿って48個を散らす代わりに、長さの1ピクセルごとに1つずつコピーを置きます。",
    "name": "リニアストリーク",
    "params": {
     "alpha": {
@@ -3269,12 +6014,20 @@
     "bias": {
      "label": "バイアス"
     },
+    "copies": {
+     "label": "コピー数",
+     "options": [
+      "間隔あり",
+      "全ピクセル"
+     ]
+    },
     "mode": {
      "label": "ブレンド",
      "options": [
       "明るく",
       "平均",
-      "暗く"
+      "暗く",
+      "オフ"
      ]
     },
     "reach": {
@@ -3328,8 +6081,14 @@
     "fade": {
      "label": "フェード"
     },
+    "fill": {
+     "label": "塗り"
+    },
     "reach": {
      "label": "長さ"
+    },
+    "samples": {
+     "label": "サンプル数"
     },
     "solidity": {
      "label": "密度"
@@ -3340,14 +6099,39 @@
    "description": "レイヤーの暗い部分（または明るい部分）を消します。",
    "name": "ルマキー",
    "params": {
+    "alight": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "high": {
+     "label": "上限しきい値"
+    },
     "invert": {
      "label": "反転"
     },
     "softness": {
      "label": "ぼかし"
     },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "threshold": {
      "label": "しきい値"
+    },
+    "weighting": {
+     "label": "モード",
+     "options": [
+      "クラシック",
+      "Luma",
+      "RGB"
+     ]
     }
    }
   },
@@ -3357,6 +6141,13 @@
    "params": {
     "color": {
      "label": "色"
+    },
+    "compositing": {
+     "label": "合成",
+     "options": [
+      "スタンプ",
+      "ティント"
+     ]
     },
     "gamma": {
      "label": "ガンマ"
@@ -3369,13 +6160,6 @@
     },
     "low": {
      "label": "黒レベル"
-    },
-    "compositing": {
-     "label": "合成",
-     "options": [
-      "スタンプ",
-      "ティント"
-     ]
     }
    }
   },
@@ -3423,15 +6207,50 @@
     "invert": {
      "label": "反転"
     },
-    "softness": {
-     "label": "ぼかし"
-    },
     "method": {
      "label": "方式",
      "options": [
       "しきい値",
       "収縮"
      ]
+    },
+    "softness": {
+     "label": "ぼかし"
+    }
+   }
+  },
+  "metaballs": {
+   "aliases": [
+    "かたまり",
+    "ラバランプ",
+    "ねばねば"
+   ],
+   "description": "柔らかいかたまりがふわふわ漂い、互いに溶け合います。2色と柔らかい光で描くか、かたまりの中にレイヤー自体を表示します。かたまりの外側はすべて透明です。",
+   "name": "メタボール",
+   "params": {
+    "color1": {
+     "label": "色1"
+    },
+    "color2": {
+     "label": "色2"
+    },
+    "count": {
+     "label": "数"
+    },
+    "goo": {
+     "label": "滑らかさ"
+    },
+    "light": {
+     "label": "ライト"
+    },
+    "radius": {
+     "label": "サイズ"
+    },
+    "speed": {
+     "label": "速度"
+    },
+    "useLayer": {
+     "label": "レイヤーを色に使う"
     }
    }
   },
@@ -3445,19 +6264,6 @@
     "angle": {
      "label": "角度"
     },
-    "center": {
-     "label": "中心"
-    },
-    "style": {
-     "label": "スタイル",
-     "options": [
-      "折り返し",
-      "フリップ"
-     ]
-    },
-    "offset": {
-     "label": "オフセット"
-    },
     "blend": {
      "label": "ブレンド",
      "options": [
@@ -3465,6 +6271,112 @@
       "乗算",
       "スクリーン"
      ]
+    },
+    "center": {
+     "label": "中心"
+    },
+    "cover": {
+     "label": "コピー",
+     "options": [
+      "上に重ねる",
+      "置き換え",
+      "下に敷く"
+     ]
+    },
+    "offset": {
+     "label": "オフセット"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "折り返し",
+      "フリップ"
+     ]
+    }
+   }
+  },
+  "monitor3d": {
+   "aliases": [
+    "パソコン",
+    "画面",
+    "テレビ"
+   ],
+   "description": "3Dモニターの画面に、レイヤーを本来の色のまま表示します。手動やキーフレームで回せます。画像、動画、テキスト、グループに使えます。",
+   "name": "3Dモニター",
+   "params": {
+    "border": {
+     "label": "枠線"
+    },
+    "brightness": {
+     "label": "フレームの明るさ"
+    },
+    "color": {
+     "label": "フレームの色"
+    },
+    "direction": {
+     "label": "向き",
+     "options": [
+      "自動",
+      "縦",
+      "横"
+     ]
+    },
+    "fit": {
+     "label": "画像",
+     "options": [
+      "全面表示",
+      "フィット",
+      "引き伸ばし"
+     ]
+    },
+    "lean": {
+     "label": "後ろへの傾き"
+    },
+    "light": {
+     "label": "光の角度"
+    },
+    "perspective": {
+     "label": "遠近感"
+    },
+    "position": {
+     "label": "位置"
+    },
+    "ratio": {
+     "label": "比率"
+    },
+    "reflection": {
+     "label": "映り込み"
+    },
+    "rotX": {
+     "label": "回転X"
+    },
+    "rotY": {
+     "label": "回転Y"
+    },
+    "rotZ": {
+     "label": "回転Z"
+    },
+    "scale": {
+     "label": "スケール"
+    },
+    "screenColor": {
+     "label": "画面の色"
+    },
+    "shadow": {
+     "label": "影"
+    },
+    "shape": {
+     "label": "画面の形",
+     "options": [
+      "画像に合わせる",
+      "比率を指定"
+     ]
+    },
+    "softness": {
+     "label": "影の柔らかさ"
+    },
+    "stand": {
+     "label": "スタンド"
     }
    }
   },
@@ -3472,6 +6384,16 @@
    "description": "レイヤーを四角形に分割し、それぞれを平均色で塗りつぶします。",
    "name": "モザイク",
    "params": {
+    "average": {
+     "label": "平均",
+     "options": [
+      "セル",
+      "角"
+     ]
+    },
+    "cellSize": {
+     "label": "サイズ"
+    },
     "count": {
      "label": "数"
     },
@@ -3508,6 +6430,9 @@
     "inset": {
      "label": "インセット/アウトセット"
     },
+    "legacyCoordinates": {
+     "label": "従来の座標"
+    },
     "offset": {
      "label": "オフセット"
     },
@@ -3519,6 +6444,48 @@
     },
     "rotate": {
      "label": "自動回転"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    }
+   }
+  },
+  "newsprint": {
+   "aliases": [
+    "新聞",
+    "古い印刷物"
+   ],
+   "description": "古い新聞のように、紙にインクの網点で画像を印刷します。暗い部分ほど点が大きくなります。CMYKに切り替えると4色印刷になります。「インクのにじみ」で縁が不ぞろいになり、「紙の質感」で紙の繊維が加わります。",
+   "name": "新聞印刷",
+   "params": {
+    "angle": {
+     "label": "角度"
+    },
+    "bleed": {
+     "label": "インクのにじみ"
+    },
+    "cell": {
+     "label": "網点の大きさ"
+    },
+    "contrast": {
+     "label": "コントラスト"
+    },
+    "grain": {
+     "label": "紙の質感"
+    },
+    "mode": {
+     "label": "インク",
+     "options": [
+      "白黒",
+      "CMYK"
+     ]
+    },
+    "paper": {
+     "label": "紙の色"
     }
    }
   },
@@ -3561,12 +6528,69 @@
     }
    }
   },
+  "objecttrack": {
+   "aliases": [
+    "オブジェクトモーション"
+   ],
+   "description": "動画レイヤー用のオブジェクトモーションです。選んだオブジェクトがフレーム内の同じ位置にとどまるよう、動画が移動・ズームします。人、動物、車、ロゴ、カートゥーンやアニメのキャラクターに使えます。「オブジェクトを選ぶ」をタップしてから、プレビューでオブジェクトの周りをドラッグして囲んでください。オブジェクトはクリップ全体で一度だけ追跡され、結果が保存されるので、プレビューと書き出しですぐに使われます。ズームはオブジェクトを保つ大きさ（100%は選んだときの大きさ）、位置はフレーム内でとどまる場所を決め、スムージングで動きが安定します。",
+   "name": "オブジェクトトラッキング",
+   "params": {
+    "position": {
+     "label": "位置"
+    },
+    "smoothing": {
+     "label": "スムージング"
+    },
+    "zoom": {
+     "label": "ズーム"
+    }
+   }
+  },
   "octahedron": {
    "description": "レイヤーを八面体の8つの面に配置します。",
    "name": "八面体",
    "params": {
+    "alElev": {
+     "label": "仰角"
+    },
+    "alHeight": {
+     "label": "高さ"
+    },
+    "alLight": {
+     "label": "方向"
+    },
+    "alZ": {
+     "label": "位置 Z"
+    },
+    "alight": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "ambient": {
+     "label": "環境光"
+    },
+    "glossiness": {
+     "label": "ハイライトの鋭さ"
+    },
     "light": {
      "label": "光源の角度"
+    },
+    "lightColor": {
+     "label": "光の色"
+    },
+    "lightHeight": {
+     "label": "光の高さ"
+    },
+    "lighting": {
+     "label": "ライティング",
+     "options": [
+      "クラシック",
+      "ソフト",
+      "ダイレクト"
+     ]
     },
     "perspective": {
      "label": "パースペクティブ"
@@ -3594,6 +6618,58 @@
     },
     "shine": {
      "label": "光沢"
+    },
+    "texAnchor": {
+     "label": "テクスチャのアンカー",
+     "options": [
+      "中心",
+      "角"
+     ]
+    },
+    "texAngle": {
+     "label": "テクスチャの角度"
+    },
+    "texCrop": {
+     "label": "テクスチャのクロップ"
+    },
+    "texMirror": {
+     "label": "ミラー"
+    },
+    "texMode": {
+     "label": "テクスチャ",
+     "options": [
+      "フィット",
+      "タイル",
+      "ストレッチ"
+     ]
+    },
+    "texOffset": {
+     "label": "テクスチャのオフセット"
+    },
+    "texRepeatX": {
+     "label": "繰り返しX"
+    },
+    "texRepeatY": {
+     "label": "繰り返しY"
+    },
+    "texTwirl": {
+     "label": "渦巻き"
+    },
+    "texFit": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "向き α"
+    },
+    "orientB": {
+     "label": "向き β"
+    },
+    "orientG": {
+     "label": "向き γ"
     }
    }
   },
@@ -3601,14 +6677,21 @@
    "description": "レイヤーの画像をずらし、レイヤーの枠の端で折り返します。",
    "name": "オフセット",
    "params": {
-    "feather": {
-     "label": "フェザー"
-    },
     "mask": {
      "label": "レイヤーでマスク"
     },
     "offset": {
      "label": "オフセット"
+    },
+    "seamFeather": {
+     "label": "フェザー"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
@@ -3693,13 +6776,13 @@
      "label": "環境光"
     },
     "amount": {
-     "label": "粗さ"
+     "label": "量"
+    },
+    "bevel": {
+     "label": "ベベル"
     },
     "blend": {
      "label": "ブレンド"
-    },
-    "blur": {
-     "label": "ベベル"
     },
     "color": {
      "label": "色"
@@ -3720,7 +6803,7 @@
      "label": "強度"
     },
     "light": {
-     "label": "ライトの色"
+     "label": "色"
     },
     "refraction": {
      "label": "屈折"
@@ -3729,7 +6812,7 @@
      "label": "スムージングサンプル"
     },
     "scale": {
-     "label": "粗さのスケール"
+     "label": "スケール"
     },
     "seed": {
      "label": "シード"
@@ -3748,6 +6831,13 @@
     "specularity": {
      "label": "スペキュラ"
     },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "useLuma": {
      "label": "レイヤーの輝度を使用"
     }
@@ -3757,6 +6847,13 @@
    "description": "レイヤーを角度方向・奥行き方向・軌道上で往復させます。",
    "name": "オシレート",
    "params": {
+    "alight": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "angle": {
      "label": "角度"
     },
@@ -3777,11 +6874,41 @@
     "phase": {
      "label": "位相"
     },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "スタンダード"
+     ]
+    },
     "wave": {
      "label": "波形",
      "options": [
       "サイン",
       "三角"
+     ]
+    }
+   }
+  },
+  "outline": {
+   "description": "レイヤーの形の外側に塗りつぶした輪郭を描きます。色で輪郭の色を、幅で太さ(ピクセル)を決めます。",
+   "name": "輪郭",
+   "params": {
+    "color": {
+     "label": "色"
+    },
+    "radius": {
+     "label": "幅"
+    },
+    "rawRadius": {
+     "label": "未変換の半径"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "輪郭",
+      "塗りつぶし",
+      "帯"
      ]
     }
    }
@@ -3802,17 +6929,44 @@
     "follow": {
      "label": "形に沿う"
     },
+    "frontShadow": {
+     "label": "前面の影"
+    },
     "progress": {
      "label": "進行度"
     },
     "radius": {
      "label": "半径"
     },
+    "roll": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "rollAlpha": {
+     "label": "アルファ"
+    },
     "shadow": {
      "label": "影"
     },
     "shine": {
      "label": "光沢"
+    },
+    "space": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
@@ -4134,6 +7288,91 @@
     "twinkle": "きらめき"
    }
   },
+  "phone3d": {
+   "aliases": [
+    "スマートフォン",
+    "携帯電話",
+    "モックアップ"
+   ],
+   "description": "3Dスマホの画面に、レイヤーを本来の色のまま表示します。手動やキーフレームで回せます。画像、動画、テキスト、グループに使えます。",
+   "name": "3Dスマホ",
+   "params": {
+    "border": {
+     "label": "枠線"
+    },
+    "brightness": {
+     "label": "フレームの明るさ"
+    },
+    "camera": {
+     "label": "インカメラ"
+    },
+    "color": {
+     "label": "フレームの色"
+    },
+    "direction": {
+     "label": "向き",
+     "options": [
+      "自動",
+      "縦",
+      "横"
+     ]
+    },
+    "fit": {
+     "label": "画像",
+     "options": [
+      "全面表示",
+      "フィット",
+      "引き伸ばし"
+     ]
+    },
+    "lean": {
+     "label": "後ろへの傾き"
+    },
+    "light": {
+     "label": "光の角度"
+    },
+    "perspective": {
+     "label": "遠近感"
+    },
+    "position": {
+     "label": "位置"
+    },
+    "ratio": {
+     "label": "比率"
+    },
+    "reflection": {
+     "label": "映り込み"
+    },
+    "rotX": {
+     "label": "回転X"
+    },
+    "rotY": {
+     "label": "回転Y"
+    },
+    "rotZ": {
+     "label": "回転Z"
+    },
+    "scale": {
+     "label": "スケール"
+    },
+    "screenColor": {
+     "label": "画面の色"
+    },
+    "shadow": {
+     "label": "影"
+    },
+    "shape": {
+     "label": "画面の形",
+     "options": [
+      "画像に合わせる",
+      "比率を指定"
+     ]
+    },
+    "softness": {
+     "label": "影の柔らかさ"
+    }
+   }
+  },
   "pixelate": {
    "description": "レイヤーをブロックごとに1色（ブロック中央の色）で塗りつぶします。グリッドはレイヤー中央（スクリーンスペースではフレーム中央）が基準です。伸縮・オフセット・角度でグリッドを調整でき、ビネットで各ブロックの縁を暗くできます。",
    "name": "ピクセレート",
@@ -4144,8 +7383,28 @@
     "blockSize": {
      "label": "サイズ"
     },
+    "centerCell": {
+     "label": "中心セル"
+    },
+    "edgeStyle": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "edges": {
+     "label": "端の処理",
+     "options": [
+      "ミラー",
+      "透明"
+     ]
+    },
     "offset": {
      "label": "オフセット"
+    },
+    "saturation": {
+     "label": "彩度"
     },
     "screenSpace": {
      "label": "スクリーンスペース"
@@ -4153,8 +7412,81 @@
     "stretch": {
      "label": "伸縮"
     },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "threshold": {
+     "label": "しきい値"
+    },
     "vignette": {
      "label": "ビネット"
+    }
+   }
+  },
+  "pixelsort": {
+   "description": "行、列、または角度に沿って、しきい値マスクに一致するピクセルの連なりを見つけ、各区間をその場で明るさ、色相、彩度、またはRGBチャンネル順に並べ替えます。",
+   "name": "ピクセルソート",
+   "params": {
+    "amount": {
+     "label": "量"
+    },
+    "angle": {
+     "label": "角度"
+    },
+    "direction": {
+     "label": "方向",
+     "options": [
+      "水平",
+      "垂直",
+      "角度"
+     ]
+    },
+    "jitter": {
+     "label": "行ジッター"
+    },
+    "lower": {
+     "label": "下限しきい値"
+    },
+    "maskMode": {
+     "label": "マスクモード",
+     "options": [
+      "内側",
+      "外側"
+     ]
+    },
+    "maxSpan": {
+     "label": "最大区間"
+    },
+    "order": {
+     "label": "順序",
+     "options": [
+      "昇順",
+      "降順"
+     ]
+    },
+    "seed": {
+     "label": "シード"
+    },
+    "showMask": {
+     "label": "マスクを表示"
+    },
+    "sortBy": {
+     "label": "並べ替え基準",
+     "options": [
+      "明るさ",
+      "色相",
+      "彩度",
+      "赤",
+      "緑",
+      "青"
+     ]
+    },
+    "upper": {
+     "label": "上限しきい値"
     }
    }
   },
@@ -4244,17 +7576,46 @@
    }
   },
   "polar": {
-   "description": "レイヤーを中心を軸に曲げ、直線を円に、円を直線に変換します。",
+   "description": "中心を軸にレイヤーを曲げ、直線を円に、円を直線に変換します。配置で、レイヤーのどの辺が中心に集まるかを選びます。",
    "name": "極座標",
    "params": {
     "amount": {
      "label": "補間"
+    },
+    "angle": {
+     "label": "角度"
     },
     "direction": {
      "label": "種類",
      "options": [
       "直交座標から極座標",
       "極座標から直交座標"
+     ]
+    },
+    "middle": {
+     "label": "配置",
+     "options": [
+      "上端を中心に",
+      "下端を中心に"
+     ]
+    },
+    "mirror": {
+     "label": "ミラー"
+    },
+    "radius": {
+     "label": "半径"
+    },
+    "repeat": {
+     "label": "繰り返し"
+    },
+    "scale": {
+     "label": "スケール"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
      ]
     }
    }
@@ -4266,28 +7627,8 @@
     "angle": {
      "label": "角度"
     },
-    "angleChannel": {
-     "label": "角度の取得元",
-     "options": [
-      "R",
-      "G",
-      "B",
-      "輝度",
-      "アルファ"
-     ]
-    },
     "center": {
      "label": "中心"
-    },
-    "distanceChannel": {
-     "label": "距離の取得元",
-     "options": [
-      "R",
-      "G",
-      "B",
-      "輝度",
-      "アルファ"
-     ]
     },
     "edges": {
      "label": "端の処理",
@@ -4304,8 +7645,71 @@
     "invert": {
      "label": "反転"
     },
+    "phi": {
+     "label": "φ",
+     "options": [
+      "Lum",
+      "R",
+      "G",
+      "B",
+      "アルファ"
+     ]
+    },
     "reach": {
      "label": "インセット/アウセット"
+    },
+    "rho": {
+     "label": "ρ",
+     "options": [
+      "Lum",
+      "R",
+      "G",
+      "B",
+      "アルファ"
+     ]
+    }
+   }
+  },
+  "popcorn": {
+   "aliases": [
+    "ポップアップ",
+    "ステッカーポップ"
+   ],
+   "description": "レイヤーのコピーがランダムな場所に次々と現れます。弾むように大きくなって少し傾き、範囲がいっぱいになると最初からやり直します。言葉、ステッカー、画像に使ってください。",
+   "name": "ポップコーン",
+   "params": {
+    "area": {
+     "label": "範囲"
+    },
+    "bounce": {
+     "label": "バウンス"
+    },
+    "count": {
+     "label": "数"
+    },
+    "hold": {
+     "label": "ループ前の静止"
+    },
+    "interval": {
+     "label": "出現の間隔"
+    },
+    "loop": {
+     "label": "ループ"
+    },
+    "popTime": {
+     "label": "出現の長さ"
+    },
+    "seed": {
+     "label": "シード"
+    },
+    "sizeVariance": {
+     "label": "サイズのばらつき"
+    },
+    "spin": {
+     "label": "出現時に回転"
+    },
+    "tilt": {
+     "label": "傾き"
     }
    }
   },
@@ -4318,6 +7722,13 @@
     },
     "offset": {
      "label": "オフセット"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
@@ -4358,6 +7769,14 @@
     },
     "shrink": {
      "label": "縮小"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準",
+      "標準"
+     ]
     },
     "wave": {
      "label": "波形",
@@ -4416,14 +7835,50 @@
    "description": "レイヤーを四角錐の各面に貼り付けます。",
    "name": "ピラミッド",
    "params": {
+    "alElev": {
+     "label": "仰角"
+    },
+    "alLight": {
+     "label": "方向"
+    },
+    "alZ": {
+     "label": "位置 Z"
+    },
+    "alight": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "ambient": {
+     "label": "環境光"
+    },
     "base": {
      "label": "底面"
+    },
+    "glossiness": {
+     "label": "ハイライトの鋭さ"
     },
     "height": {
      "label": "高さ"
     },
     "light": {
      "label": "光の角度"
+    },
+    "lightColor": {
+     "label": "光の色"
+    },
+    "lightHeight": {
+     "label": "光の高さ"
+    },
+    "lighting": {
+     "label": "ライティング",
+     "options": [
+      "クラシック",
+      "ソフト",
+      "ダイレクト"
+     ]
     },
     "perspective": {
      "label": "遠近感"
@@ -4448,18 +7903,99 @@
     },
     "shine": {
      "label": "光沢"
+    },
+    "texAnchor": {
+     "label": "テクスチャのアンカー",
+     "options": [
+      "中心",
+      "角"
+     ]
+    },
+    "texAngle": {
+     "label": "テクスチャの角度"
+    },
+    "texCrop": {
+     "label": "テクスチャのクロップ"
+    },
+    "texMirror": {
+     "label": "ミラー"
+    },
+    "texMode": {
+     "label": "テクスチャ",
+     "options": [
+      "フィット",
+      "タイル",
+      "ストレッチ"
+     ]
+    },
+    "texOffset": {
+     "label": "テクスチャのオフセット"
+    },
+    "texRepeatX": {
+     "label": "繰り返しX"
+    },
+    "texRepeatY": {
+     "label": "繰り返しY"
+    },
+    "texTwirl": {
+     "label": "渦巻き"
+    },
+    "texFit": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "向き α"
+    },
+    "orientB": {
+     "label": "向き β"
+    },
+    "orientG": {
+     "label": "向き γ"
+    }
+   }
+  },
+  "quickshake": {
+   "aliases": [
+    "カメラシェイク",
+    "手持ちカメラ"
+   ],
+   "description": "手持ちカメラのように、少し回転を加えてレイヤーを揺らします。端は画像を反転して埋めるので、背景は見えません。",
+   "name": "クイックシェイク",
+   "params": {
+    "intensity": {
+     "label": "強度"
+    },
+    "speed": {
+     "label": "速度"
     }
    }
   },
   "radialblur": {
-   "description": "中心点から放射状にサンプルを平均化し、強さを調整できる放射状のズームブラーをかけます。",
+   "aliases": [
+    "放射ブラー"
+   ],
+   "description": "中心点から放射状にサンプルを平均し、強さを調整できるズームブラーをかけます。「適応」をオンにすると筋は中心からの距離に応じて長くなり、オフにするとすべての筋が同じ長さになります。",
    "name": "ズームブラー",
    "params": {
-    "amount": {
-     "label": "強さ"
+    "adaptive": {
+     "label": "適応"
     },
     "center": {
      "label": "中心"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "zoom": {
+     "label": "強さ"
     }
    }
   },
@@ -4467,6 +8003,13 @@
    "description": "レイヤーの不透明部分に、一点から広がる単色の放射状レイを描画します。",
    "name": "放射状レイ",
    "params": {
+    "alight": {
+     "label": "配置",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "alpha": {
      "label": "アルファ"
     },
@@ -4474,7 +8017,7 @@
      "label": "角度"
     },
     "center": {
-     "label": "中心"
+     "label": "位置"
     },
     "color": {
      "label": "色"
@@ -4491,6 +8034,13 @@
    "description": "レイヤーの複数のコピーを円形に配置して動的に生成します。",
    "name": "放射状リピート",
    "params": {
+    "alight": {
+     "label": "配置",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "angle": {
      "label": "角度"
     },
@@ -4563,6 +8113,13 @@
     "seed": {
      "label": "シード"
     },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "sweep": {
      "label": "スイープ"
     }
@@ -4581,17 +8138,27 @@
     "fade": {
      "label": "フェード"
     },
+    "fill": {
+     "label": "塗り"
+    },
     "light": {
      "label": "光源"
     },
     "reach": {
-     "label": "長さ"
+     "label": "サイズ"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
   "radialwipe": {
-   "description": "中心から開始角度まで、時計の針のように扇形にレイヤーを隠します。進行度は掃引する角度、回数は扇形の繰り返し、両方向は左右への掃引です。進行度をアニメーションするとトランジションになります。",
-   "name": "放射ワイプ",
+   "description": "時計の針のように、中心の周りで開始角度から扇形にレイヤーを隠していきます。進行度は隠す角度、回数は円周上に並ぶ扇形の数で、方向を「両方向」にすると時計回りと反時計回りの両方に広がります。進行度をアニメーションするとトランジションになります。扇形を「端数あり」にすると回数の小数部分が残り、最後の扇形が細くなります。ぼかしは各扇形の両側をなめらかにします。",
+   "name": "放射状ワイプ",
    "params": {
     "center": {
      "label": "中心"
@@ -4602,8 +8169,8 @@
     "direction": {
      "label": "方向",
      "options": [
-      "時計回り",
-      "反時計回り",
+      "CW",
+      "CCW",
       "両方向"
      ]
     },
@@ -4615,6 +8182,16 @@
     },
     "start": {
      "label": "開始角度"
+    },
+    "symmetricFeather": {
+     "label": "対称のぼかし"
+    },
+    "wedges": {
+     "label": "扇形",
+     "options": [
+      "整数",
+      "端数あり"
+     ]
     }
    }
   },
@@ -4636,6 +8213,13 @@
     },
     "speed": {
      "label": "速度"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
@@ -4667,14 +8251,43 @@
    "description": "レイヤーの画像を押し出して立体ブロックにします。側面は内部色になります。",
    "name": "ラスター押し出し",
    "params": {
+    "alElev": {
+     "label": "仰角"
+    },
+    "alLight": {
+     "label": "方向"
+    },
+    "alZ": {
+     "label": "位置 Z"
+    },
+    "ambient": {
+     "label": "環境光"
+    },
     "depth": {
      "label": "深さ"
+    },
+    "glossiness": {
+     "label": "ハイライトの鋭さ"
     },
     "interior": {
      "label": "内部色"
     },
     "light": {
      "label": "光源角度"
+    },
+    "lightColor": {
+     "label": "光の色"
+    },
+    "lightHeight": {
+     "label": "光の高さ"
+    },
+    "lighting": {
+     "label": "ライティング",
+     "options": [
+      "クラシック",
+      "ソフト",
+      "ダイレクト"
+     ]
     },
     "perspective": {
      "label": "パース"
@@ -4699,6 +8312,38 @@
     },
     "shine": {
      "label": "光沢"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "widthRatio": {
+     "label": "幅"
+    },
+    "heightRatio": {
+     "label": "高さ"
+    },
+    "fade": {
+     "label": "フェード"
+    },
+    "mixStyle": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "interiorMix": {
+     "label": "内側"
+    },
+    "fadeColor": {
+     "label": "フェード色"
+    },
+    "rounded": {
+     "label": "角の丸み"
     }
    },
    "shortcuts": {
@@ -4736,6 +8381,13 @@
     },
     "scale": {
      "label": "スケール"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
@@ -4752,8 +8404,18 @@
     "color": {
      "label": "色"
     },
+    "grown": {
+     "label": "スケール"
+    },
     "intensity": {
      "label": "強度"
+    },
+    "look": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     },
     "reach": {
      "label": "長さ"
@@ -4774,14 +8436,24 @@
    }
   },
   "reorient360": {
+   "aliases": [
+    "360°球体の向き調整"
+   ],
    "description": "360°パノラマレイヤーを球体内で回転させ、地平線を水平にしたり正面の向きを変えたりします。",
-   "name": "360°球体の向き調整",
+   "name": "360º球体の向き調整",
    "params": {
     "pitch": {
      "label": "ピッチ"
     },
     "roll": {
      "label": "ロール"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     },
     "yaw": {
      "label": "ヨー"
@@ -4806,6 +8478,13 @@
     },
     "scale": {
      "label": "スケール"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     },
     "time": {
      "label": "時間"
@@ -4885,6 +8564,13 @@
     "start": {
      "label": "開始"
     },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "tangent": {
      "label": "接線"
     }
@@ -4894,17 +8580,31 @@
    "description": "ある色を別の色に置き換え、アルファで置き換えの強さを、輝度のロックで元の明暗を調整できます。",
    "name": "色の置き換え",
    "params": {
+    "alight": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "alpha": {
      "label": "アルファ"
     },
     "choke": {
      "label": "チョーク"
     },
-    "feather": {
-     "label": "フェザー"
-    },
     "lockLuminance": {
      "label": "輝度をロック"
+    },
+    "match": {
+     "label": "一致方式",
+     "options": [
+      "RGB",
+      "クロマ"
+     ]
+    },
+    "softness": {
+     "label": "フェザー"
     },
     "source": {
      "label": "置き換える色"
@@ -4912,7 +8612,7 @@
     "target": {
      "label": "新しい色"
     },
-    "threshold": {
+    "tolerance": {
      "label": "しきい値"
     }
    }
@@ -4964,7 +8664,7 @@
    }
   },
   "rgbsplit": {
-   "description": "赤・緑・青のチャンネルを分離します。Centerで選んだチャンネルはそのままに、残り2つが角度に沿って逆方向へずれます。Lightはずれた色を加算し、Darkはそのまま重ね、Maskは3つすべてが重なる部分だけを残し、Lumaはフリンジを明るさに応じて半透明にします。",
+   "description": "赤・緑・青のチャンネルを分離します。中心で選んだチャンネルはそのままで、残りの2つが角度に沿って逆方向にずれます。「Light」はずれた色を加算し、「Dark」は不透明なまま重ね、「マスク」は3つすべてが重なる部分だけを残し、「Luma」はフリンジを明るいほど不透明にします。「平均」は各点を、そこを覆うチャンネルの割合に応じた不透明度にします。",
    "name": "RGB分離",
    "params": {
     "angle": {
@@ -4978,17 +8678,25 @@
       "B"
      ]
     },
-    "mode": {
+    "split": {
      "label": "モード",
      "options": [
       "Light",
       "Dark",
       "マスク",
-      "Luma"
+      "Luma",
+      "Lumaアルファ"
      ]
     },
     "strength": {
      "label": "強さ"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
@@ -4996,20 +8704,14 @@
    "description": "レイヤーの不透明な部分に、幅が変化するねじれたリボンを描画します。位相をアニメーションさせて流れるように動かしたり、レイヤーからくり抜いたりできます。",
    "name": "リボン",
    "params": {
-    "angle": {
-     "label": "角度"
+    "amplitude": {
+     "label": "振幅"
     },
     "color": {
      "label": "色"
     },
-    "frequency": {
-     "label": "周波数"
-    },
-    "magnitude": {
-     "label": "振幅"
-    },
-    "offset": {
-     "label": "オフセット"
+    "legacy": {
+     "label": "従来の座標"
     },
     "phase": {
      "label": "位相"
@@ -5017,16 +8719,106 @@
     "punch": {
      "label": "くり抜き"
     },
-    "smoothing": {
+    "shift": {
+     "label": "オフセット"
+    },
+    "soften": {
      "label": "スムージング"
+    },
+    "tilt": {
+     "label": "角度"
     },
     "tint": {
      "label": "着色"
     },
     "tintAmount": {
-     "label": "着色量"
+     "label": "着色の色"
+    },
+    "waves": {
+     "label": "周波数"
     },
     "width": {
+     "label": "幅"
+    }
+   }
+  },
+  "ring": {
+   "description": "レイヤーを平らな面のリングに巻き付けます。短いパイプのように、光と奥行きが付きます。",
+   "name": "リング",
+   "params": {
+    "alZ": {
+     "label": "位置 Z"
+    },
+    "ambient": {
+     "label": "環境光"
+    },
+    "height": {
+     "label": "長さ"
+    },
+    "intensity": {
+     "label": "光の強さ"
+    },
+    "lightColor": {
+     "label": "色"
+    },
+    "lightDepth": {
+     "label": "仰角"
+    },
+    "lightDir": {
+     "label": "方向"
+    },
+    "orientA": {
+     "label": "向き α"
+    },
+    "orientB": {
+     "label": "向き β"
+    },
+    "orientG": {
+     "label": "向き γ"
+    },
+    "position": {
+     "label": "位置"
+    },
+    "radius": {
+     "label": "半径"
+    },
+    "rotX": {
+     "label": "X回転"
+    },
+    "rotY": {
+     "label": "Y回転"
+    },
+    "rotZ": {
+     "label": "Z回転"
+    },
+    "scale": {
+     "label": "スケール"
+    },
+    "shine": {
+     "label": "光沢"
+    },
+    "smoothing": {
+     "label": "スムージング"
+    },
+    "spec": {
+     "label": "スペキュラ"
+    },
+    "texAngle": {
+     "label": "テクスチャの角度"
+    },
+    "texCrop": {
+     "label": "クロップ"
+    },
+    "texMirror": {
+     "label": "ミラー"
+    },
+    "texRepeatX": {
+     "label": "繰り返しX"
+    },
+    "texRepeatY": {
+     "label": "繰り返しY"
+    },
+    "thickness": {
      "label": "幅"
     }
    }
@@ -5056,20 +8848,35 @@
     "blur": {
      "label": "境界"
     },
+    "detail": {
+     "label": "ディテール"
+    },
     "evolution": {
      "label": "エボリューション"
+    },
+    "inside": {
+     "label": "内側を残す"
     },
     "octaves": {
      "label": "オクターブ"
     },
-    "roughness": {
-     "label": "粗さ"
-    },
-    "scale": {
-     "label": "スケール"
-    },
     "seed": {
      "label": "シード"
+    },
+    "strength": {
+     "label": "強さ"
+    }
+   }
+  },
+  "saturationvibrance": {
+   "description": "色を強くしたり弱くしたりします。自然な彩度はくすんだ色を控えめに強め、鮮やかな色はそのままにします。",
+   "name": "彩度 / 自然な彩度",
+   "params": {
+    "saturation": {
+     "label": "彩度"
+    },
+    "vibrance": {
+     "label": "バイブランス"
     }
    }
   },
@@ -5355,11 +9162,18 @@
    "description": "3x3の近傍を使ったアンシャープマスクで細部を強調します。",
    "name": "シャープ",
    "params": {
-    "amount": {
-     "label": "強さ"
-    },
     "radius": {
      "label": "半径"
+    },
+    "sharpness": {
+     "label": "強さ"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
@@ -5414,6 +9228,14 @@
     },
     "starSize": {
      "label": "サイズ"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "ブロック",
+      "丸"
+     ]
     }
    }
   },
@@ -5436,11 +9258,29 @@
     "angle": {
      "label": "光の角度"
     },
+    "angle_d": {
+     "label": "拡散光の角度"
+    },
+    "angle_s": {
+     "label": "鏡面光の角度"
+    },
     "blur": {
-     "label": "サイズ"
+     "label": "半径"
+    },
+    "color_d": {
+     "label": "拡散光の色"
+    },
+    "color_s": {
+     "label": "鏡面光の色"
     },
     "depth": {
      "label": "奥行き"
+    },
+    "elevation_d": {
+     "label": "拡散光の仰角"
+    },
+    "elevation_s": {
+     "label": "鏡面光の仰角"
     },
     "highlight": {
      "label": "ハイライト"
@@ -5448,8 +9288,24 @@
     "intensity": {
      "label": "強さ"
     },
+    "intensity_d": {
+     "label": "拡散光の強さ"
+    },
+    "intensity_s": {
+     "label": "鏡面光の強さ"
+    },
     "shadow": {
      "label": "影"
+    },
+    "spec": {
+     "label": "鏡面反射係数"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
@@ -5472,9 +9328,6 @@
     "blend": {
      "label": "ブレンド"
     },
-    "blur": {
-     "label": "サイズ"
-    },
     "brightness": {
      "label": "明るさ"
     },
@@ -5484,14 +9337,34 @@
     "contrast": {
      "label": "コントラスト"
     },
+    "diffusion": {
+     "label": "拡散"
+    },
+    "falloff": {
+     "label": "減衰",
+     "options": [
+      "均一",
+      "レイヤー"
+     ]
+    },
+    "highlightRolloff": {
+     "label": "ハイライトのロールオフ"
+    },
     "highlights": {
      "label": "ハイライト"
     },
     "opacity": {
-     "label": "不透明度"
+     "label": "アルファ"
     },
     "outside": {
      "label": "外側のグロー"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
@@ -5542,15 +9415,87 @@
     }
    }
   },
+  "spectralmap": {
+   "description": "明るさに応じて画像を3色のスペクトルで塗り直します。繰り返しで回数を増やし、位相でずらし、絞り込みで各帯を広げます。",
+   "name": "スペクトルマップ",
+   "params": {
+    "alpha": {
+     "label": "アルファ"
+    },
+    "blueColor": {
+     "label": "色3"
+    },
+    "greenColor": {
+     "label": "色2"
+    },
+    "phase": {
+     "label": "位相"
+    },
+    "redColor": {
+     "label": "色1"
+    },
+    "repeat": {
+     "label": "繰り返し"
+    },
+    "reverse": {
+     "label": "反転"
+    },
+    "saturation": {
+     "label": "彩度"
+    },
+    "scaleBrightness": {
+     "label": "明るさスケール"
+    },
+    "squeeze": {
+     "label": "絞り"
+    }
+   }
+  },
   "spherize": {
    "description": "レイヤーを前面投影または正距円筒テクスチャで球体に巻き付けます。",
    "name": "球面化",
    "params": {
+    "alElev": {
+     "label": "仰角"
+    },
+    "alLight": {
+     "label": "方向"
+    },
+    "alZ": {
+     "label": "位置 Z"
+    },
+    "alight": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "ambient": {
+     "label": "環境光"
+    },
     "coverage": {
      "label": "範囲"
     },
+    "glossiness": {
+     "label": "ハイライトの鋭さ"
+    },
     "light": {
      "label": "光源角度"
+    },
+    "lightColor": {
+     "label": "光の色"
+    },
+    "lightHeight": {
+     "label": "光の高さ"
+    },
+    "lighting": {
+     "label": "ライティング",
+     "options": [
+      "クラシック",
+      "ソフト",
+      "ダイレクト"
+     ]
     },
     "perspective": {
      "label": "パースペクティブ"
@@ -5585,6 +9530,58 @@
     },
     "shine": {
      "label": "光沢"
+    },
+    "texAnchor": {
+     "label": "テクスチャのアンカー",
+     "options": [
+      "中心",
+      "角"
+     ]
+    },
+    "texAngle": {
+     "label": "テクスチャの角度"
+    },
+    "texCrop": {
+     "label": "テクスチャのクロップ"
+    },
+    "texMirror": {
+     "label": "ミラー"
+    },
+    "texMode": {
+     "label": "テクスチャ",
+     "options": [
+      "フィット",
+      "タイル",
+      "ストレッチ"
+     ]
+    },
+    "texOffset": {
+     "label": "テクスチャのオフセット"
+    },
+    "texRepeatX": {
+     "label": "繰り返しX"
+    },
+    "texRepeatY": {
+     "label": "繰り返しY"
+    },
+    "texTwirl": {
+     "label": "渦巻き"
+    },
+    "texFit": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "向き α"
+    },
+    "orientB": {
+     "label": "向き β"
+    },
+    "orientG": {
+     "label": "向き γ"
     }
    }
   },
@@ -5614,6 +9611,13 @@
    "params": {
     "rpm": {
      "label": "RPM"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
@@ -5623,6 +9627,13 @@
    "params": {
     "center": {
      "label": "中心"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     },
     "sweep": {
      "label": "角度"
@@ -5684,8 +9695,11 @@
    }
   },
   "splittone": {
+   "aliases": [
+    "スプリットトーン"
+   ],
    "description": "シャドウを一方の色相に、ハイライトをもう一方の色相に寄せ、黒・白・明るさは保ちます。シャドウレベルは明るさのカーブを曲げ、ハイライトレベルはハイライト色の開始位置を動かします。グラデーションマップスタイルでは、各ピクセルの明るさだけから色を決めます。",
-   "name": "スプリットトーン",
+   "name": "ホットカラー",
    "params": {
     "highlightAmount": {
      "label": "ハイライト量"
@@ -5727,7 +9741,14 @@
     "feather": {
      "label": "フェザー"
     },
-    "saturation": {
+    "grey": {
+     "label": "グレー",
+     "options": [
+      "HD",
+      "SD"
+     ]
+    },
+    "sat": {
      "label": "彩度"
     },
     "threshold": {
@@ -5735,8 +9756,100 @@
     }
    }
   },
+  "spritecontroller": {
+   "aliases": [
+    "スプライトコントローラー",
+    "ジョイスティック",
+    "ゲームキャラクター"
+   ],
+   "description": "画像レイヤーを2Dゲームのキャラクターに変えます。「コントローラーを開く」をタップして、立ち止まっている時と上・下・左・右に歩く時のスプライトを設定し、「記録」を押してジョイスティックで操作します（パソコンでは矢印キーかWASD、Shiftで走る）。キャラクターは1秒あたりのピクセル数で決まる速さで歩き、動きは位置キーフレームとして残るので、ほかの動きと同じように再生・書き出しできます。動いている間は合った向きのスプライトが自動で再生されます。「走る」と「ダッシュ」でさらに速く動け、2Dコライダーの壁で止まります。",
+   "name": "2Dスプライトコントローラー",
+   "params": {
+    "directions": {
+     "label": "方向",
+     "options": [
+      "上・下・左・右",
+      "左右のみ",
+      "キーフレームのみ"
+     ]
+    },
+    "hitSize": {
+     "label": "当たり判定の大きさ"
+    },
+    "moveFrom": {
+     "label": "移動の入力元"
+    },
+    "pixelArt": {
+     "label": "くっきりピクセル"
+    },
+    "run": {
+     "label": "走る"
+    },
+    "runSpeed": {
+     "label": "走る速さ"
+    },
+    "sprint": {
+     "label": "ダッシュ"
+    },
+    "sprintSpeed": {
+     "label": "ダッシュの速さ"
+    },
+    "stopped": {
+     "label": "停止中",
+     "options": [
+      "最後の向きのまま",
+      "待機"
+     ]
+    },
+    "walkSpeed": {
+     "label": "歩く速さ"
+    }
+   }
+  },
+  "spritecorruption": {
+   "description": "キャラクターやレイヤーを、ちらつく水平スライスに引き裂きます。RGBチャンネルの分離、入れ替えや反転したブロック、ミラーされた帯、突発的なスタティックノイズを加えます。",
+   "name": "スプライト破損",
+   "params": {
+    "blockSize": {
+     "label": "ブロックサイズ"
+    },
+    "blocks": {
+     "label": "ブロック"
+    },
+    "burst": {
+     "label": "バースト"
+    },
+    "channelSplit": {
+     "label": "チャンネル分離"
+    },
+    "density": {
+     "label": "密度"
+    },
+    "offsetMax": {
+     "label": "オフセット最大"
+    },
+    "offsetMin": {
+     "label": "オフセット最小"
+    },
+    "pixelSnap": {
+     "label": "ピクセルスナップ"
+    },
+    "rate": {
+     "label": "レート"
+    },
+    "seed": {
+     "label": "シード"
+    },
+    "slices": {
+     "label": "スライス数"
+    },
+    "staticAmount": {
+     "label": "スタティック"
+    }
+   }
+  },
   "squeeze": {
-   "description": "正の強さでレイヤー中央を内側につまみ、負の強さで外側に膨らませます。レガシーは古いプロジェクトの形状を保ちます。",
+   "description": "強さが正のときはレイヤーの中央を内側につまみ、負のときは外側に膨らませます。「レガシー」は古いプロジェクトの形状を保ちます。「砂時計」は上下の辺の中央も外側に押し出します。",
    "name": "スクイーズ",
    "params": {
     "amount": {
@@ -5746,7 +9859,23 @@
      "label": "形状",
      "options": [
       "つまみ/膨らみ",
-      "レガシー"
+      "レガシー",
+      "砂時計"
+     ]
+    }
+   }
+  },
+  "stabilizer": {
+   "description": "揺れたビデオレイヤーを安定させます。低、中、高を選ぶと、クリップのカメラの動きが一度だけ計測されてプロジェクトに保存され、揺れを打ち消すように画像が移動・回転します。端が見えない最小限のズームも加わります。レベルが高いほど画像が安定します。",
+   "name": "スタビライザー",
+   "params": {
+    "stabilization": {
+     "label": "スタビライズ",
+     "options": [
+      "オフ",
+      "低",
+      "中",
+      "高"
      ]
     }
    }
@@ -5781,6 +9910,13 @@
     "color": {
      "label": "色"
     },
+    "edgeStyle": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "points": {
      "label": "頂点数"
     },
@@ -5814,14 +9950,91 @@
    }
   },
   "starpolyhedron": {
-   "description": "レイヤーを、交差した2つのピラミッドからなる星に貼り付けます。",
+   "description": "レイヤーを、先端が前と後ろで稜線へ盛り上がる星形に貼ります。光と奥行きが付きます。",
    "name": "星形多面体",
    "params": {
+    "alAmbient": {
+     "label": "環境光"
+    },
+    "alColor": {
+     "label": "色"
+    },
+    "alCrop": {
+     "label": "クロップ"
+    },
+    "alMirror": {
+     "label": "ミラー"
+    },
+    "alPos": {
+     "label": "位置"
+    },
+    "alRepeatX": {
+     "label": "繰り返しX"
+    },
+    "alRepeatY": {
+     "label": "繰り返しY"
+    },
+    "alScale": {
+     "label": "スケール"
+    },
+    "alShine": {
+     "label": "光沢"
+    },
+    "alTexAngle": {
+     "label": "テクスチャの角度"
+    },
+    "alZ": {
+     "label": "位置 Z"
+    },
+    "ambient": {
+     "label": "環境光"
+    },
+    "glossiness": {
+     "label": "ハイライトの鋭さ"
+    },
+    "intensity": {
+     "label": "光の強さ"
+    },
     "light": {
      "label": "光の角度"
     },
+    "lightColor": {
+     "label": "光の色"
+    },
+    "lightDepth": {
+     "label": "仰角"
+    },
+    "lightDir": {
+     "label": "方向"
+    },
+    "lightHeight": {
+     "label": "光の高さ"
+    },
+    "lighting": {
+     "label": "ライティング",
+     "options": [
+      "クラシック",
+      "ソフト",
+      "ダイレクト"
+     ]
+    },
+    "orientA": {
+     "label": "向き α"
+    },
+    "orientB": {
+     "label": "向き β"
+    },
+    "orientG": {
+     "label": "向き γ"
+    },
     "perspective": {
      "label": "パース"
+    },
+    "pointLength": {
+     "label": "先端の長さ"
+    },
+    "points": {
+     "label": "頂点数"
     },
     "position": {
      "label": "位置"
@@ -5846,6 +10059,68 @@
     },
     "shine": {
      "label": "光沢"
+    },
+    "smoothing": {
+     "label": "スムージング"
+    },
+    "spec": {
+     "label": "スペキュラ"
+    },
+    "starDepth": {
+     "label": "奥行き"
+    },
+    "starSize": {
+     "label": "サイズ"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "texAnchor": {
+     "label": "テクスチャのアンカー",
+     "options": [
+      "中心",
+      "角"
+     ]
+    },
+    "texAngle": {
+     "label": "テクスチャの角度"
+    },
+    "texCrop": {
+     "label": "テクスチャのクロップ"
+    },
+    "texMirror": {
+     "label": "ミラー"
+    },
+    "texMode": {
+     "label": "テクスチャ",
+     "options": [
+      "フィット",
+      "タイル",
+      "ストレッチ"
+     ]
+    },
+    "texOffset": {
+     "label": "テクスチャのオフセット"
+    },
+    "texRepeatX": {
+     "label": "繰り返しX"
+    },
+    "texRepeatY": {
+     "label": "繰り返しY"
+    },
+    "texTwirl": {
+     "label": "渦巻き"
+    },
+    "texFit": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
@@ -5853,14 +10128,50 @@
    "description": "レイヤーを星形に切り抜き、奥行きを加えます。",
    "name": "スタープリズム",
    "params": {
+    "alElev": {
+     "label": "仰角"
+    },
+    "alLight": {
+     "label": "方向"
+    },
+    "alZ": {
+     "label": "位置 Z"
+    },
+    "alight": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "ambient": {
+     "label": "環境光"
+    },
     "depth": {
      "label": "奥行き"
+    },
+    "glossiness": {
+     "label": "ハイライトの鋭さ"
     },
     "inner": {
      "label": "内側の半径"
     },
     "light": {
      "label": "光の角度"
+    },
+    "lightColor": {
+     "label": "光の色"
+    },
+    "lightHeight": {
+     "label": "光の高さ"
+    },
+    "lighting": {
+     "label": "ライティング",
+     "options": [
+      "クラシック",
+      "ソフト",
+      "ダイレクト"
+     ]
     },
     "perspective": {
      "label": "パースペクティブ"
@@ -5894,6 +10205,75 @@
     },
     "smoothing": {
      "label": "スムージング"
+    },
+    "starStyle": {
+     "label": "スタイル",
+     "options": [
+      "フラット",
+      "とがった形"
+     ]
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "texAnchor": {
+     "label": "テクスチャのアンカー",
+     "options": [
+      "中心",
+      "角"
+     ]
+    },
+    "texAngle": {
+     "label": "テクスチャの角度"
+    },
+    "texCrop": {
+     "label": "テクスチャのクロップ"
+    },
+    "texMirror": {
+     "label": "ミラー"
+    },
+    "texMode": {
+     "label": "テクスチャ",
+     "options": [
+      "フィット",
+      "タイル",
+      "ストレッチ"
+     ]
+    },
+    "texOffset": {
+     "label": "テクスチャのオフセット"
+    },
+    "texRepeatX": {
+     "label": "繰り返しX"
+    },
+    "texRepeatY": {
+     "label": "繰り返しY"
+    },
+    "texTwirl": {
+     "label": "渦巻き"
+    },
+    "texFit": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "向き α"
+    },
+    "orientB": {
+     "label": "向き β"
+    },
+    "orientG": {
+     "label": "向き γ"
+    },
+    "rounded": {
+     "label": "角の丸み"
     }
    }
   },
@@ -5909,24 +10289,55 @@
     }
    }
   },
+  "streakstrips": {
+   "description": "レイヤーを平行な帯に分け、各帯に画像の1本の線を引き伸ばします。乱れたスキャンのような効果です。",
+   "name": "ストリークストリップ",
+   "params": {
+    "alpha": {
+     "label": "アルファ"
+    },
+    "angle": {
+     "label": "角度"
+    },
+    "count": {
+     "label": "本数"
+    },
+    "maskToLayer": {
+     "label": "レイヤーにマスク"
+    },
+    "phase": {
+     "label": "位相"
+    }
+   }
+  },
   "stretch": {
    "description": "レイヤーを線に沿って切り、両側を引き離して、線上のピクセルを隙間へ引き伸ばします。",
    "name": "セグメントストレッチ",
    "params": {
-    "angle": {
+    "cutAngle": {
      "label": "角度"
-    },
-    "offset": {
-     "label": "オフセット"
     },
     "relative": {
      "label": "レイヤーサイズで計測"
     },
+    "shift": {
+     "label": "オフセット"
+    },
+    "soften": {
+     "label": "滑らかさ"
+    },
+    "span": {
+     "label": "引き伸ばし"
+    },
     "spread": {
      "label": "広がり"
     },
-    "stretch": {
-     "label": "引き伸ばし"
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
@@ -5942,6 +10353,13 @@
     },
     "scale": {
      "label": "スケール"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
@@ -5970,8 +10388,24 @@
     "smoothing": {
      "label": "スムージング"
     },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "width": {
      "label": "幅"
+    }
+   }
+  },
+  "strokecolor": {
+   "description": "レイヤーの線を1色で塗ります。図形やテキストの輪郭と、描画のすべてのペンとブラシの線です。",
+   "name": "線の色",
+   "params": {
+    "color": {
+     "label": "色"
     }
    }
   },
@@ -5987,6 +10421,13 @@
     },
     "start": {
      "label": "開始"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
@@ -6000,11 +10441,18 @@
     "angle2": {
      "label": "角度2"
     },
-    "frequency": {
-     "label": "周波数"
+    "freq": {
+     "label": "頻度"
     },
     "phase": {
      "label": "位相"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     },
     "wave": {
      "label": "波形",
@@ -6012,6 +10460,89 @@
       "サイン",
       "三角"
      ]
+    }
+   }
+  },
+  "tablet3d": {
+   "aliases": [
+    "タブレット見本"
+   ],
+   "description": "3Dタブレットの画面に、レイヤーを本来の色のまま表示します。手動やキーフレームで回せます。画像、動画、テキスト、グループに使えます。",
+   "name": "3Dタブレット",
+   "params": {
+    "border": {
+     "label": "枠線"
+    },
+    "brightness": {
+     "label": "フレームの明るさ"
+    },
+    "camera": {
+     "label": "インカメラ"
+    },
+    "color": {
+     "label": "フレームの色"
+    },
+    "direction": {
+     "label": "向き",
+     "options": [
+      "自動",
+      "縦",
+      "横"
+     ]
+    },
+    "fit": {
+     "label": "画像",
+     "options": [
+      "全面表示",
+      "フィット",
+      "引き伸ばし"
+     ]
+    },
+    "lean": {
+     "label": "後ろへの傾き"
+    },
+    "light": {
+     "label": "光の角度"
+    },
+    "perspective": {
+     "label": "遠近感"
+    },
+    "position": {
+     "label": "位置"
+    },
+    "ratio": {
+     "label": "比率"
+    },
+    "reflection": {
+     "label": "映り込み"
+    },
+    "rotX": {
+     "label": "回転X"
+    },
+    "rotY": {
+     "label": "回転Y"
+    },
+    "rotZ": {
+     "label": "回転Z"
+    },
+    "scale": {
+     "label": "スケール"
+    },
+    "screenColor": {
+     "label": "画面の色"
+    },
+    "shadow": {
+     "label": "影"
+    },
+    "shape": {
+     "label": "画面の形",
+     "options": [
+      "画像に合わせる",
+      "比率を指定"
+     ]
+    },
+    "softness": {
+     "label": "影の柔らかさ"
     }
    }
   },
@@ -6065,7 +10596,9 @@
       "ロボット",
       "キュッ",
       "タイプライター",
-      "チップチューン"
+      "チップチューン",
+      "ガイコツ",
+      "カスタム音"
      ]
     },
     "volume": {
@@ -6132,6 +10665,62 @@
     }
    }
   },
+  "textphysics": {
+   "description": "文字を重力で落下させ、画面の端や床、別のレイヤーに当たると砕け散らせます。初期設定は「画面の端」です。床の高さを調整するには「床」を、プロジェクト内の別のレイヤーと衝突させるには「レイヤー」を選びます。",
+   "name": "テキストフィジックス",
+   "params": {
+    "bounce": {
+     "label": "バウンス"
+    },
+    "colliderLayer": {
+     "label": "レイヤー"
+    },
+    "colliderMode": {
+     "label": "衝突",
+     "options": [
+      "床",
+      "レイヤー",
+      "画面の端"
+     ]
+    },
+    "fadeAfterImpact": {
+     "label": "フェードアウト"
+    },
+    "fadeDelay": {
+     "label": "フェード遅延"
+    },
+    "fadeDuration": {
+     "label": "フェード時間"
+    },
+    "floorY": {
+     "label": "床の高さ"
+    },
+    "friction": {
+     "label": "摩擦"
+    },
+    "gravity": {
+     "label": "重力"
+    },
+    "gravityAngle": {
+     "label": "方向"
+    },
+    "seed": {
+     "label": "シード"
+    },
+    "shatterForce": {
+     "label": "飛散の強さ"
+    },
+    "solidUntilImpact": {
+     "label": "衝突まで固体"
+    },
+    "spin": {
+     "label": "回転"
+    },
+    "startTime": {
+     "label": "開始時間"
+    }
+   }
+  },
   "textprogress": {
    "description": "開始から終了までのテキストを文字、単語、行単位で表示します。フェード、スライド、拡大縮小、ぼかしも設定できます。",
    "name": "テキストプログレス",
@@ -6174,6 +10763,13 @@
     "start": {
      "label": "開始"
     },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "unit": {
      "label": "基準",
      "options": [
@@ -6201,7 +10797,7 @@
      "label": "カスタム"
     },
     "charset": {
-     "label": "文字",
+     "label": "文字セット",
      "options": [
       "英字",
       "大文字",
@@ -6313,51 +10909,79 @@
     "wobbly": "ぐらぐら"
    }
   },
+  "textspacing": {
+   "description": "テキストレイヤーの文字と文字の間隔、行と行の間隔を変えます。文字間隔を上げると文字が離れ、0%未満にすると詰まります。行間隔は行どうしの間隔を設定し、100%が標準、200%で2倍になります。どちらかにキーフレームを設定すると、間隔をアニメーションできます。",
+   "name": "テキスト間隔",
+   "params": {
+    "letterspacing": {
+     "label": "文字間隔"
+    },
+    "linespacing": {
+     "label": "行間隔"
+    }
+   }
+  },
   "texttransform": {
-   "description": "範囲内の文字・単語・行を移動、拡大縮小、回転、フェード、着色します。アンカーは拡大縮小と回転の基準を各コンポーネントかレイヤー中央から選べます。オフセットで範囲を動かすと変化がテキスト内を移動します。",
+   "description": "範囲内の文字・単語・行を移動、拡大縮小、回転、フェード、着色します。アンカーは拡大縮小と回転の基準を各コンポーネントかレイヤー中央から選べます。位相で範囲を動かすと変化がテキスト内を移動します。",
    "name": "テキストトランスフォーム",
    "params": {
-    "anchor": {
+    "alpha": {
+     "label": "不透明度"
+    },
+    "anchorTo": {
      "label": "アンカー",
      "options": [
-      "コンポーネント",
-      "レイヤー"
+      "レイヤー",
+      "コンポーネント"
      ]
+    },
+    "curve": {
+     "label": "形状",
+     "options": [
+      "四角",
+      "スムーズ",
+      "三角",
+      "ランプアップ",
+      "ランプダウン",
+      "丸"
+     ]
+    },
+    "easeIn": {
+     "label": "イーズイン"
+    },
+    "easeOut": {
+     "label": "イーズアウト"
     },
     "end": {
      "label": "終了"
     },
-    "offset": {
-     "label": "オフセット"
+    "fade": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "スタンダード"
+     ]
     },
-    "opacity": {
-     "label": "不透明度"
+    "offset": {
+     "label": "位相"
+    },
+    "overlap": {
+     "label": "重なり"
     },
     "position": {
-     "label": "位置"
+     "label": "オフセット"
     },
     "randomOrder": {
      "label": "ランダム順"
     },
     "rotation": {
-     "label": "回転"
+     "label": "角度"
     },
-    "scale": {
+    "scaleBy": {
      "label": "スケール"
     },
     "seed": {
      "label": "シード"
-    },
-    "shape": {
-     "label": "形状",
-     "options": [
-      "四角",
-      "ランプアップ",
-      "ランプダウン",
-      "三角",
-      "丸",
-      "スムーズ"
-     ]
     },
     "smoothness": {
      "label": "滑らかさ"
@@ -6365,15 +10989,33 @@
     "start": {
      "label": "開始"
     },
+    "stretch": {
+     "label": "ストレッチ"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "tint": {
      "label": "色合い"
     },
     "unit": {
-     "label": "基準",
+     "label": "コンポーネント",
      "options": [
       "文字",
       "単語",
-      "行"
+      "行",
+      "輪郭"
+     ]
+    },
+    "version": {
+     "label": "範囲",
+     "options": [
+      "旧方式",
+      "標準"
      ]
     }
    },
@@ -6403,14 +11045,14 @@
       "焼き込みカラー"
      ]
     },
+    "feather": {
+     "label": "ぼかし"
+    },
     "invert": {
      "label": "反転"
     },
     "level": {
      "label": "しきい値"
-    },
-    "softness": {
-     "label": "ぼかし"
     }
    }
   },
@@ -6439,6 +11081,20 @@
     "count": {
      "label": "数"
     },
+    "edgeStyle": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "edges": {
+     "label": "端の処理",
+     "options": [
+      "ミラー",
+      "透明"
+     ]
+    },
     "offset": {
      "label": "オフセット"
     },
@@ -6448,20 +11104,33 @@
     "rotation": {
      "label": "回転"
     },
+    "screenSpace": {
+     "label": "スクリーン空間"
+    },
     "seed": {
      "label": "シード"
     },
     "stretch": {
      "label": "ストレッチ"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
   "tiles": {
-   "description": "レイヤーを繰り返して画面を埋めます。クロップを上げるとタイルが小さくなり、ミラー、行オフセット、回転も設定できます。レガシースケールは古いプロジェクトを保持します。",
+   "description": "レイヤーを繰り返して画面を埋めます。クロップを上げるとタイルが小さくなり、ミラー、行のオフセット、回転も設定できます。「レガシースケール」は古いプロジェクトの見た目を保ちます。「タイル内」は各タイルをレイヤーと同じ大きさに保ち、その中で画像をズーム・回転します。",
    "name": "タイル",
    "params": {
     "angle": {
      "label": "角度"
+    },
+    "growth": {
+     "label": "サンプリング内側余白"
     },
     "mirror": {
      "label": "ミラー"
@@ -6469,11 +11138,15 @@
     "offset": {
      "label": "オフセット"
     },
+    "sampleInset": {
+     "label": "サンプリングのインセット"
+    },
     "sizing": {
      "label": "サイズ設定",
      "options": [
       "クロップ",
-      "レガシースケール"
+      "レガシースケール",
+      "タイル内"
      ]
     },
     "vertical": {
@@ -6494,8 +11167,25 @@
     "count": {
      "label": "数"
     },
+    "edgeStyle": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "edges": {
+     "label": "端の処理",
+     "options": [
+      "ミラー",
+      "透明"
+     ]
+    },
     "offset": {
      "label": "オフセット"
+    },
+    "screenSpace": {
+     "label": "スクリーン空間"
     },
     "seed": {
      "label": "シード"
@@ -6505,6 +11195,13 @@
     },
     "stretch": {
      "label": "ストレッチ"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
@@ -6520,7 +11217,8 @@
       "MM:SS",
       "MM:SS.hh",
       "SS.hh",
-      "フレーム"
+      "フレーム",
+      "MM:SS:FF"
      ]
     },
     "offset": {
@@ -6539,11 +11237,57 @@
    }
   },
   "timequant": {
+   "aliases": [
+    "フレームレート"
+   ],
    "description": "このレイヤーを低いフレームレートで動かし、カクついた映像やストップモーション風にします。",
-   "name": "フレームレート",
+   "name": "時間量子化",
    "params": {
     "fps": {
-     "label": "フレーム/秒"
+     "label": "ステップ/秒"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    }
+   }
+  },
+  "timeslice": {
+   "aliases": [
+    "スリットスキャン",
+    "時間置換"
+   ],
+   "description": "フレームを帯またはリング状に分割し、それぞれでレイヤーの異なる時点を表示します。動きがスライスごとにずれて尾を引きます。「角度」で帯を回し、「フレームオフセット」で全スライスの時間をずらし、「ぼかし境界」で隣のスライスとなじませます。動画、画像、テキスト、シェイプに使えます。",
+   "name": "タイムスライス",
+   "params": {
+    "angle": {
+     "label": "角度"
+    },
+    "direction": {
+     "label": "方向",
+     "options": [
+      "左から右",
+      "右から左",
+      "上から下",
+      "下から上",
+      "中心から外へ",
+      "外側から中心へ"
+     ]
+    },
+    "feather": {
+     "label": "ぼかし境界"
+    },
+    "frames": {
+     "label": "スライスあたりのフレーム数"
+    },
+    "offset": {
+     "label": "フレームオフセット"
+    },
+    "slices": {
+     "label": "スライス数"
     }
    }
   },
@@ -6566,8 +11310,44 @@
    "description": "レイヤーをリング状に巻き付けます。",
    "name": "トーラス",
    "params": {
+    "alElev": {
+     "label": "仰角"
+    },
+    "alLight": {
+     "label": "方向"
+    },
+    "alZ": {
+     "label": "位置 Z"
+    },
+    "alight": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "ambient": {
+     "label": "環境光"
+    },
+    "glossiness": {
+     "label": "ハイライトの鋭さ"
+    },
     "light": {
      "label": "光源の角度"
+    },
+    "lightColor": {
+     "label": "光の色"
+    },
+    "lightHeight": {
+     "label": "光の高さ"
+    },
+    "lighting": {
+     "label": "ライティング",
+     "options": [
+      "クラシック",
+      "ソフト",
+      "ダイレクト"
+     ]
     },
     "perspective": {
      "label": "パースペクティブ"
@@ -6596,8 +11376,60 @@
     "shine": {
      "label": "光沢"
     },
+    "texAnchor": {
+     "label": "テクスチャのアンカー",
+     "options": [
+      "中心",
+      "角"
+     ]
+    },
+    "texAngle": {
+     "label": "テクスチャの角度"
+    },
+    "texCrop": {
+     "label": "テクスチャのクロップ"
+    },
+    "texMirror": {
+     "label": "ミラー"
+    },
+    "texMode": {
+     "label": "テクスチャ",
+     "options": [
+      "フィット",
+      "タイル",
+      "ストレッチ"
+     ]
+    },
+    "texOffset": {
+     "label": "テクスチャのオフセット"
+    },
+    "texRepeatX": {
+     "label": "繰り返しX"
+    },
+    "texRepeatY": {
+     "label": "繰り返しY"
+    },
     "thickness": {
      "label": "太さ"
+    },
+    "texTwirl": {
+     "label": "渦巻き"
+    },
+    "texFit": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "向き α"
+    },
+    "orientB": {
+     "label": "向き β"
+    },
+    "orientG": {
+     "label": "向き γ"
     }
    }
   },
@@ -6605,6 +11437,9 @@
    "description": "レイヤーで無限に続くトンネルを作り、その中を進みます。位相を変えるとテクスチャが奥行き方向にずれます。",
    "name": "トンネル",
    "params": {
+    "depth": {
+     "label": "奥行き"
+    },
     "fog": {
      "label": "フォグ"
     },
@@ -6635,8 +11470,22 @@
     "speed": {
      "label": "速度"
     },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "twist": {
      "label": "ねじれ"
+    },
+    "wrapStyle": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
@@ -6644,6 +11493,13 @@
    "description": "レイヤーの不透明な部分を滑らかなフラクタルノイズで埋めます。雲や煙、明るさマップなどに使えます。",
    "name": "タービュランス",
    "params": {
+    "alight": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "alpha": {
      "label": "アルファ"
     },
@@ -6696,6 +11552,13 @@
     },
     "stretch": {
      "label": "ストレッチ"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
@@ -6703,6 +11566,9 @@
    "description": "滑らかなフラクタルノイズでレイヤーを押し動かします。炎や水、陽炎、ざらついた自然な輪郭に使えます。",
    "name": "タービュラントディスプレイス",
    "params": {
+    "axes": {
+     "label": "スタイル"
+    },
     "bias": {
      "label": "バイアス"
     },
@@ -6719,6 +11585,9 @@
     "evolution": {
      "label": "変化"
     },
+    "legacy": {
+     "label": "従来の座標"
+    },
     "octaves": {
      "label": "オクターブ"
     },
@@ -6731,26 +11600,53 @@
     "scale": {
      "label": "スケール"
     },
+    "screenSpace": {
+     "label": "スクリーン空間"
+    },
     "seed": {
      "label": "シード"
+    },
+    "singleAxis": {
+     "label": "単一軸"
     },
     "strength": {
      "label": "強さ"
     },
     "stretch": {
      "label": "ストレッチ"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
   "twirl": {
-   "description": "レイヤーを中心の周りで渦のようにねじり、中心で最も強く、半径（レイヤーサイズに対する割合）に向かって弱まります。強さを負にすると逆方向にねじれます。",
+   "description": "レイヤーを中心の周りで渦のようにねじります。ねじれは中心で最も強く、半径（レイヤーサイズに対する割合）に向かって弱まります。強さを負にすると逆方向にねじれます。基準を「画面」にすると、半径は画面に対する割合になり、ねじれがなめらかに弱まります。",
    "name": "スワール",
    "params": {
     "center": {
      "label": "中心"
     },
+    "edgeStyle": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "radius": {
      "label": "半径"
+    },
+    "reach": {
+     "label": "基準",
+     "options": [
+      "レイヤー",
+      "画面"
+     ]
     },
     "strength": {
      "label": "強さ"
@@ -6758,20 +11654,87 @@
    }
   },
   "unsharpmask": {
-   "description": "レイヤーとぼかしたコピーとの差を加えてシャープにします。強さはぼかしの広さ、量は加える差の大きさ、しきい値が50%を超えると小さな差は無視されます。",
+   "description": "レイヤーとそのぼかしたコピーとの差を加え直してシャープにします。強さはぼかしの広さ、量は加える差の大きさを決め、しきい値を50%より上げると小さな差は無視されます。マスクの色を「赤」にすると、ぼかしたコピーとの明るさの差が、しきい値の50%を超えた分より大きい部分を赤で表示します。",
    "name": "アンシャープマスク",
    "params": {
     "amount": {
      "label": "量"
     },
-    "radius": {
+    "blurRadius": {
      "label": "強さ"
+    },
+    "maskColor": {
+     "label": "マスクの色",
+     "options": [
+      "グレー",
+      "赤"
+     ]
     },
     "showMask": {
      "label": "マスクを表示"
     },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "threshold": {
      "label": "しきい値"
+    }
+   }
+  },
+  "vaporize": {
+   "description": "レイヤーを上から下へ行単位で消し、消えたシルエットを漂うピクセルの粒、または散らばる水平の筋に変えます。それらはレイヤーの範囲外へ漂い、フェードアウトします。",
+   "name": "蒸発",
+   "params": {
+    "colorMode": {
+     "label": "カラーモード",
+     "options": [
+      "ダストの色",
+      "スプライトの色"
+     ]
+    },
+    "density": {
+     "label": "密度"
+    },
+    "driftAngle": {
+     "label": "漂う方向"
+    },
+    "driftDistance": {
+     "label": "漂う距離"
+    },
+    "dustColor": {
+     "label": "ダストの色"
+    },
+    "edgeSoftness": {
+     "label": "エッジのやわらかさ"
+    },
+    "linesPerStep": {
+     "label": "ステップごとの行数"
+    },
+    "pixelSize": {
+     "label": "ピクセルサイズ"
+    },
+    "progress": {
+     "label": "進行度"
+    },
+    "seed": {
+     "label": "シード"
+    },
+    "speckLife": {
+     "label": "粒の寿命"
+    },
+    "speckSize": {
+     "label": "粒のサイズ"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "ダスト",
+      "ライン"
+     ]
     }
    }
   },
@@ -6853,17 +11816,46 @@
    }
   },
   "viewer360": {
+   "aliases": [
+    "360°ビューアー"
+   ],
    "description": "360°パノラマレイヤーを、回転とズームができる仮想カメラで表示します。",
-   "name": "360°ビューアー",
+   "name": "360ºビューアー",
    "params": {
+    "alight": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "eyeDistance": {
+     "label": "距離"
+    },
     "fov": {
      "label": "視野角"
+    },
+    "frame": {
+     "label": "フレームのアスペクト比"
+    },
+    "mirror": {
+     "label": "ミラー"
     },
     "pitch": {
      "label": "ピッチ"
     },
+    "projection": {
+     "label": "出力",
+     "options": [
+      "ビュー",
+      "パノラマ"
+     ]
+    },
     "roll": {
      "label": "ロール"
+    },
+    "scale": {
+     "label": "スケール"
     },
     "yaw": {
      "label": "ヨー"
@@ -6874,6 +11866,13 @@
    "description": "レイヤーの端に向かって、角丸の形状の外側を暗くします。サイズは形状、丸みは角の丸さ、ぼかしは境界の柔らかさ、強さは暗さ、色味は色の反映度を設定します。パンチアウトをオンにすると端が透明になります。",
    "name": "ビネット",
    "params": {
+    "alight": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
     "color": {
      "label": "色"
     },
@@ -6904,10 +11903,96 @@
     }
    }
   },
+  "volumetricclouds": {
+   "description": "レイマーチングによる3Dボリュメトリッククラウドを描画します。指向性のある太陽光、空の散乱、風の動きに対応し、品質と解像度を調整してなめらかなリアルタイム再生ができます。",
+   "name": "ボリュメトリッククラウド",
+   "params": {
+    "camera": {
+     "label": "カメラXY"
+    },
+    "cameraTilt": {
+     "label": "カメラチルト"
+    },
+    "cameraYaw": {
+     "label": "カメラヨー"
+    },
+    "cameraZ": {
+     "label": "カメラ奥行き"
+    },
+    "coverage": {
+     "label": "カバレッジ"
+    },
+    "density": {
+     "label": "密度"
+    },
+    "evolution": {
+     "label": "変化"
+    },
+    "height": {
+     "label": "雲の高さ"
+    },
+    "lightColor": {
+     "label": "ライトの色"
+    },
+    "quality": {
+     "label": "品質",
+     "options": [
+      "低",
+      "中",
+      "高",
+      "ウルトラ"
+     ]
+    },
+    "resolution": {
+     "label": "解像度",
+     "options": [
+      "フル",
+      "1/2",
+      "1/4"
+     ]
+    },
+    "scale": {
+     "label": "スケール"
+    },
+    "seed": {
+     "label": "シード"
+    },
+    "shadowColor": {
+     "label": "影の色"
+    },
+    "sky": {
+     "label": "空を表示"
+    },
+    "skyHorizon": {
+     "label": "空(地平線)"
+    },
+    "skyTop": {
+     "label": "空(上部)"
+    },
+    "sunAngle": {
+     "label": "太陽の角度"
+    },
+    "sunColor": {
+     "label": "太陽の色"
+    },
+    "sunElevation": {
+     "label": "太陽の高度"
+    },
+    "thickness": {
+     "label": "厚み"
+    },
+    "wind": {
+     "label": "風"
+    }
+   }
+  },
   "voronoicells": {
    "description": "ランダムに配置された点の周りにセル状のパターンで、レイヤーの不透明な部分を塗りつぶします。",
    "name": "ボロノイセル",
    "params": {
+    "cellScale": {
+     "label": "スケール"
+    },
     "color1": {
      "label": "色1"
     },
@@ -6923,26 +12008,164 @@
     "phase": {
      "label": "位相"
     },
-    "scale": {
-     "label": "スケール"
-    },
     "seed": {
      "label": "シード"
     }
    }
   },
+  "vortexblur": {
+   "description": "中心の周りで渦を巻くようにレイヤーをぼかします。中央が最も強く、半径(画面に対する割合)で消えていきます。色収差は中央チャンネルを基準に赤・緑・青のチャンネルをずらします。",
+   "name": "渦巻きブラー",
+   "params": {
+    "aberration": {
+     "label": "色収差"
+    },
+    "center": {
+     "label": "中心"
+    },
+    "centerChannel": {
+     "label": "中央チャンネル",
+     "options": [
+      "赤",
+      "緑",
+      "青"
+     ]
+    },
+    "radius": {
+     "label": "半径"
+    },
+    "strength": {
+     "label": "強さ"
+    }
+   }
+  },
+  "warmglow": {
+   "description": "レイヤーをぼかし、色ごとにぼかしと元の画像の暗い方を残すので、影が明るい部分へやわらかく広がります。マスクで効果を長方形、楕円、多角形の範囲に限定できます。",
+   "name": "ウォームグロー",
+   "params": {
+    "blur": {
+     "label": "レベル"
+    },
+    "feather": {
+     "label": "フェザー"
+    },
+    "mask": {
+     "label": "マスク",
+     "options": [
+      "なし",
+      "長方形",
+      "楕円",
+      "多角形"
+     ]
+    },
+    "maskCenter": {
+     "label": "マスクの位置"
+    },
+    "maskHeight": {
+     "label": "マスクの高さ"
+    },
+    "maskWidth": {
+     "label": "マスクの幅"
+    },
+    "sides": {
+     "label": "辺の数"
+    }
+   }
+  },
+  "warpblur": {
+   "description": "滑らかなフラクタルノイズに沿ってレイヤーを引き伸ばし、場所ごとに異なる長さと向きの筋を描きます。方向で筋の向きを選び、単一軸で筋をその向きだけに限定し、バイアスですべての筋を同じ向きに押します。",
+   "name": "ワープブラー",
+   "params": {
+    "bias": {
+     "label": "バイアス"
+    },
+    "direction": {
+     "label": "方向",
+     "options": [
+      "水平",
+      "垂直",
+      "両方",
+      "放射状",
+      "らせん",
+      "ねじれ"
+     ]
+    },
+    "evolution": {
+     "label": "変化"
+    },
+    "octaves": {
+     "label": "オクターブ"
+    },
+    "offset": {
+     "label": "オフセット"
+    },
+    "parallax": {
+     "label": "視差"
+    },
+    "scale": {
+     "label": "スケール"
+    },
+    "screenSpace": {
+     "label": "スクリーン空間"
+    },
+    "seed": {
+     "label": "シード"
+    },
+    "singleAxis": {
+     "label": "単一軸"
+    },
+    "strength": {
+     "label": "強さ"
+    },
+    "stretch": {
+     "label": "ストレッチ"
+    }
+   }
+  },
   "wavewarp": {
-   "description": "レイヤーをサイン波で曲げます。間隔は波の数、振幅は押し出す量、角度は波の向き、ワープ角度は押し出す向きを設定します。",
+   "description": "レイヤーをサイン波で曲げます。間隔は波の数、振幅は押し出す量、角度は波の進む向き、ワープ角度は押し出す向きを決めます。スクリーン空間をオンにすると、波の大きさをレイヤーではなく画面に合わせます。交差振幅は、交差間隔で大きさが決まる2つ目の波を加えます。この波はワープ角度の向きに進み、角度の向きに押し出します。原点を「画面の左下」にすると、波を画面のその角から短い辺を基準に測り、位相で波をずらします。ダンピングはダンピングアンカーに向かって波を弱めます。アンカーは角度に沿ってレイヤーを0から1で表した位置です。ダンピング間隔は0より上ではアンカーの近く、0より下ではアンカーから離れた所の波を引き伸ばします。",
    "name": "ウェーブワープ",
    "params": {
     "angle": {
      "label": "角度"
     },
+    "axes": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "crossMagnitude": {
+     "label": "交差振幅"
+    },
+    "crossSpacing": {
+     "label": "交差間隔"
+    },
+    "damping": {
+     "label": "ダンピング"
+    },
+    "dampingOrigin": {
+     "label": "ダンピングアンカー"
+    },
+    "dampingSpace": {
+     "label": "ダンピング間隔"
+    },
     "magnitude": {
      "label": "振幅"
     },
+    "origin": {
+     "label": "原点",
+     "options": [
+      "レイヤーの角",
+      "画面の左下"
+     ]
+    },
     "phase": {
      "label": "位相"
+    },
+    "screenSpace": {
+     "label": "スクリーン空間"
     },
     "spacing": {
      "label": "間隔"
@@ -6950,7 +12173,14 @@
     "speed": {
      "label": "速度"
     },
-    "warpAngle": {
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
+    },
+    "warp": {
      "label": "ワープ角度"
     }
    }
@@ -6966,13 +12196,20 @@
      "label": "終了"
     },
     "feather": {
-     "label": "フェザー"
+     "label": "柔らかさ"
     },
     "softness": {
-     "label": "柔らかさ"
+     "label": "フェザー"
     },
     "start": {
      "label": "開始"
+    },
+    "style": {
+     "label": "スタイル",
+     "options": [
+      "クラシック",
+      "標準"
+     ]
     }
    }
   },
@@ -6987,6 +12224,15 @@
       "最大",
       "平均",
       "オフ"
+     ]
+    },
+    "alight": {
+     "label": "配置",
+     "options": [
+      "クラシック",
+      "標準",
+      "標準",
+      "標準"
      ]
     },
     "alpha": {
@@ -7025,7 +12271,7 @@
       "オフ"
      ]
     },
-    "strength": {
+    "zoom": {
      "label": "強さ"
     }
    }

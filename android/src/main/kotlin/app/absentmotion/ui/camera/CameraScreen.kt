@@ -1,6 +1,7 @@
 package app.absentmotion.ui.camera
 
 import android.os.Build
+import app.absentmotion.ui.AppDialog
 import android.Manifest
 import androidx.annotation.StringRes
 import android.annotation.SuppressLint
@@ -53,10 +54,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -105,6 +104,8 @@ import java.util.Locale
 import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
 import app.absentmotion.ui.editor.panels.buttonLabel
+import app.absentmotion.ui.HoldName
+import app.absentmotion.ui.home.DialogPill
 
 private enum class Flash(@StringRes val label: Int, val mode: Int) {
     Off(R.string.camera_off, ImageCapture.FLASH_MODE_OFF), Auto(R.string.camera_auto, ImageCapture.FLASH_MODE_AUTO), On(R.string.camera_on, ImageCapture.FLASH_MODE_ON),
@@ -116,7 +117,6 @@ private val RecordRed = Color(0xFFE53935)
 private val KeptVideo = setOf(
     VideoRecordEvent.Finalize.ERROR_NONE, VideoRecordEvent.Finalize.ERROR_SOURCE_INACTIVE,
     VideoRecordEvent.Finalize.ERROR_DURATION_LIMIT_REACHED, VideoRecordEvent.Finalize.ERROR_FILE_SIZE_LIMIT_REACHED,
-    VideoRecordEvent.Finalize.ERROR_INSUFFICIENT_STORAGE,
 )
 
 internal fun cameraRatio(aspect: Float, portrait: Boolean): Int {
@@ -182,7 +182,10 @@ private fun Context.findActivity(): Activity? {
 }
 
 @Composable
-private fun Permitted(onClose: () -> Unit, content: @Composable (mic: Boolean, askMic: () -> Unit) -> Unit) {
+internal fun Permitted(
+    onClose: () -> Unit, withMic: Boolean = true, @StringRes explain: Int = R.string.camera_permission_explain, @StringRes blockedText: Int = R.string.camera_permission_blocked,
+    content: @Composable (mic: Boolean, askMic: () -> Unit) -> Unit,
+) {
     val context = LocalContext.current
     fun has(name: String) = context.checkSelfPermission(name) == PackageManager.PERMISSION_GRANTED
     var camera by remember { mutableStateOf(has(Manifest.permission.CAMERA)) }
@@ -223,19 +226,20 @@ private fun Permitted(onClose: () -> Unit, content: @Composable (mic: Boolean, a
         Text(stringResource(R.string.camera_access), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
         Text(
-            stringResource(if (blocked) R.string.camera_permission_blocked else R.string.camera_permission_explain),
+            stringResource(if (blocked) blockedText else explain),
             Modifier.widthIn(max = 420.dp), color = Color.White.copy(alpha = 0.8f), fontSize = 15.sp, lineHeight = 21.sp, textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(24.dp))
         Box(
             Modifier.height(48.dp).clip(RoundedCornerShape(24.dp)).background(Am.Accent).clickable {
                 if (blocked) context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
-                else request.launch(arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO))
+                else request.launch(if (withMic) arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO) else arrayOf(Manifest.permission.CAMERA))
             }.padding(horizontal = 24.dp),
             Alignment.Center,
         ) { Text(stringResource(if (blocked) R.string.camera_open_settings else R.string.camera_allow), color = Am.OnAccent, fontSize = 16.sp, fontWeight = FontWeight.Medium) }
-        Box(Modifier.height(48.dp).clickable(onClick = onClose).padding(horizontal = 24.dp), Alignment.Center) {
-            Text(stringResource(R.string.action_close), color = Color.White, fontSize = 16.sp)
+        Spacer(Modifier.height(12.dp))
+        Box(Modifier.height(48.dp).clip(RoundedCornerShape(24.dp)).background(Color.White.copy(alpha = 0.16f)).clickable(onClick = onClose).padding(horizontal = 24.dp), Alignment.Center) {
+            Text(stringResource(R.string.action_close), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
         }
     }
 }
@@ -264,6 +268,8 @@ private fun CameraBody(ui: CameraUi, aspect: Float, mic: Boolean, askMic: () -> 
     var blink by remember { mutableIntStateOf(0) }
 
     DisposableEffect(owner) {
+        ui.closed = false
+        ui.busy = false
         controller.bindToLifecycle(owner)
         controller.initializationFuture.addListener({
             val back = runCatching { controller.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA) }.getOrDefault(false)
@@ -359,6 +365,7 @@ private fun CameraBody(ui: CameraUi, aspect: Float, mic: Boolean, askMic: () -> 
                         if (discard) {
                             if (uri != Uri.EMPTY) runCatching { context.contentResolver.delete(uri, null, null) }
                             ui.busy = false
+                            if (!ui.closed) onClose()
                         }
                         else if (uri != Uri.EMPTY && event.error in KeptVideo) { ui.busy = true; if (!ui.closed) onCaptured(uri, true) }
                         else {
@@ -398,20 +405,20 @@ private fun CameraBody(ui: CameraUi, aspect: Float, mic: Boolean, askMic: () -> 
         }
     }
 
-    if (ui.askDiscard) AlertDialog(
+    if (ui.askDiscard) AppDialog(
         onDismissRequest = { ui.askDiscard = false },
         title = { Text(stringResource(R.string.camera_discard_title)) },
         text = { Text(stringResource(R.string.camera_discard_text)) },
         confirmButton = {
-            TextButton({
+            DialogPill(stringResource(R.string.discard)) {
                 ui.askDiscard = false
                 ui.recording?.let { recording ->
                     ui.discarding = true
                     runCatching { recording.close() }
                 }
-            }) { Text(stringResource(R.string.discard)) }
+            }
         },
-        dismissButton = { TextButton({ ui.askDiscard = false }) { Text(stringResource(R.string.camera_keep_recording)) } },
+        dismissButton = { DialogPill(stringResource(R.string.camera_keep_recording), primary = false) { ui.askDiscard = false } },
     )
     val recording = ui.recording != null
     val locked = recording || ui.countdown > 0
@@ -419,6 +426,7 @@ private fun CameraBody(ui: CameraUi, aspect: Float, mic: Boolean, askMic: () -> 
         Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(56.dp).clickable { if (recording) ui.askDiscard = true else onClose() }, Alignment.Center) {
                 Icon(ChromeIcons.CloseThick, stringResource(R.string.camera_close), Modifier.size(26.dp), tint = Color.White)
+                HoldName(stringResource(R.string.camera_close))
             }
             Box(Modifier.weight(1f), Alignment.Center) {
                 if (recording) Row(
@@ -501,14 +509,20 @@ private fun CameraBody(ui: CameraUi, aspect: Float, mic: Boolean, askMic: () -> 
                     Modifier.size(52.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.18f))
                         .clickable { if (ui.paused) ui.recording?.resume() else ui.recording?.pause() },
                     Alignment.Center,
-                ) { Icon(if (ui.paused) ChromeIcons.Play else ChromeIcons.Pause, stringResource(if (ui.paused) R.string.camera_resume_recording else R.string.camera_pause_recording), Modifier.size(26.dp), tint = Color.White) }
+                ) {
+                    Icon(if (ui.paused) ChromeIcons.Play else ChromeIcons.Pause, stringResource(if (ui.paused) R.string.camera_resume_recording else R.string.camera_pause_recording), Modifier.size(26.dp), tint = Color.White)
+                    HoldName(stringResource(if (ui.paused) R.string.camera_resume_recording else R.string.camera_pause_recording))
+                }
             }
             Shutter(ui.video, recording, ui.busy || ui.countdown > 0, ready = recording || lenses?.let { it.first || it.second } == true, noCamera = lenses?.let { !it.first && !it.second } == true, ::shutter)
             val canSwitch = lenses?.let { it.first && it.second } == true && !locked
             Box(
                 Modifier.size(64.dp).alpha(if (canSwitch) 1f else 0.35f).clip(CircleShape).clickable(enabled = canSwitch) { ui.front = !ui.front },
                 Alignment.Center,
-            ) { Icon(CameraIcons.Switch, stringResource(R.string.camera_switch), Modifier.size(30.dp), tint = Color.White) }
+            ) {
+                Icon(CameraIcons.Switch, stringResource(R.string.camera_switch), Modifier.size(30.dp), tint = Color.White)
+                HoldName(stringResource(R.string.camera_switch))
+            }
         }
     }
 }
@@ -527,12 +541,12 @@ private fun Blink(count: Int) {
 
 @Composable
 private fun TopButton(icon: ImageVector, caption: String, description: String, enabled: Boolean = true, onClick: () -> Unit) {
-    Column(
-        Modifier.size(56.dp).alpha(if (enabled) 1f else 0.35f).clickable(enabled = enabled, onClick = onClick),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
-    ) {
-        Icon(icon, description, Modifier.size(22.dp), tint = Color.White)
-        Text(caption, color = Color.White, fontSize = 10.sp, maxLines = 1)
+    Box(Modifier.size(56.dp).alpha(if (enabled) 1f else 0.35f).clickable(enabled = enabled, onClick = onClick), Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(icon, description, Modifier.size(22.dp), tint = Color.White)
+            Text(caption, color = Color.White, fontSize = 10.sp, maxLines = 1)
+        }
+        HoldName(description)
     }
 }
 

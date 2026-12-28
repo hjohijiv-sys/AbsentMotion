@@ -7,32 +7,39 @@ import app.absentmotion.model.CURVE_MOST_POINTS
 import app.absentmotion.model.CURVE_SLOWEST
 import app.absentmotion.model.CurvePoint
 import app.absentmotion.model.FASTEST_SPEED
+import app.absentmotion.model.KeyScope
 import app.absentmotion.model.Keyframe
 import app.absentmotion.model.Layer
 import app.absentmotion.model.SLOWEST_SPEED
 import app.absentmotion.model.SpeedRamp
+import app.absentmotion.model.SpeedRef
 import app.absentmotion.model.SpeedTicks
 import app.absentmotion.model.VideoTiming
 import app.absentmotion.model.XmlNode
 import app.absentmotion.model.curve
 import app.absentmotion.model.curveHeight
 import app.absentmotion.model.curveSpeed
+import app.absentmotion.ui.editor.panels.speedRowFit
 import app.absentmotion.model.flatCurve
 import app.absentmotion.model.keyframes
 import app.absentmotion.model.lengthWithCurve
 import app.absentmotion.model.moved
-import app.absentmotion.model.normalSpeed
 import app.absentmotion.model.ramp
 import app.absentmotion.model.rulerTick
 import app.absentmotion.model.snappedToOne
 import app.absentmotion.model.speedCurve
+import app.absentmotion.model.speedKeyMs
 import app.absentmotion.model.steppedSpeed
+import app.absentmotion.model.rulerPosition
+import app.absentmotion.model.positionSpeed
 import app.absentmotion.model.tickSpeed
 import app.absentmotion.model.trimmedTo
+import app.absentmotion.model.videoTiming
 import app.absentmotion.model.withKeyframes
-import app.absentmotion.model.withNormalSpeed
 import app.absentmotion.model.withPointNear
+import app.absentmotion.model.withSpeedAt
 import app.absentmotion.model.withSpeedCurve
+import app.absentmotion.model.withSpeedKeyframeToggled
 import app.absentmotion.model.withVideoSpeedMap
 import app.absentmotion.model.without
 import org.junit.Assert.assertEquals
@@ -42,6 +49,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
 import kotlin.math.ln
+import kotlin.math.roundToInt
 
 class SpeedCurveTest {
     private fun span(layer: Layer) = VideoTiming(layer).let { it.mediaMs((layer.endTime - layer.startTime).toDouble()) - it.mediaMs(0.0) }
@@ -59,7 +67,8 @@ class SpeedCurveTest {
         for ((tick, speed) in majors) assertEquals("tick $tick", speed, tickSpeed(tick), 1e-5f)
         assertEquals(1, rulerTick(0.01f))
         assertEquals(170, rulerTick(500f))
-        assertEquals(2.35f, steppedSpeed(2.34f), 1e-6f)
+        assertEquals(2.34f, steppedSpeed(2.341f), 0f)
+        assertEquals(0.98f, steppedSpeed(0.98f), 0f)
         assertEquals(SLOWEST_SPEED, steppedSpeed(0.01f), 0f)
         assertEquals(FASTEST_SPEED, steppedSpeed(250f), 0f)
     }
@@ -153,21 +162,58 @@ class SpeedCurveTest {
         assertTrue(many.zipWithNext().all { (a, b) -> b.u - a.u >= CURVE_GAP })
     }
 
-    @Test fun normalSpeedScalesACurveAndKeepsItsShape() {
-        val layer = videoLayer(0, 4000, inTime = 0).withSpeedCurve(linear(0f to 1f, 0.5f to 3f, 1f to 1f))
-        val average = layer.normalSpeed()
-        assertEquals(span(layer) / (layer.endTime - layer.startTime), average.toDouble(), 1e-3)
-        val doubled = layer.withNormalSpeed(average * 2)
-        assertEquals(listOf("2", "6", "2"), doubled.node.child("speedMap")!!.keyframes.map { it.v })
-        assertEquals((layer.endTime - layer.startTime) / 2.0, (doubled.endTime - doubled.startTime).toDouble(), 1.0)
-        assertEquals(span(layer), span(doubled), 1.0)
-        val capped = layer.withNormalSpeed(FASTEST_SPEED)
-        assertEquals(FASTEST_SPEED, capped.node.child("speedMap")!!.keyframes.maxOf { it.v.toFloat() }, 1e-3f)
-
-        val plain = videoLayer(0, 4000).withNormalSpeed(2.5f)
+    @Test fun normalSpeedKeyframesRampAtThePlayheadAndAPlainClipKeepsOneSpeed() {
+        val fps = 30
+        val frames = sceneOf(fps = fps)
+        val plain = videoLayer(0, 4000).withSpeedAt(frames.frameTime(30), fps, 2.5f)
         assertEquals("2.5", plain.node["speed"])
+        assertNull(plain.node.child("speedMap"))
         assertEquals(1599, plain.endTime - plain.startTime)
-        assertEquals(2.5f, plain.normalSpeed(), 0f)
+
+        val clip = videoLayer(0, 4000, inTime = 0)
+        val keyed = clip.withSpeedKeyframeToggled(frames.frameTime(15), fps)
+        assertEquals(1, keyed.node.child("speedMap")!!.keyframes.size)
+        assertEquals(4000, keyed.endTime - keyed.startTime)
+        assertEquals(listOf(frames.frameTime(15)), keyed.keyframeTimes(KeyScope(SpeedRef)))
+
+        val slow = frames.frameTime(60)
+        val ramped = keyed.withSpeedAt(slow, fps, 0.5f)
+        val keys = ramped.node.child("speedMap")!!.keyframes
+        assertEquals(listOf(1f, 0.5f), keys.map { it.v.toFloat() })
+        assertEquals(slow.toDouble(), keys[1].t / 1e6, 1.0)
+        assertEquals(span(clip), span(ramped), 2.0)
+        assertTrue(ramped.endTime - ramped.startTime > 6000)
+        val timing = VideoTiming(ramped)
+        val at = ramped.keyframeTimes(KeyScope(SpeedRef))
+        assertEquals(2, at.size)
+        assertTrue(ramped.keyframeTimes().isEmpty())
+        val samples = (0..10).map { timing.speed(at[0] + (at[1] - at[0]) * it / 10.0) }
+        assertTrue(samples.zipWithNext().all { (a, b) -> b < a })
+        assertEquals(1f, samples.first(), 0.01f)
+        assertEquals(0.5f, samples.last(), 0.01f)
+
+        val onKey = frames.frameAt(ramped.startTime + ramped.videoTiming.localMs(keyed.speedKeyMs(slow, fps)).roundToInt())
+        assertEquals(frames.frameAt(at[1]), onKey)
+        assertEquals(0.5f, timing.speed(timing.localMs(ramped.speedKeyMs(frames.frameTime(onKey), fps))), 1e-4f)
+        val slower = ramped.withSpeedAt(frames.frameTime(onKey), fps, 0.25f)
+        assertEquals(listOf(1f, 0.25f), slower.node.child("speedMap")!!.keyframes.map { it.v.toFloat() })
+        assertEquals(keys.map { it.t }, slower.node.child("speedMap")!!.keyframes.map { it.t })
+        assertEquals(1, ramped.withSpeedKeyframeToggled(frames.frameTime(onKey), fps).node.child("speedMap")!!.keyframes.size)
+
+        val before = ramped.withSpeedAt(frames.frameTime(5), fps, 1.1f)
+        assertEquals(listOf(1.1f, 1f, 0.5f), before.node.child("speedMap")!!.keyframes.map { it.v.toFloat() })
+
+        val start = sceneOf(clip.node)
+        var current = start
+        val history = EditHistory({ current }) { next, _ -> current = next }
+        history.edit(null, current.update(1) { it.withSpeedKeyframeToggled(frames.frameTime(15), fps) })
+        val marked = current
+        for (speed in listOf(0.8f, 0.6f, 0.5f)) history.edit("video-speed", marked.update(1) { it.withSpeedAt(slow, fps, speed) })
+        assertEquals(2, current.layer(1)!!.node.child("speedMap")!!.keyframes.size)
+        history.undo()
+        assertEquals(marked, current)
+        history.undo()
+        assertEquals(start, current)
     }
 
     @Test fun aWholeCurveDragIsOneUndoStep() {
@@ -188,5 +234,26 @@ class SpeedCurveTest {
         history.undo()
         assertEquals(start, current)
         assertFalse(history.canUndo)
+    }
+
+    @Test fun aWholeMarkOfTheSpeedRulerIsStillExactlyItsSpeed() {
+        for (tick in 1..SpeedTicks.size) {
+            assertEquals(tickSpeed(tick), positionSpeed(tick.toFloat()), 0f)
+            assertEquals(tick.toFloat(), rulerPosition(tickSpeed(tick)), 0f)
+        }
+    }
+
+    @Test fun betweenTwoMarksTheRulerGoesInHundredthsAndBack() {
+        for (hundredth in 5..10000) {
+            val speed = hundredth / 100f
+            assertEquals(speed, positionSpeed(rulerPosition(speed)), 0f)
+        }
+        val nearOne = rulerPosition(0.98f)
+        assertEquals(rulerTick(1f) - 0.4f, nearOne, 1e-3f)
+    }
+
+    @Test fun theSpeedRowsFitOnSmallPhones() {
+        for (height in 130..400) assertTrue("$height", 38f + 152f * speedRowFit(height.toFloat()) <= height + 0.01f)
+        assertEquals(1f, speedRowFit(190f), 0f)
     }
 }

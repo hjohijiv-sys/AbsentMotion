@@ -136,7 +136,7 @@ class PivotEngineTest {
 
     @Test fun motionEffectsAreTakenIntoAccount() {
         val s = sceneOf(
-            layer(1, prop("location", 0f to "200,200,0"), effect("absent.spin", "rpm" to "45"), effect("absent.pulsesize", "frequency" to "1.3"), effect("absent.swing", "frequency" to "0.7")),
+            layer(1, prop("location", 0f to "200,200,0"), effect("absent.spin", "rpm" to "45"), effect("absent.pulsesize", "frequency" to "1.3"), effect("absent.swing", "freq" to "0.7")),
             layer(2, prop("location", 0f to "40,0,0"), parent = 1),
         )
         val out = s.withPivotMoved(1, 517, 10f, 0f, 500)
@@ -312,6 +312,18 @@ class PivotEngineTest {
             assertStays(s, linked, listOf(2), listOf(500), 0.05f)
             assertStays(linked, unlinked, listOf(2), listOf(700), 0.05f)
             for (out in listOf(linked, unlinked)) assertTrue(out.layer(2)!!.node.child("transform")!!.children.none { it.isKeyframed })
+        }
+    }
+
+    @Test fun aChildWithLockedOrWeightedRotationUnderATiltedTurnedParentKeepsItsPlaceWhenLinkedAndUnlinked() {
+        for (helper in listOf(effect("absent.parenthelper", "rotateMode" to "1"), effect("absent.parenthelper", "rotateMode" to "2", "rotateWeight" to "0.4"))) {
+            val s = sceneOf(
+                layer(1, prop("location", 0f to "200,200,0"), prop("rotation", 0f to "90"), prop("tilt", 0f to "45,20")),
+                layer(2, prop("location", 0f to "40,10,0"), prop("rotation", 0f to "10"), helper, parent = 1),
+                layer(3, prop("location", 0f to "120,260,0"), prop("rotation", 0f to "-15")),
+            )
+            assertStays(s, s.update(2) { s.rebased(it, null, 500)!! }, listOf(2), listOf(500), 0.05f)
+            assertStays(s, s.update(3) { s.rebased(it, 2, 500)!! }, listOf(3), listOf(500), 0.05f)
         }
     }
 }

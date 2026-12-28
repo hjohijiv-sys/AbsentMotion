@@ -1,21 +1,17 @@
 package app.absentmotion.ui.editor
 
-import app.absentmotion.platform.scaledFrame
 import android.content.Context
-import android.media.MediaMetadataRetriever
 import android.net.Uri
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import app.absentmotion.media.FrameGrabber
 import app.absentmotion.media.VideoProxies
 import app.absentmotion.media.VideoSources
-import app.absentmotion.media.fileVersion
+import app.absentmotion.media.openGrabber
 import app.absentmotion.media.ptsAt
 import app.absentmotion.model.Layer
 import app.absentmotion.model.Scene
@@ -39,9 +35,20 @@ private data class StripRequest(val uri: String, val version: String?, val tiles
 
 private val thumbnails = BoundedCache<FrameKey, ImageBitmap>(256)
 private val versions = MutableStateFlow(SourceVersions())
-private val retrieving = Mutex()
+private val uriLocks = Array(16) { Mutex() }
+private val grabSlots = kotlinx.coroutines.sync.Semaphore(2)
+private const val SLOW_TILE_NS = 150_000_000L
+@Volatile private var slowTiles = false
 
-internal fun dropVideoThumbnails() = thumbnails.clear()
+private suspend inline fun <T> withStripLock(uri: String, crossinline block: suspend () -> T): T {
+    val mutex = uriLocks[Math.floorMod(uri.hashCode(), uriLocks.size)]
+    return mutex.withLock { grabSlots.acquire(); try { block() } finally { grabSlots.release() } }
+}
+
+internal fun dropVideoThumbnails() {
+    thumbnails.clear()
+    versions.value = SourceVersions()
+}
 
 internal fun distrustVideoThumbnails() = versions.update { it.copy(trusted = false) }
 
@@ -51,21 +58,15 @@ internal suspend fun recheckVideoThumbnails(context: Context) {
     versions.update { current -> fresh.entries.fold(current) { next, (uri, version) -> next.with(uri, version) }.copy(trusted = true) }
 }
 
-private fun thumbnailVersion(context: Context, uri: String): String? = if (app.absentmotion.platform.PlatformFeatures.desktop) {
-    runCatching {
-        val file = java.io.File(java.net.URI(uri))
-        if (file.isFile) "${file.length()}:${file.lastModified()}" else null
-    }.getOrNull()
-} else fileVersion(context.contentResolver, Uri.parse(uri))
+private fun thumbnailVersion(context: Context, uri: String): String? = app.absentmotion.media.mediaVersion(context, uri)
 
 private fun cachedFrames(uri: String, version: String?, tiles: List<Pair<Int, Long>>): List<Pair<Int, ImageBitmap>> =
     if (version == null) emptyList() else cachedTiles(tiles) { thumbnails[FrameKey(uri, version, it)] }
 
 @Composable
-internal fun VideoLayerThumbnail(layer: Layer, modifier: Modifier) {
+internal fun videoLayerPicture(layer: Layer): ImageBitmap? {
     val scene = Scene(app.absentmotion.model.XmlNode("scene", mapOf("fps" to "30"), listOf(layer.node)))
-    val picture = videoStripPicture(layer, scene, layer.startTime.toFloat(), layer.startTime.toFloat(), 100f)
-    picture?.let { Image(it.bitmap, layer.label, modifier) } ?: Box(modifier)
+    return videoStripPicture(layer, scene, layer.startTime.toFloat(), layer.startTime.toFloat(), 100f)?.bitmap
 }
 
 @Composable
@@ -85,7 +86,7 @@ internal fun videoStripPicture(layer: Layer, scene: Scene, fromMs: Float, toMs: 
         if (version != request.version) { versions.update { it.with(uri, version) }; return@produceState }
         val known = cachedFrames(uri, version, tiles)
         if (version == null || known.size == tiles.size || value?.key?.uri != uri) value = Stamped(request, known)
-        if (version != null && known.size < tiles.size) value = Stamped(request, withContext(Dispatchers.IO) { retrieving.withLock { thumbnailsAt(context, uri, version, tiles) } }.ifEmpty { known })
+        if (version != null && known.size < tiles.size) value = Stamped(request, withContext(Dispatchers.IO) { withStripLock(uri) { thumbnailsAt(context, uri, version, tiles) } }.ifEmpty { known })
     }
     val pictures = shown.of(request) ?: seed.takeIf { it.size == tiles.size } ?: shown?.takeIf { it.key.uri == uri }?.value?.takeIf { it.size > seed.size } ?: seed
     val bitmap = pictures.firstOrNull()?.second ?: return null
@@ -103,24 +104,42 @@ internal fun thumbnailTimes(layer: Layer, scene: Scene, fromMs: Float, toMs: Flo
     }
 }
 
+internal fun tileReach(tiles: List<Pair<Int, Long>>, index: Int): Long {
+    val at = tiles[index].second
+    val gaps = listOfNotNull(tiles.getOrNull(index - 1)?.let { at - it.second }, tiles.getOrNull(index + 1)?.let { it.second - at }).map { kotlin.math.abs(it) }
+    return (gaps.minOrNull() ?: 0L) / 2
+}
+
+internal suspend fun videoFrameSample(context: Context, uri: String, timeUs: Long): ImageBitmap? {
+    val version = withContext(Dispatchers.IO) { thumbnailVersion(context, uri) } ?: return null
+    return withContext(Dispatchers.IO) { withStripLock(uri) { thumbnailsAt(context, uri, version, listOf(0 to timeUs)) } }.firstOrNull()?.second
+}
+
 private suspend fun thumbnailsAt(context: Context, uri: String, version: String, tiles: List<Pair<Int, Long>>): List<Pair<Int, ImageBitmap>> {
-    var retriever: MediaMetadataRetriever? = null
+    var retriever: FrameGrabber? = null
     return try {
         val pts = VideoSources.timestamps(context, uri)
         val source = VideoProxies.ready(context, uri, version) ?: uri
-        tiles.mapNotNull { (projectTime, timeUs) ->
+        tiles.withIndex().mapNotNull { (i, tile) ->
+            val (projectTime, timeUs) = tile
             coroutineContext.ensureActive()
-            while (VideoProxies.paused) {
+            while (VideoProxies.paused || VideoProxies.behind || slowTiles && VideoProxies.playing) {
                 retriever?.release()
                 retriever = null
                 delay(250)
             }
             val time = pts.ptsAt(timeUs)
             val key = FrameKey(uri, version, timeUs)
-            val picture = thumbnails[key] ?: (retriever ?: MediaMetadataRetriever().also {
-                retriever = it
-                it.setDataSource(context, Uri.parse(openableUri(source)))
-            }).scaledFrame(time, MediaMetadataRetriever.OPTION_CLOSEST, 160, 96)?.asImageBitmap()?.also { thumbnails[key] = it }
+            val picture = try {
+                thumbnails[key] ?: (retriever ?: openGrabber(context, Uri.parse(openableUri(source))).also { retriever = it }).let { reader ->
+                    val began = System.nanoTime()
+                    reader.tileFrame(time, tileReach(tiles, i), 160, 96).also { slowTiles = System.nanoTime() - began > SLOW_TILE_NS }?.asImageBitmap()?.also { thumbnails[key] = it }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
             picture?.let { projectTime to it }
         }
     } catch (e: CancellationException) { throw e } catch (_: Exception) { emptyList() } finally { retriever?.release() }

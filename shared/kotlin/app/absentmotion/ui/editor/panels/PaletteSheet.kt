@@ -1,6 +1,7 @@
 package app.absentmotion.ui.editor.panels
 
 import android.content.Context
+import app.absentmotion.ui.AppDialog
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Environment
@@ -24,10 +25,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -68,6 +67,7 @@ import app.absentmotion.ui.editor.MotionSheet
 import app.absentmotion.ui.editor.deskVerticalScroll
 import app.absentmotion.ui.theme.Am
 import app.absentmotion.ui.theme.Presence
+import app.absentmotion.ui.theme.withUiFont
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -75,6 +75,7 @@ import kotlinx.coroutines.delay
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import app.absentmotion.ui.home.DialogPill
 
 @Composable
 internal fun rememberPaletteLibrary(): PaletteLibrary {
@@ -118,8 +119,8 @@ internal enum class PaletteExport(val label: Int, val extension: String, val mim
 private val SortLabels = mapOf(PaletteSort.Hue to R.string.palette_sort_hue, PaletteSort.Lightness to R.string.palette_sort_lightness, PaletteSort.Saturation to R.string.palette_sort_saturation)
 
 internal fun readPaletteFile(context: Context, uri: Uri, picture: Boolean): Pair<String, List<Int>>? = runCatching {
-    val (name, bytes) = paletteSource(context, uri) ?: return null
-    val colors = (if (picture) null else Palettes.fromFile(name, bytes)) ?: pictureColors(bytes, Palettes.MAIN_COLORS)
+    val (name, bytes) = paletteSource(context, uri, if (picture) MaxPalettePictureBytes else MaxPaletteBytes) ?: return null
+    val colors = (if (picture) null else Palettes.fromFile(name, bytes)) ?: pictureColors(bytes, Palettes.MAX_PICTURE_COLORS, if (picture) Palettes.MAIN_COLORS else Palettes.MAX_PICTURE_COLORS)
     colors?.let { name.substringBeforeLast('.').ifBlank { name } to it }
 }.getOrNull()
 
@@ -198,7 +199,10 @@ private fun PaletteEditor(library: PaletteLibrary, palette: ColourPalette, curre
     var name by remember(palette.id) { mutableStateOf(palette.name) }
     val latest by rememberUpdatedState(palette)
     LaunchedEffect(palette.id, name) { if (name != latest.name) { delay(500); library.put(latest.renamed(name)) } }
-    DisposableEffect(palette.id) { onDispose { if (name != latest.name) library.put(latest.renamed(name)) } }
+    DisposableEffect(palette.id) {
+        val id = palette.id
+        onDispose { library[id]?.let { p -> if (name != p.name) library.put(p.renamed(name)) } }
+    }
     var sortMenu by remember { mutableStateOf(false) }
     var exportMenu by remember { mutableStateOf(false) }
     var askDelete by remember { mutableStateOf(false) }
@@ -220,7 +224,7 @@ private fun PaletteEditor(library: PaletteLibrary, palette: ColourPalette, curre
         if (palette.editable) BasicTextField(
             name, { name = it.take(ColourPalette.MAX_NAME) },
             Modifier.weight(1f).clip(PanelShape).background(Am.Field).padding(horizontal = 10.dp, vertical = 8.dp), singleLine = true,
-            textStyle = TextStyle(color = Am.OnDark, fontSize = 15.sp), cursorBrush = SolidColor(Am.Accent),
+            textStyle = TextStyle(color = Am.OnDark, fontSize = 15.sp).withUiFont(), cursorBrush = SolidColor(Am.Accent),
         ) else Text(palette.label(), Modifier.weight(1f).padding(start = 6.dp), color = Am.OnDark, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.width(6.dp))
         if (library.chosenId == palette.id) Text(stringResource(R.string.palette_in_use), Modifier.padding(horizontal = 6.dp), color = Am.Accent, fontSize = 13.sp, maxLines = 1)
@@ -283,11 +287,11 @@ private fun PaletteEditor(library: PaletteLibrary, palette: ColourPalette, curre
         Text(stringResource(R.string.palette_lock), Modifier.weight(1f), color = Am.OnDark, fontSize = 14.sp, maxLines = 1)
         PanelSwitch(palette.locked) { change(palette.locking(it)) }
     }
-    if (askDelete) AlertDialog(
+    if (askDelete) AppDialog(
         onDismissRequest = { askDelete = false }, containerColor = Am.Panel,
         title = { Text(stringResource(R.string.palette_delete_ask), color = Am.OnDark) },
-        confirmButton = { TextButton({ askDelete = false; if (library.remove(palette.id)) onBack() }) { Text(stringResource(R.string.delete), color = Am.Accent) } },
-        dismissButton = { TextButton({ askDelete = false }) { Text(stringResource(R.string.cancel), color = Am.OnDark) } },
+        confirmButton = { DialogPill(stringResource(R.string.delete)) { askDelete = false; if (library.remove(palette.id)) onBack() } },
+        dismissButton = { DialogPill(stringResource(R.string.cancel), primary = false, editor = true) { askDelete = false } },
     )
 }
 

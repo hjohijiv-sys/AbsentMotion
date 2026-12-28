@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import argparse
 import json
+import os
 import statistics
 import subprocess
 import sys
@@ -17,7 +18,7 @@ FRAMES = [0, 1, 15, 30, 45, 60, 75, 90, 105, 119]
 
 def effect_xml(key):
     d = json.loads((EFFECTS / f"{key}.json").read_text())
-    attrs = f'id="absent.{key}"' + (f" sksl={quoteattr(d['sksl'])}" if d.get("sksl") and not d.get("native") else "")
+    attrs = f'id="absent.{key}"' + (f" sksl={quoteattr(d['sksl'])}" if d.get("sksl") and not d.get("native") else "") + (f" sides={quoteattr(d['sides'])}" if d.get("sides") else "")
     params = []
     for p in d.get("params", []):
         v = p.get("legacyDefault", p.get("default"))
@@ -113,6 +114,31 @@ def scenes():
     scatter = shape(82, 540, 540, w=150, h=100, color="#ff4ad0ff", s=".rect", tilt="10,25", effects=[fx("scatter3d", spacing=20, scatter=60, spin=90)])
     ball = (f'<model id="83" label="m" startTime="0" endTime="{LENGTH}" src="sphere"><transform>'
             + anim("location", keys=[(0, "700,500,300"), (1, "380,580,-250")]) + '</transform><property name="size" type="float" value="380"/></model>')
+    zoom = '<scale><kf t="0" v="1,1"/><kf t="0.5" v="2.5,2.5"/><kf t="1" v="1,1"/></scale>'
+    photo = lambda i, effects: shape(i, 540, 540, w=1080, h=1080, s=".rect", media=True, location=anim("location", "540,540,0") + zoom, effects=effects)
+    out["zoom_blur_twice"] = scene([photo(89, [blur, blur])], "zoomblurtwice")
+    out["zoom_blur"] = scene([photo(90, [blur])], "zoomblur")
+    out["zoom_blur_glow"] = scene([photo(91, [fx("glow", radius=40), blur])], "zoomblurglow")
+    out["blur_glow_moving"] = scene([shape(92, 540, 540, w=400, h=300, media=True, location=anim("location", keys=[(0, "300,540,0"), (1, "780,540,0")]),
+                                           effects=[fx("glow", radius=40), blur]),
+                                     shape(93, 540, 300, w=300, h=200, location=anim("location", keys=[(0, "200,300,0"), (1, "880,300,0")]),
+                                           effects=[fx("edgeglow"), blur])], "blurglow")
+    big = '<scale><kf t="0" v="3,3"/><kf t="1" v="3,3"/></scale>'
+    out["big_glow_shapes"] = scene([shape(94 + k, x, y, w=120, h=90, location=anim("location", f"{x},{y},0") + big, effects=[fx("glow", radius=30), fx("dropshadow")])
+                                    for k, (x, y) in enumerate(grid(4))], "bigglow")
+    spin = '<rotation><kf t="0" v="0"/><kf t="1" v="360"/></rotation>'
+    inside = "".join(shape(101 + k, 60 + 40 * k, 100 + 20 * k, w=60, h=60, s=(".roundrect", ".star5", ".circle")[k % 3], rotation=spin,
+                           effects=[fx("glow", radius=12)] if k % 3 == 0 else []) for k in range(7))
+    group = lambda i, effect: (f'<embedScene id="{i}" label="g" startTime="0" endTime="{LENGTH}"><transform>{anim("location", "540,540,0")}</transform>'
+                               f'<scene width="400" height="400" fps="{FPS}" totalTime="{LENGTH}">{inside}</scene>{effect}</embedScene>')
+    out["repeat_group"] = scene([group(100, fx("radialrepeat", count=12, radius=300))], "repeatgroup")
+    out["repeat_group_time"] = scene([group(100, fx("radialrepeat", count=12, radius=300, copyDelay=0.05))], "repeatgrouptime")
+    border = lambda size, color: f'<border enabled="true" direction="outside"><color value="{color}"/><size value="{size}"/></border>'
+    plain = "".join(shape(121 + k, 60 + 40 * k, 100 + 20 * k, w=60, h=60, s=".star5", rotation=spin) for k in range(7))
+    out["border_group"] = scene([f'<embedScene id="120" label="g" startTime="0" endTime="{LENGTH}"><transform>{moving(0, 540, 540)}</transform>'
+                                 f'<scene width="400" height="400" fps="{FPS}" totalTime="{LENGTH}">{plain}</scene>{border(24, "#ffffffff") + border(12, "#ff202020")}</embedScene>'], "bordergroup")
+    out["borders"] = scene([shape(110 + k, x, y, media=k % 2 == 0, location=moving(k, x, y), extra=border(24, "#ffffffff") + border(12, "#ff202020"))
+                            for k, (x, y) in enumerate(grid(6))], "borders")
     out["pieces_whole"] = scene([camera, fracture, scatter, ball], "pieces", ' depthOrder="true"')
     out["pieces_mix"] = scene([camera, fracture, scatter, ball], "pieces", ' depthOrder="true" depthSort="piece"')
     return out
@@ -135,11 +161,14 @@ def head_sources(rev, work):
     return dest / "shared/cpp"
 
 
-def run(binary, effects, scene_file, scale, runs, outdir):
+def run(binary, effects, scene_file, scale, runs, outdir, playing=False, gpu=False):
     outdir.mkdir(parents=True, exist_ok=True)
     ms = [str(f * 1000.0 / FPS) for f in FRAMES]
+    env = {k: v for k, v in os.environ.items() if k not in ("AM_FAST", "AM_GPU")}
+    env.update({"AM_FAST": "1"} if playing else {})
+    env.update({"AM_GPU": "1"} if gpu else {})
     p = subprocess.run([str(binary), str(effects), str(scene_file), str(scale), str(runs), str(outdir)] + ms,
-                       capture_output=True, text=True, check=True)
+                       capture_output=True, text=True, check=True, env=env)
     if p.stderr.strip():
         print(p.stderr.strip(), file=sys.stderr)
     return [json.loads(line) for line in p.stdout.splitlines() if line.startswith("{")]
@@ -168,6 +197,9 @@ def compare(a, b, width, height):
             "channels": width * height * 4 * len(FRAMES)}
 
 
+LEFT_OUT = {"v5.7.1": {"zoom_blur": 2.5, "zoom_blur_twice": 2.5}}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--work", default=str(ROOT / "build/render_bench"))
@@ -177,6 +209,9 @@ def main():
     ap.add_argument("--only", default="")
     ap.add_argument("--report", default="")
     ap.add_argument("--no-build", action="store_true")
+    ap.add_argument("--playing", action="store_true", help="draw like the preview while it plays")
+    ap.add_argument("--gpu", action="store_true", help="draw on the Mac GPU like the app")
+    ap.add_argument("--gate", type=float, default=0, help="fail when a scene is this much slower than the base, e.g. 1.15")
     args = ap.parse_args()
     work = Path(args.work)
     work.mkdir(parents=True, exist_ok=True)
@@ -193,8 +228,8 @@ def main():
         scene_file.write_text(text)
         effects = work / "scenes" / f"{name}.effects"
         effects.write_text("\n".join(effect_xml(k) for k in effect_keys(text)) + "\n")
-        base = run(base_bin, effects, scene_file, args.scale, args.runs, work / "out" / name / "base")
-        cur = run(cur_bin, effects, scene_file, args.scale, args.runs, work / "out" / name / "current")
+        base = run(base_bin, effects, scene_file, args.scale, args.runs, work / "out" / name / "base", args.playing, args.gpu)
+        cur = run(cur_bin, effects, scene_file, args.scale, args.runs, work / "out" / name / "current", args.playing, args.gpu)
         entry = {"base": summary(base), "current": summary(cur),
                  "pixels": compare(work / "out" / name / "base", work / "out" / name / "current", base[0]["width"], base[0]["height"])}
         entry["speedup"] = round(entry["base"]["warm_median_ms"] / max(entry["current"]["warm_median_ms"], 1e-9), 2)
@@ -202,6 +237,14 @@ def main():
         print(name, json.dumps(entry))
     if args.report:
         Path(args.report).write_text(json.dumps(report, indent=1) + "\n")
+    if args.gate:
+        extra = LEFT_OUT.get(args.base, {})
+        for n in sorted(extra.keys() & report["scenes"].keys()):
+            print(f"{n}: {args.base} left the blur out while playing, so up to {extra[n]}x is allowed; now {round(1 / report['scenes'][n]['speedup'], 2)}x")
+        slower = {n: e["speedup"] for n, e in report["scenes"].items() if e["speedup"] * extra.get(n, args.gate) < 1}
+        if slower:
+            sys.exit("slower than " + args.base + ": " + ", ".join(f"{n} {round(1 / v, 2)}x" for n, v in slower.items()))
+        print("no scene is slower than", args.base)
 
 
 if __name__ == "__main__":

@@ -19,7 +19,6 @@ import java.io.FileOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
@@ -136,7 +135,7 @@ internal fun onChange(report: (Long) -> Unit): (Long) -> Unit {
     return { value -> if (value != last) { last = value; report(value) } }
 }
 
-internal suspend fun exportAudio(s: ExportSettings, totalUs: Long, mix: AudioMix, out: FileDescriptor, progress: (Float) -> Unit) =
+internal suspend fun exportAudio(s: ExportSettings, totalUs: Long, mix: AudioMix, out: FileDescriptor, checkStorage: () -> Unit = ::ensureStorage, progress: (Float) -> Unit) =
     withContext(Dispatchers.IO) {
         val rate = audioRate(s)
         val channels = s.audio.channels
@@ -146,15 +145,16 @@ internal suspend fun exportAudio(s: ExportSettings, totalUs: Long, mix: AudioMix
             exportCheck(wavFits(totalFrames, channels, if (s.audioFormat == AudioFormat.Wav24) 24 else 16)) { txt(R.string.export_error_wav_too_long) }
         }
         when (s.audioFormat) {
-            AudioFormat.Wav16, AudioFormat.Wav24 -> writeWav(s.audioFormat == AudioFormat.Wav24, rate, channels, totalFrames, mix, out, progress)
-            AudioFormat.Mp3 -> writeMp3(rate, channels, s.audio.bitrateKbps, totalFrames, mix, out, progress)
-            AudioFormat.Flac -> encodeAudio(flacEncoder(rate, channels), FlacSink(out, totalFrames), null, totalUs, rate, channels, false, mix, progress)
+            AudioFormat.Wav16, AudioFormat.Wav24 -> writeWav(s.audioFormat == AudioFormat.Wav24, rate, channels, totalFrames, mix, out, checkStorage, progress)
+            AudioFormat.Mp3 -> writeMp3(rate, channels, s.audio.bitrateKbps, totalFrames, mix, out, checkStorage, progress)
+            AudioFormat.Flac24 -> throw ExportError(txt(R.string.export_support_no_encoder, "FLAC 24-bit"))
+            AudioFormat.Flac -> encodeAudio(flacEncoder(rate, channels), FlacSink(out, totalFrames), null, totalUs, rate, channels, false, mix, checkStorage, progress)
             AudioFormat.M4a, AudioFormat.Ogg -> {
                 val aac = s.audioFormat == AudioFormat.M4a
                 val sink = MuxerSink(out, if (aac) MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4 else MediaMuxer.OutputFormat.MUXER_OUTPUT_OGG)
                 val codec = try { createAudioEncoder(AudioSettings(if (aac) AudioCodec.Aac else AudioCodec.Opus, s.audio.bitrateKbps, rate, channels)) }
                     catch (t: Throwable) { sink.release(); throw t }
-                encodeAudio(codec, sink, if (aac) aacDelayFrames(null) else null, totalUs, rate, channels, !aac, mix, progress)
+                encodeAudio(codec, sink, if (aac) aacDelayFrames(null) else null, totalUs, rate, channels, !aac, mix, checkStorage, progress)
             }
         }
         progress(1f)
@@ -162,7 +162,7 @@ internal suspend fun exportAudio(s: ExportSettings, totalUs: Long, mix: AudioMix
 
 private const val BlockFrames = 22050
 
-private suspend fun writeWav(deep: Boolean, rate: Int, channels: Int, totalFrames: Long, mix: AudioMix, fd: FileDescriptor, progress: (Float) -> Unit) {
+private suspend fun writeWav(deep: Boolean, rate: Int, channels: Int, totalFrames: Long, mix: AudioMix, fd: FileDescriptor, checkStorage: () -> Unit, progress: (Float) -> Unit) {
     val bits = if (deep) 24 else 16
     val out = BufferedOutputStream(FileOutputStream(fd), 1 shl 16)
     out.write(wavHeader(rate, channels, bits, 0))
@@ -180,7 +180,7 @@ private suspend fun writeWav(deep: Boolean, rate: Int, channels: Int, totalFrame
         out.write(bytes)
         written += bytes.size
         frame = next
-        ensureStorage()
+        checkStorage()
         progress(frame.toFloat() / totalFrames * 0.99f)
     }
     out.flush()
@@ -188,7 +188,7 @@ private suspend fun writeWav(deep: Boolean, rate: Int, channels: Int, totalFrame
     Os.pwrite(fd, header, 0, header.size, 0)
 }
 
-private suspend fun writeMp3(rate: Int, channels: Int, kbps: Int, totalFrames: Long, mix: AudioMix, fd: FileDescriptor, progress: (Float) -> Unit) {
+private suspend fun writeMp3(rate: Int, channels: Int, kbps: Int, totalFrames: Long, mix: AudioMix, fd: FileDescriptor, checkStorage: () -> Unit, progress: (Float) -> Unit) {
     Mp3Encoder(rate, channels, kbps).use { encoder ->
         val out = BufferedOutputStream(FileOutputStream(fd), 1 shl 16)
         var frame = 0L
@@ -198,13 +198,17 @@ private suspend fun writeMp3(rate: Int, channels: Int, kbps: Int, totalFrames: L
             val pcm = toChannels(mix(frame * 1_000_000 / rate, next * 1_000_000 / rate), channels)
             out.write(encoder.encode(pcm, pcm.size / channels))
             frame = next
-            ensureStorage()
+            checkStorage()
             progress(frame.toFloat() / totalFrames * 0.99f)
         }
         out.write(encoder.flush())
         out.flush()
         val tag = encoder.tag()
-        if (tag.isNotEmpty()) Os.pwrite(fd, tag, 0, tag.size, 0)
+        if (tag.isNotEmpty()) try {
+            Os.pwrite(fd, tag, 0, tag.size, 0)
+        } catch (e: android.system.ErrnoException) {
+            if (e.errno != android.system.OsConstants.ESPIPE) throw e
+        }
     }
 }
 
@@ -213,13 +217,13 @@ private fun flacEncoder(rate: Int, channels: Int): MediaCodec =
 
 private suspend fun encodeAudio(
     codec: MediaCodec, sink: SampleSink, primingFrames: Int?, totalUs: Long, rate: Int, channels: Int, zeroStart: Boolean,
-    mix: AudioMix, progress: (Float) -> Unit,
+    mix: AudioMix, checkStorage: () -> Unit, progress: (Float) -> Unit,
 ) {
     val stop = AtomicBoolean()
     val failure = AtomicReference<Throwable>()
     fun fail(t: Throwable) { failure.compareAndSet(null, t); stop.set(true) }
     val mux = Mux(sink, 1, onError = ::fail)
-    val extra = AtomicInteger(primingFrames ?: if (zeroStart) 312 else 0)
+    val extra = EncoderDelay(primingFrames ?: if (zeroStart) 312 else 0, settled = primingFrames == null)
     val fed = AtomicLong()
     val total = aacInputFrames(totalUs, extra.get(), rate).coerceAtLeast(1)
     val workers = listOf(
@@ -245,7 +249,7 @@ private suspend fun encodeAudio(
                 fail(ExportError(txt(R.string.export_error_stalled, "60"), ExportStalled()))
                 break
             }
-            ensureStorage()
+            checkStorage()
             delay(50)
         }
         failure.get()?.let { throw it }
@@ -253,10 +257,33 @@ private suspend fun encodeAudio(
     } finally {
         withContext(NonCancellable) {
             stop.set(true)
-            workers.forEach { it.join() }
-            runCatching { codec.stop() }
-            codec.release()
-            mux.release()
+            val joined = if (!joinBounded(workers, 1_500L)) {
+                runCatching { codec.stop() }
+                joinBounded(workers, 1_000L)
+            } else {
+                runCatching { codec.stop() }
+                true
+            }
+            if (joined) {
+                codec.release()
+                mux.release()
+            } else {
+                thread(isDaemon = true, name = "am-audio-reap") {
+                    workers.forEach { runCatching { it.join() } }
+                    runCatching { codec.release() }
+                    mux.release()
+                }
+            }
         }
     }
+}
+
+internal fun joinBounded(threads: List<Thread>, totalMs: Long): Boolean {
+    val deadline = System.nanoTime() + totalMs * 1_000_000L
+    for (thread in threads) {
+        val leftMs = (deadline - System.nanoTime()) / 1_000_000L
+        if (leftMs <= 0) break
+        runCatching { thread.join(leftMs) }
+    }
+    return threads.none { it.isAlive }
 }

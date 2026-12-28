@@ -1,6 +1,8 @@
 package app.absentmotion.ui.home
 
 import androidx.compose.foundation.hoverable
+import app.absentmotion.globalState
+import app.absentmotion.ui.adaptive.deskLayout
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.runtime.Composable
@@ -20,11 +22,11 @@ import androidx.compose.ui.unit.dp
 import app.absentmotion.platform.PlatformFeatures
 import app.absentmotion.ui.theme.Am
 
-internal fun Modifier.handCursor(): Modifier = if (PlatformFeatures.desktop) pointerHoverIcon(PointerIcon.Hand) else this
+internal fun Modifier.handCursor(): Modifier = if (deskLayout) pointerHoverIcon(PointerIcon.Hand) else this
 
 @Composable
 internal fun Modifier.hoverFill(radius: Dp = 0.dp, color: Color = Am.PressHome): Modifier {
-    if (!PlatformFeatures.desktop) return this
+    if (!deskLayout) return this
     val source = remember { MutableInteractionSource() }
     val hovered by source.collectIsHoveredAsState()
     return this.hoverable(source).drawBehind { if (hovered) drawRoundRect(color, cornerRadius = CornerRadius(radius.toPx())) }
@@ -34,7 +36,7 @@ internal fun Modifier.hoverFill(radius: Dp = 0.dp, color: Color = Am.PressHome):
 internal fun Modifier.deskPress(radius: Dp = 0.dp): Modifier = this.hoverFill(radius).handCursor()
 
 internal object DeskModals {
-    var open by mutableIntStateOf(0)
-    var fade by mutableFloatStateOf(0f)
+    var open by globalState { mutableIntStateOf(0) }
+    var fade by globalState { mutableFloatStateOf(0f) }
     const val ScrimAlpha = 0.45f
 }

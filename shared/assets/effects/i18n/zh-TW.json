@@ -2,20 +2,117 @@
  "categories": {
   "3d": "3D",
   "ai": "AI",
-  "beat": "節拍",
   "blur": "模糊",
-  "color": "顏色",
-  "distort": "扭曲",
-  "key": "去背",
-  "move": "移動",
+  "color": "顏色與光線",
+  "distort": "扭曲/變形",
+  "drawing": "繪製與邊緣",
+  "key": "遮罩/去背",
+  "move": "移動/變換",
   "new": "新增",
-  "noise": "雜訊",
+  "opacity": "不透明度/可見度",
   "other": "其他",
+  "procedural": "程序化",
   "repeat": "重複",
-  "stylize": "風格化",
   "text": "文字"
  },
  "effects": {
+  "advancedchromakey": {
+   "description": "一次最多去除四種顏色。每種顏色可以去除(排除)或不受其他去背影響(包含)，各有自己的臨界值、羽化與亮度敏感度。顯示遮罩會用紅色顯示保留的部分。",
+   "name": "進階色度去背",
+   "params": {
+    "c1active": {
+     "label": "顏色1"
+    },
+    "c1color": {
+     "label": "顏色"
+    },
+    "c1feather": {
+     "label": "羽化"
+    },
+    "c1luma": {
+     "label": "亮度敏感度"
+    },
+    "c1mode": {
+     "label": "模式",
+     "options": [
+      "排除",
+      "包含"
+     ]
+    },
+    "c1threshold": {
+     "label": "閾值"
+    },
+    "c2active": {
+     "label": "顏色2"
+    },
+    "c2color": {
+     "label": "顏色"
+    },
+    "c2feather": {
+     "label": "羽化"
+    },
+    "c2luma": {
+     "label": "亮度敏感度"
+    },
+    "c2mode": {
+     "label": "模式",
+     "options": [
+      "排除",
+      "包含"
+     ]
+    },
+    "c2threshold": {
+     "label": "閾值"
+    },
+    "c3active": {
+     "label": "顏色3"
+    },
+    "c3color": {
+     "label": "顏色"
+    },
+    "c3feather": {
+     "label": "羽化"
+    },
+    "c3luma": {
+     "label": "亮度敏感度"
+    },
+    "c3mode": {
+     "label": "模式",
+     "options": [
+      "排除",
+      "包含"
+     ]
+    },
+    "c3threshold": {
+     "label": "閾值"
+    },
+    "c4active": {
+     "label": "顏色4"
+    },
+    "c4color": {
+     "label": "顏色"
+    },
+    "c4feather": {
+     "label": "羽化"
+    },
+    "c4luma": {
+     "label": "亮度敏感度"
+    },
+    "c4mode": {
+     "label": "模式",
+     "options": [
+      "排除",
+      "包含"
+     ]
+    },
+    "c4threshold": {
+     "label": "閾值"
+    },
+    "showMask": {
+     "label": "顯示遮罩"
+    }
+   }
+  },
   "ascii": {
    "description": "將圖層轉為由字母和符號組成的文字藝術，較亮的區域使用較密實的字元。大小決定圖層上每個字元的寬度，因此字元會隨圖層移動、旋轉和縮放。顏色可保留圖片原色或使用單色，邊緣線條則以|、-、/和\\字元繪製輪廓。",
    "name": "ASCII",
@@ -78,10 +175,124 @@
     "terminal": "終端機"
    }
   },
+  "audioreact": {
+   "aliases": [
+    "聲音反應",
+    "低音抖動",
+    "隨聲音律動"
+   ],
+   "description": "讓圖層隨專案的聲音動起來：聲音越大，圖層就放大、旋轉、移動、抖動或淡出。可以跟隨全部聲音、只跟隨低音、中間的人聲或高音。不需要節拍標記。",
+   "name": "音訊反應",
+   "params": {
+    "attack": {
+     "label": "上升"
+    },
+    "audioSource": {
+     "label": "聲音"
+    },
+    "band": {
+     "label": "跟隨",
+     "options": [
+      "音量",
+      "低音",
+      "中音",
+      "高音"
+     ]
+    },
+    "fade": {
+     "label": "安靜時淡出"
+    },
+    "move": {
+     "label": "移動"
+    },
+    "release": {
+     "label": "回落"
+    },
+    "rotation": {
+     "label": "旋轉"
+    },
+    "scale": {
+     "label": "大小"
+    },
+    "shake": {
+     "label": "抖動"
+    },
+    "threshold": {
+     "label": "忽略低於此值"
+    }
+   }
+  },
+  "audiospectrum": {
+   "aliases": [
+    "視覺化",
+    "音訊視覺化",
+    "等化器長條",
+    "音樂長條"
+   ],
+   "description": "繪製隨專案聲音跳動的長條、線條或圓環，左側是低音，右側是高音。可選擇跟隨哪個聲音、長條數量和落下速度。沒有聲音時長條保持靜止。",
+   "name": "音訊頻譜",
+   "params": {
+    "across": {
+     "label": "顏色橫向漸變"
+    },
+    "audioSource": {
+     "label": "聲音"
+    },
+    "color1": {
+     "label": "顏色"
+    },
+    "color2": {
+     "label": "顏色2"
+    },
+    "count": {
+     "label": "長條"
+    },
+    "gap": {
+     "label": "間距"
+    },
+    "height": {
+     "label": "高度"
+    },
+    "keep": {
+     "label": "顯示圖層"
+    },
+    "radius": {
+     "label": "圓環大小"
+    },
+    "rest": {
+     "label": "靜止高度"
+    },
+    "roundness": {
+     "label": "圓角程度"
+    },
+    "sensitivity": {
+     "label": "靈敏度"
+    },
+    "smoothing": {
+     "label": "平滑度"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "長條",
+      "鏡像長條",
+      "線條",
+      "圓環"
+     ]
+    }
+   }
+  },
   "autoshake": {
    "description": "讓圖層隨時間在設定範圍內隨機移動。",
    "name": "自動抖動",
    "params": {
+    "alight": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "angle": {
      "label": "角度"
     },
@@ -107,6 +318,13 @@
     "slack": {
      "label": "鬆弛度"
     },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "zshake": {
      "label": "Z軸抖動"
     }
@@ -120,7 +338,7 @@
      "label": "遮罩至圖層"
     },
     "mix": {
-     "label": "混合"
+     "label": "填色"
     },
     "spill": {
      "label": "特效延伸至外部"
@@ -420,6 +638,48 @@
     },
     "tuneTail": {
      "label": "調整尾部"
+    },
+    "pivot": {
+     "label": "從錨點開始"
+    }
+   }
+  },
+  "bitwisecorruption": {
+   "description": "透過位元組的位元運算、座標 XOR 像素交換、循環的區塊列位移、巨集區塊量化與 YCbCr 色度損壞來製造數據彎曲效果。",
+   "name": "位元損壞",
+   "params": {
+    "amount": {
+     "label": "數量"
+    },
+    "bits": {
+     "label": "位元數"
+    },
+    "blockSize": {
+     "label": "區塊大小"
+    },
+    "chromaShift": {
+     "label": "色度偏移"
+    },
+    "coordXor": {
+     "label": "座標 XOR"
+    },
+    "operation": {
+     "label": "運算",
+     "options": [
+      "XOR",
+      "AND",
+      "OR",
+      "位移"
+     ]
+    },
+    "quantize": {
+     "label": "量化級別"
+    },
+    "rate": {
+     "label": "速率"
+    },
+    "seed": {
+     "label": "隨機種子"
     }
    }
   },
@@ -429,6 +689,13 @@
    "params": {
     "frequency": {
      "label": "頻率"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
@@ -497,26 +764,243 @@
    }
   },
   "blur": {
-   "description": "平滑均勻的模糊。",
+   "description": "平滑均勻的模糊。形狀設為「方框」時，改為取每個點周圍均勻正方形範圍的平均。",
    "name": "模糊",
    "params": {
+    "iterations": {
+     "label": "迭代次數"
+    },
+    "shape": {
+     "label": "形狀",
+     "options": [
+      "平滑",
+      "方框",
+      "快速方框"
+     ]
+    },
     "strength": {
      "label": "強度"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
+   }
+  },
+  "bones": {
+   "aliases": [
+    "骨頭",
+    "綁定",
+    "骨骼",
+    "角色綁定",
+    "人偶骨架"
+   ],
+   "description": "在圖片、繪圖或群組裡放入骨架：在上面畫出骨頭，轉動骨頭，圖片就會跟著彎曲。骨頭會跟隨它所連接的骨頭，拉手就能帶動整條手臂，頭髮、耳朵或尾巴還能自己擺動。",
+   "name": "2D骨架",
+   "params": {
+    "damping": {
+     "label": "阻尼"
+    },
+    "detail": {
+     "label": "細緻度"
+    },
+    "drag": {
+     "label": "空氣阻力"
+    },
+    "gravity": {
+     "label": "重力"
+    },
+    "limit": {
+     "label": "最大擺幅"
+    },
+    "physics": {
+     "label": "擺動",
+     "options": [
+      "關閉",
+      "選取的骨頭",
+      "所有骨頭"
+     ]
+    },
+    "reach": {
+     "label": "影響範圍"
+    },
+    "softness": {
+     "label": "柔軟度"
+    },
+    "stiffness": {
+     "label": "硬度"
+    },
+    "wind": {
+     "label": "風力"
+    }
+   }
+  },
+  "book3d": {
+   "aliases": [
+    "相簿",
+    "雜誌",
+    "翻頁",
+    "翻翻書"
+   ],
+   "description": "可以翻頁的書本。加在群組上：群組中的每個圖層會變成一頁，最底層是封面。為「頁面」製作動畫即可打開書本並一頁接一頁翻動。若加在單一圖層上，每頁都顯示同一張圖片。",
+   "name": "3D書本",
+   "params": {
+    "bend": {
+     "label": "彎曲"
+    },
+    "closes": {
+     "label": "結尾時闔上"
+    },
+    "color": {
+     "label": "封面顏色"
+    },
+    "cover": {
+     "label": "封面上的圖片"
+    },
+    "fit": {
+     "label": "圖片",
+     "options": [
+      "填滿",
+      "符合",
+      "延展"
+     ]
+    },
+    "light": {
+     "label": "光線角度"
+    },
+    "margin": {
+     "label": "邊距"
+    },
+    "order": {
+     "label": "第一頁",
+     "options": [
+      "最底層圖層",
+      "最上層圖層"
+     ]
+    },
+    "page": {
+     "label": "頁面"
+    },
+    "paper": {
+     "label": "紙張顏色"
+    },
+    "perspective": {
+     "label": "透視"
+    },
+    "position": {
+     "label": "位置"
+    },
+    "ratio": {
+     "label": "比例"
+    },
+    "rotX": {
+     "label": "X軸旋轉"
+    },
+    "rotY": {
+     "label": "Y軸旋轉"
+    },
+    "rotZ": {
+     "label": "Z軸旋轉"
+    },
+    "scale": {
+     "label": "縮放"
+    },
+    "shading": {
+     "label": "明暗"
+    },
+    "shadow": {
+     "label": "陰影"
+    },
+    "shape": {
+     "label": "頁面形狀",
+     "options": [
+      "與圖片相同",
+      "自訂比例"
+     ]
+    },
+    "shine": {
+     "label": "光澤"
+    },
+    "softness": {
+     "label": "陰影柔和度"
+    },
+    "spread": {
+     "label": "跨越兩頁"
+    },
+    "thickness": {
+     "label": "厚度"
+    }
+   },
+   "presets": {
+    "flip-through": "快速翻閱",
+    "open": "打開"
    }
   },
   "box": {
    "description": "將圖層包覆在方盒上，可自行選擇寬度、高度和深度。",
    "name": "方盒",
    "params": {
+    "alElev": {
+     "label": "仰角"
+    },
+    "alLight": {
+     "label": "方向"
+    },
+    "alZ": {
+     "label": "位置 Z"
+    },
+    "alight": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "ambient": {
+     "label": "環境光"
+    },
     "depth": {
      "label": "深度"
+    },
+    "faceStyle": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "glossiness": {
+     "label": "高光銳利度"
     },
     "height": {
      "label": "高度"
     },
     "light": {
      "label": "光線角度"
+    },
+    "lightColor": {
+     "label": "光線顏色"
+    },
+    "lightHeight": {
+     "label": "光源高度"
+    },
+    "lightStyle": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "lighting": {
+     "label": "光照",
+     "options": [
+      "經典",
+      "柔和",
+      "直射"
+     ]
     },
     "perspective": {
      "label": "透視"
@@ -545,14 +1029,99 @@
     "smoothing": {
      "label": "平滑"
     },
+    "texAnchor": {
+     "label": "紋理錨點",
+     "options": [
+      "中心",
+      "角落"
+     ]
+    },
+    "texAngle": {
+     "label": "紋理角度"
+    },
+    "texCrop": {
+     "label": "紋理裁切"
+    },
+    "texMirror": {
+     "label": "鏡像"
+    },
+    "texMode": {
+     "label": "紋理",
+     "options": [
+      "符合",
+      "平鋪",
+      "拉伸"
+     ]
+    },
+    "texOffset": {
+     "label": "紋理偏移"
+    },
+    "texRepeatX": {
+     "label": "X軸重複"
+    },
+    "texRepeatY": {
+     "label": "Y軸重複"
+    },
     "width": {
      "label": "寬度"
+    },
+    "texTwirl": {
+     "label": "漩渦"
+    },
+    "texFit": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "方向 α"
+    },
+    "orientB": {
+     "label": "方向 β"
+    },
+    "orientG": {
+     "label": "方向 γ"
+    }
+   }
+  },
+  "boxblur": {
+   "description": "對周圍像素取一個均勻方框的平均值來模糊圖層。強度決定模糊範圍；高斯模糊更平滑。",
+   "name": "方框模糊",
+   "params": {
+    "iterations": {
+     "label": "迭代次數"
+    },
+    "scale": {
+     "label": "縮放"
+    },
+    "shape": {
+     "label": "形狀",
+     "options": [
+      "平滑",
+      "方框",
+      "快速方框"
+     ]
+    },
+    "strength": {
+     "label": "強度"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
   "brightnesscontrast": {
+   "aliases": [
+    "亮度與對比"
+   ],
    "description": "調整圖片的亮度和對比。",
-   "name": "亮度與對比",
+   "name": "亮度/對比",
    "params": {
     "brightness": {
      "label": "亮度"
@@ -569,8 +1138,60 @@
     }
    }
   },
+  "brokenglass": {
+   "description": "像在撞擊點被擊中的玻璃一樣擊碎畫面：裂紋從該點向外蔓延，接著碎片脫落飛散，在3D中旋轉並下墜。將進度從0到100%做動畫，即可從完整玻璃變為飛散的碎片。已儲存的專案維持經典樣式。",
+   "name": "碎玻璃",
+   "params": {
+    "crackBright": {
+     "label": "裂紋亮度"
+    },
+    "crackWidth": {
+     "label": "裂紋寬度"
+    },
+    "cracks": {
+     "label": "裂紋線條"
+    },
+    "debris": {
+     "label": "碎片數"
+    },
+    "edges": {
+     "label": "邊緣高光"
+    },
+    "force": {
+     "label": "力度"
+    },
+    "gravity": {
+     "label": "重力"
+    },
+    "impact": {
+     "label": "撞擊點"
+    },
+    "pieces": {
+     "label": "碎片數"
+    },
+    "progress": {
+     "label": "進度"
+    },
+    "seed": {
+     "label": "隨機種子"
+    },
+    "spin": {
+     "label": "旋轉"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "碎裂"
+     ]
+    },
+    "tilt": {
+     "label": "3D傾斜"
+    }
+   }
+  },
   "bulge": {
-   "description": "在指定半徑的圓形範圍內，讓圖層像鏡片般向外膨脹（強度為正），或向中心收縮（強度為負）。半徑依圖層大小而定。",
+   "description": "在半徑範圍的圓內，讓圖層像鏡片般向外膨脹（強度為正），或朝中心收縮（強度為負）；半徑以圖層大小的比例計算。測量基準設為「畫面」時，半徑改以畫面大小的比例計算。衰減設為「平滑」時，鏡片效果會更柔和地融入圖層其餘部分。",
    "name": "收縮／膨脹",
    "params": {
     "amount": {
@@ -579,8 +1200,22 @@
     "center": {
      "label": "中心"
     },
+    "curve": {
+     "label": "衰減",
+     "options": [
+      "經典",
+      "平滑"
+     ]
+    },
     "radius": {
      "label": "半徑"
+    },
+    "reach": {
+     "label": "測量基準",
+     "options": [
+      "圖層",
+      "畫面"
+     ]
     }
    }
   },
@@ -605,6 +1240,130 @@
     }
    }
   },
+  "bumpmap2": {
+   "description": "以可移動的高光照亮圖層，並可從六種表面紋理中選擇。",
+   "name": "凹凸貼圖 2",
+   "params": {
+    "ambient": {
+     "label": "環境光"
+    },
+    "coloring": {
+     "label": "上色",
+     "options": [
+      "黑色",
+      "圖層顏色",
+      "紋理顏色"
+     ]
+    },
+    "height": {
+     "label": "高度"
+    },
+    "legacy": {
+     "label": "舊版座標"
+    },
+    "lightColor": {
+     "label": "光線顏色"
+    },
+    "lightDepth": {
+     "label": "光線深度"
+    },
+    "lightDirection": {
+     "label": "光線方向"
+    },
+    "lightIntensity": {
+     "label": "光照強度"
+    },
+    "mirror": {
+     "label": "鏡像"
+    },
+    "shadingType": {
+     "label": "著色類型",
+     "options": [
+      "漫射",
+      "漫射與鏡面"
+     ]
+    },
+    "shine": {
+     "label": "光澤"
+    },
+    "shineColor": {
+     "label": "光澤顏色"
+    },
+    "smoothing": {
+     "label": "平滑"
+    },
+    "spec": {
+     "label": "鏡面"
+    },
+    "texture": {
+     "label": "紋理",
+     "options": [
+      "無",
+      "帆布紋理",
+      "皺褶皮革",
+      "龜裂大地",
+      "粗糙灰泥",
+      "木板",
+      "嵌板灰泥",
+      "圖層亮度"
+     ]
+    },
+    "textureAngle": {
+     "label": "紋理角度"
+    },
+    "textureColor": {
+     "label": "紋理顏色"
+    },
+    "textureCrop": {
+     "label": "紋理裁切"
+    },
+    "textureScale": {
+     "label": "紋理縮放"
+    },
+    "textureStretch": {
+     "label": "紋理拉伸"
+    }
+   }
+  },
+  "cartoon": {
+   "description": "把顏色壓成少數幾階，並在畫面急遽變化處描出輪廓。強度決定有多少邊緣會被描上輪廓。",
+   "name": "卡通",
+   "params": {
+    "color": {
+     "label": "輪廓顏色"
+    },
+    "strength": {
+     "label": "強度"
+    }
+   }
+  },
+  "channelmixer": {
+   "description": "用紅、綠、藍色版重新組成畫面：每個色版加入自己的顏色，接著伽瑪彎曲各色版，偏移把它們整體調高或調低。",
+   "name": "色版混合器",
+   "params": {
+    "blue": {
+     "label": "藍"
+    },
+    "gammaBlue": {
+     "label": "藍色伽瑪"
+    },
+    "gammaGreen": {
+     "label": "綠色伽瑪"
+    },
+    "gammaRed": {
+     "label": "紅色伽瑪"
+    },
+    "green": {
+     "label": "綠"
+    },
+    "offset": {
+     "label": "偏移"
+    },
+    "red": {
+     "label": "紅"
+    }
+   }
+  },
   "channelremap": {
    "description": "使用圖層的其他色版重建各顏色色版，產生偽色或將亮度移至透明度。",
    "name": "色版重新映射（RGB）",
@@ -612,49 +1371,49 @@
     "a": {
      "label": "A",
      "options": [
-      "紅",
-      "綠",
-      "藍",
-      "透明度",
-      "亮度",
-      "零",
-      "最大"
+      "R",
+      "G",
+      "B",
+      "A",
+      "Y",
+      "0",
+      "1"
      ]
     },
     "b": {
      "label": "B",
      "options": [
-      "紅",
-      "綠",
-      "藍",
-      "透明度",
-      "亮度",
-      "零",
-      "最大"
+      "R",
+      "G",
+      "B",
+      "A",
+      "Y",
+      "0",
+      "1"
      ]
     },
     "g": {
      "label": "G",
      "options": [
-      "紅",
-      "綠",
-      "藍",
-      "透明度",
-      "亮度",
-      "零",
-      "最大"
+      "R",
+      "G",
+      "B",
+      "A",
+      "Y",
+      "0",
+      "1"
      ]
     },
     "r": {
      "label": "R",
      "options": [
-      "紅",
-      "綠",
-      "藍",
-      "透明度",
-      "亮度",
-      "零",
-      "最大"
+      "R",
+      "G",
+      "B",
+      "A",
+      "Y",
+      "0",
+      "1"
      ]
     }
    }
@@ -666,49 +1425,49 @@
     "a": {
      "label": "A",
      "options": [
-      "色相",
-      "飽和度",
-      "明度",
-      "Alpha",
-      "亮度",
-      "零",
-      "滿"
+      "H",
+      "S",
+      "V",
+      "A",
+      "Y",
+      "0",
+      "1"
      ]
     },
     "h": {
      "label": "H",
      "options": [
-      "色相",
-      "飽和度",
-      "明度",
-      "透明度",
-      "亮度",
-      "零",
-      "最大"
+      "H",
+      "S",
+      "V",
+      "A",
+      "Y",
+      "0",
+      "1"
      ]
     },
     "s": {
      "label": "S",
      "options": [
-      "色相",
-      "飽和度",
-      "明度",
-      "透明度",
-      "亮度",
-      "零",
-      "最大"
+      "H",
+      "S",
+      "V",
+      "A",
+      "Y",
+      "0",
+      "1"
      ]
     },
     "v": {
      "label": "V",
      "options": [
-      "色相",
-      "飽和度",
-      "明度",
-      "Alpha",
-      "亮度",
-      "零",
-      "滿"
+      "H",
+      "S",
+      "V",
+      "A",
+      "Y",
+      "0",
+      "1"
      ]
     }
    }
@@ -720,11 +1479,11 @@
     "angle": {
      "label": "角度"
     },
+    "cells": {
+     "label": "數量"
+    },
     "color": {
      "label": "顏色"
-    },
-    "count": {
-     "label": "數量"
     },
     "offset": {
      "label": "偏移"
@@ -753,8 +1512,22 @@
     "key": {
      "label": "鍵控顏色"
     },
+    "luma": {
+     "label": "亮度權重"
+    },
+    "neutralLuma": {
+     "label": "中性亮度"
+    },
     "softness": {
      "label": "柔和度"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準",
+      "標準"
+     ]
     },
     "tolerance": {
      "label": "容差"
@@ -777,11 +1550,18 @@
       "線性",
       "光線"
      ]
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
   "circularripple": {
-   "description": "從一個點向外擴散圓形漣漪，如同水滴落入水中。",
+   "description": "從一個點向外擴散圓形漣漪，如同水滴落入水中。測量基準設為「畫面」時，頻率、強度與半徑改以畫面而非圖層來測量。",
    "name": "圓形漣漪",
    "params": {
     "center": {
@@ -799,8 +1579,22 @@
     "radius": {
      "label": "半徑"
     },
+    "reach": {
+     "label": "測量基準",
+     "options": [
+      "圖層",
+      "畫面"
+     ]
+    },
     "strength": {
      "label": "強度"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
@@ -814,8 +1608,17 @@
     "color2": {
      "label": "顏色2"
     },
+    "contrast": {
+     "label": "對比"
+    },
+    "gain": {
+     "label": "強度"
+    },
     "intensity": {
      "label": "強度"
+    },
+    "legacy": {
+     "label": "舊版座標"
     },
     "octaves": {
      "label": "倍頻層數"
@@ -841,6 +1644,13 @@
    "description": "以四個旋轉網版上的青、洋紅、黃、黑網點重新繪製圖層，呈現雜誌印刷效果。",
    "name": "CMYK半色調網點",
    "params": {
+    "alight": {
+     "label": "版面",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "amount": {
      "label": "數量"
     },
@@ -855,11 +1665,117 @@
     },
     "strength": {
      "label": "強度"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "硬邊"
+     ]
+    }
+   }
+  },
+  "codedisintegration": {
+   "description": "讓解體前緣掃過圖層，將像素解碼為落下的數位程式碼欄，帶有發光的頭部與漸隱的拖尾。",
+   "name": "程式碼解體",
+   "params": {
+    "background": {
+     "label": "背景",
+     "options": [
+      "透明",
+      "深色"
+     ]
+    },
+    "bandWidth": {
+     "label": "條帶寬度"
+    },
+    "cellSize": {
+     "label": "單元大小"
+    },
+    "changeRate": {
+     "label": "字元速率"
+    },
+    "codeColor": {
+     "label": "程式碼顏色"
+    },
+    "direction": {
+     "label": "方向",
+     "options": [
+      "由上到下",
+      "由下到上",
+      "由左到右",
+      "溶解",
+      "亮度"
+     ]
+    },
+    "fallSpeed": {
+     "label": "下落速度"
+    },
+    "headGlow": {
+     "label": "頭部光暈"
+    },
+    "keepColor": {
+     "label": "保留影像顏色"
+    },
+    "progress": {
+     "label": "進度"
+    },
+    "seed": {
+     "label": "隨機種子"
+    },
+    "trailLength": {
+     "label": "拖尾長度"
+    }
+   }
+  },
+  "collider2d": {
+   "aliases": [
+    "碰撞體",
+    "牆",
+    "碰撞盒"
+   ],
+   "description": "給精靈控制器和文字物理使用的隱形牆。可加在任何圖層上，空圖層也很好用，並可選擇方形、三角形或圓形，各有自己的寬度和高度；拖曳輪廓上的點可調整大小，或開啟「貼合圖層」讓它跟隨圖層的形狀或圖片實心部分。它也會隨圖層移動、旋轉和縮放。輪廓只會在選取圖層或開啟控制器時顯示，碰撞體不會改變圖層的外觀或匯出結果。",
+   "name": "2D 碰撞體",
+   "params": {
+    "fit": {
+     "label": "貼合圖層"
+    },
+    "height": {
+     "label": "高度"
+    },
+    "shape": {
+     "label": "形狀",
+     "options": [
+      "方形",
+      "三角形",
+      "圓形"
+     ]
+    },
+    "width": {
+     "label": "寬度"
+    }
+   }
+  },
+  "coloradjust": {
+   "description": "一次調整亮度、對比、飽和度和細節飽和度；細節飽和度對較黯淡的顏色增強最多。",
+   "name": "色彩調整",
+   "params": {
+    "brightness": {
+     "label": "亮度"
+    },
+    "contrast": {
+     "label": "對比"
+    },
+    "saturation": {
+     "label": "飽和度"
+    },
+    "vibrance": {
+     "label": "自然飽和度"
     }
    }
   },
   "colorbalance": {
-   "description": "分別調整暗部、中間調和亮部的顏色（灰色不會改變該範圍）。",
+   "description": "分別調整暗部、中間調和亮部的顏色（灰色不會改變該範圍）。保持亮度會在顏色變化時保留每個像素的亮度。",
    "name": "顏色平衡",
    "params": {
     "amount": {
@@ -871,8 +1787,18 @@
     "midtones": {
      "label": "中間調"
     },
+    "preserve": {
+     "label": "保持亮度"
+    },
     "shadows": {
      "label": "暗部"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
@@ -896,8 +1822,11 @@
    }
   },
   "colorwheels": {
+   "aliases": [
+    "暗部、中間調、亮部"
+   ],
    "description": "以色輪分別調整暗部、中間調和亮部的色相、調整量與色階；偏移會改變所有色調。「依亮度」樣式依像素亮度決定各色輪的影響程度。",
-   "name": "暗部、中間調、亮部",
+   "name": "色彩調校",
    "params": {
     "gainAmount": {
      "label": "亮部調整量"
@@ -939,7 +1868,8 @@
      "label": "樣式",
      "options": [
       "經典",
-      "依亮度"
+      "依亮度",
+      "標準"
      ]
     }
    }
@@ -965,6 +1895,16 @@
     },
     "fill": {
      "label": "填色"
+    },
+    "offset": {
+     "label": "偏移"
+    },
+    "spread": {
+     "label": "擴散",
+     "options": [
+      "模糊",
+      "距離"
+     ]
     }
    }
   },
@@ -987,8 +1927,18 @@
     "fill": {
      "label": "填色"
     },
+    "offset": {
+     "label": "偏移"
+    },
     "phase": {
      "label": "相位"
+    },
+    "spread": {
+     "label": "擴散",
+     "options": [
+      "模糊",
+      "距離"
+     ]
     },
     "width": {
      "label": "寬度"
@@ -999,6 +1949,13 @@
    "description": "繪製堆疊的紙條，高度隨圖層亮度或不透明度變化，呈現山脊般的景觀。",
    "name": "輪廓條帶",
    "params": {
+    "alight": {
+     "label": "版面",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "angle": {
      "label": "角度"
     },
@@ -1039,8 +1996,57 @@
     "phase": {
      "label": "相位"
     },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "堆疊"
+     ]
+    },
     "thickness": {
      "label": "厚度"
+    }
+   }
+  },
+  "copies3d": {
+   "description": "在3D空間中將圖層的副本左右、上下、前後排列。攝影機會從各自的方向看到每個副本。",
+   "name": "3D副本",
+   "params": {
+    "countX": {
+     "label": "X軸副本數"
+    },
+    "countY": {
+     "label": "Y軸副本數"
+    },
+    "countZ": {
+     "label": "Z軸副本數"
+    },
+    "distanceX": {
+     "label": "X軸距離"
+    },
+    "distanceY": {
+     "label": "Y軸距離"
+    },
+    "distanceZ": {
+     "label": "Z軸距離"
+    },
+    "turnX": {
+     "label": "X軸旋轉"
+    },
+    "turnY": {
+     "label": "Y軸旋轉"
+    },
+    "turnZ": {
+     "label": "Z軸旋轉"
+    },
+    "mirrorX": {
+     "label": "X軸鏡像"
+    },
+    "mirrorY": {
+     "label": "Y軸鏡像"
+    },
+    "mirrorZ": {
+     "label": "Z軸鏡像"
     }
    }
   },
@@ -1106,8 +2112,47 @@
    "description": "將圖層放在中央交叉的三條桿上。",
    "name": "三軸十字",
    "params": {
+    "alElev": {
+     "label": "仰角"
+    },
+    "alLight": {
+     "label": "方向"
+    },
+    "alZ": {
+     "label": "位置 Z"
+    },
+    "alight": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "ambient": {
+     "label": "環境光"
+    },
+    "glossiness": {
+     "label": "高光銳利度"
+    },
+    "keep": {
+     "label": "保留圖層"
+    },
     "light": {
      "label": "光線角度"
+    },
+    "lightColor": {
+     "label": "光線顏色"
+    },
+    "lightHeight": {
+     "label": "光源高度"
+    },
+    "lighting": {
+     "label": "光照",
+     "options": [
+      "經典",
+      "柔和",
+      "直射"
+     ]
     },
     "perspective": {
      "label": "透視"
@@ -1139,20 +2184,138 @@
     "smoothing": {
      "label": "平滑度"
     },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "texAnchor": {
+     "label": "紋理錨點",
+     "options": [
+      "中心",
+      "角落"
+     ]
+    },
+    "texAngle": {
+     "label": "紋理角度"
+    },
+    "texCrop": {
+     "label": "紋理裁切"
+    },
+    "texMirror": {
+     "label": "鏡像"
+    },
+    "texMode": {
+     "label": "紋理",
+     "options": [
+      "符合",
+      "平鋪",
+      "拉伸"
+     ]
+    },
+    "texOffset": {
+     "label": "紋理偏移"
+    },
+    "texRepeatX": {
+     "label": "X軸重複"
+    },
+    "texRepeatY": {
+     "label": "Y軸重複"
+    },
     "thickness": {
      "label": "厚度"
+    },
+    "texTwirl": {
+     "label": "漩渦"
+    },
+    "texFit": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "方向 α"
+    },
+    "orientB": {
+     "label": "方向 β"
+    },
+    "orientG": {
+     "label": "方向 γ"
     }
    }
   },
   "cube": {
-   "description": "將圖層包覆在旋轉立方體的各個面上，並加上圓角和光照。",
+   "description": "將圖層貼到可 3D 旋轉的立方體的每個面上，並帶有光影和深度。",
    "name": "立方體",
    "params": {
+    "alDepth": {
+     "label": "深度"
+    },
+    "alElev": {
+     "label": "仰角"
+    },
+    "alHeight": {
+     "label": "高度"
+    },
+    "alLight": {
+     "label": "方向"
+    },
+    "alShading": {
+     "label": "陰影效果",
+     "options": [
+      "平頂",
+      "點光源",
+      "方向光"
+     ]
+    },
+    "alZ": {
+     "label": "位置 Z"
+    },
+    "alight": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "ambient": {
+     "label": "環境光"
+    },
     "edge": {
-     "label": "大小"
+     "label": "寬度"
+    },
+    "glossiness": {
+     "label": "高光"
     },
     "light": {
      "label": "光線角度"
+    },
+    "lightColor": {
+     "label": "顏色"
+    },
+    "lightHeight": {
+     "label": "光源高度"
+    },
+    "lighting": {
+     "label": "光照",
+     "options": [
+      "經典",
+      "柔和",
+      "直射"
+     ]
+    },
+    "orientA": {
+     "label": "方向 α"
+    },
+    "orientB": {
+     "label": "方向 β"
+    },
+    "orientG": {
+     "label": "方向 γ"
     },
     "perspective": {
      "label": "透視"
@@ -1173,13 +2336,66 @@
      "label": "縮放"
     },
     "shading": {
-     "label": "明暗"
+     "label": "光照強度"
     },
     "shine": {
      "label": "光澤"
     },
     "smoothing": {
      "label": "平滑度"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "texAnchor": {
+     "label": "紋理錨點",
+     "options": [
+      "中心",
+      "角落"
+     ]
+    },
+    "texAngle": {
+     "label": "紋理角度"
+    },
+    "texCrop": {
+     "label": "裁切"
+    },
+    "texMirror": {
+     "label": "鏡像"
+    },
+    "texMode": {
+     "label": "紋理",
+     "options": [
+      "符合",
+      "平鋪",
+      "拉伸"
+     ]
+    },
+    "texOffset": {
+     "label": "紋理偏移"
+    },
+    "texRepeatX": {
+     "label": "X軸重複"
+    },
+    "texRepeatY": {
+     "label": "Y軸重複"
+    },
+    "texTwirl": {
+     "label": "漩渦"
+    },
+    "texFit": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "rounded": {
+     "label": "圓角邊緣"
     }
    }
   },
@@ -1201,6 +2417,13 @@
       "下"
      ]
     },
+    "edgeStyle": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "offset": {
      "label": "偏移"
     },
@@ -1216,11 +2439,47 @@
    "description": "將圖層包覆在圓柱體側面及兩端圓面上。",
    "name": "圓柱體",
    "params": {
+    "alElev": {
+     "label": "仰角"
+    },
+    "alLight": {
+     "label": "方向"
+    },
+    "alZ": {
+     "label": "位置 Z"
+    },
+    "alight": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "ambient": {
+     "label": "環境光"
+    },
+    "glossiness": {
+     "label": "高光銳利度"
+    },
     "height": {
      "label": "高度"
     },
     "light": {
      "label": "光線角度"
+    },
+    "lightColor": {
+     "label": "光線顏色"
+    },
+    "lightHeight": {
+     "label": "光源高度"
+    },
+    "lighting": {
+     "label": "光照",
+     "options": [
+      "經典",
+      "柔和",
+      "直射"
+     ]
     },
     "perspective": {
      "label": "透視"
@@ -1251,6 +2510,58 @@
     },
     "smoothing": {
      "label": "平滑度"
+    },
+    "texAnchor": {
+     "label": "紋理錨點",
+     "options": [
+      "中心",
+      "角落"
+     ]
+    },
+    "texAngle": {
+     "label": "紋理角度"
+    },
+    "texCrop": {
+     "label": "紋理裁切"
+    },
+    "texMirror": {
+     "label": "鏡像"
+    },
+    "texMode": {
+     "label": "紋理",
+     "options": [
+      "符合",
+      "平鋪",
+      "拉伸"
+     ]
+    },
+    "texOffset": {
+     "label": "紋理偏移"
+    },
+    "texRepeatX": {
+     "label": "X軸重複"
+    },
+    "texRepeatY": {
+     "label": "Y軸重複"
+    },
+    "texTwirl": {
+     "label": "漩渦"
+    },
+    "texFit": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "方向 α"
+    },
+    "orientB": {
+     "label": "方向 β"
+    },
+    "orientG": {
+     "label": "方向 γ"
     }
    }
   },
@@ -1269,6 +2580,13 @@
     },
     "color": {
      "label": "顏色"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     },
     "threshold": {
      "label": "閾值"
@@ -1309,6 +2627,9 @@
     "blur": {
      "label": "半徑"
     },
+    "exposure": {
+     "label": "曝光"
+    },
     "falloff": {
      "label": "衰減"
     },
@@ -1320,6 +2641,9 @@
     },
     "intensity": {
      "label": "強度"
+    },
+    "knee": {
+     "label": "閾值柔和度"
     },
     "limit": {
      "label": "閾值"
@@ -1341,6 +2665,16 @@
     },
     "softness": {
      "label": "閾值柔和度"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "threshold": {
+     "label": "閾值"
     },
     "tint": {
      "label": "色調顏色"
@@ -1368,8 +2702,29 @@
     }
    }
   },
+  "difference": {
+   "description": "顯示圖層與其後方內容的差異，類似「差異化」混合模式，但作用於效果清單中的這個位置。",
+   "name": "差異化",
+   "params": {
+    "amount": {
+     "label": "數量"
+    }
+   }
+  },
+  "differencematte": {
+   "description": "隱藏圖層中與後方圖層相似的部分，只留下不同之處。閾值決定一處要差多少才保留，羽化讓邊緣變柔和。",
+   "name": "差異遮罩",
+   "params": {
+    "feather": {
+     "label": "羽化"
+    },
+    "threshold": {
+     "label": "閾值"
+    }
+   }
+  },
   "directionalblur": {
-   "description": "沿指定角度對取樣值取平均，產生動態模糊。",
+   "description": "沿指定角度對取樣值取平均，產生動態模糊。擴散設為「雙側」時，模糊會向前後均勻展開。",
    "name": "方向模糊",
    "params": {
     "angle": {
@@ -1377,6 +2732,45 @@
     },
     "blurLength": {
      "label": "長度"
+    },
+    "spread": {
+     "label": "擴散",
+     "options": [
+      "單側",
+      "雙側"
+     ]
+    }
+   }
+  },
+  "directionalecho": {
+   "aliases": [
+    "拖尾",
+    "條紋殘影"
+   ],
+   "description": "繪製往同一方向逐漸淡去的圖層殘影。「淡出」決定消失速度，「縮放級距」讓每個殘影變大或變小。殘影可放在圖層後方或前方。",
+   "name": "定向殘影",
+   "params": {
+    "angle": {
+     "label": "角度"
+    },
+    "count": {
+     "label": "數量"
+    },
+    "fade": {
+     "label": "淡出"
+    },
+    "place": {
+     "label": "複本",
+     "options": [
+      "後方",
+      "前方"
+     ]
+    },
+    "scaleStep": {
+     "label": "縮放級距"
+    },
+    "spacing": {
+     "label": "距離"
     }
    }
   },
@@ -1409,12 +2803,20 @@
     "offset": {
      "label": "偏移"
     },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "xchannel": {
      "label": "X",
      "options": [
       "R",
       "G",
-      "B"
+      "B",
+      "亮度"
      ]
     },
     "ychannel": {
@@ -1422,7 +2824,8 @@
      "options": [
       "R",
       "G",
-      "B"
+      "B",
+      "亮度"
      ]
     }
    }
@@ -1466,6 +2869,9 @@
     "density": {
      "label": "密度"
     },
+    "dotRadius": {
+     "label": "半徑"
+    },
     "feather": {
      "label": "羽化"
     },
@@ -1478,17 +2884,21 @@
     "phase": {
      "label": "相位"
     },
-    "radius": {
-     "label": "半徑"
-    },
-    "scale": {
-     "label": "縮放"
-    },
     "seed": {
      "label": "種子"
     },
     "slack": {
      "label": "鬆弛"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "zoom": {
+     "label": "縮放"
     }
    }
   },
@@ -1501,11 +2911,18 @@
     },
     "start": {
      "label": "開始"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
   "dropshadow": {
-   "description": "在圖層後方繪製符合其形狀的柔和陰影，並以X軸偏移及Y軸偏移移動陰影。",
+   "description": "在圖層後方繪製符合其形狀的柔和陰影，並以X軸偏移及Y軸偏移移動陰影。擴散會先放大陰影再讓它淡出。",
    "name": "投影",
    "params": {
     "blur": {
@@ -1516,6 +2933,9 @@
     },
     "opacity": {
      "label": "不透明度"
+    },
+    "spread": {
+     "label": "擴散"
     },
     "x": {
      "label": "X軸偏移"
@@ -1550,27 +2970,54 @@
     "alpha": {
      "label": "Alpha"
     },
-    "composite": {
-     "label": "合成",
-     "options": [
-      "後方",
-      "上方"
-     ]
-    },
     "count": {
      "label": "數量"
     },
+    "mode": {
+     "label": "合成",
+     "options": [
+      "上方",
+      "後方"
+     ]
+    },
     "seconds": {
      "label": "秒"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
   "edgedetect": {
-   "description": "在畫面變化處顯示亮線，其餘部分呈暗色。",
-   "name": "邊緣偵測",
+   "aliases": [
+    "邊緣偵測"
+   ],
+   "description": "在畫面變化處顯示亮線，其餘部分呈暗色。墨線在白底上畫深色線條；顏色在邊緣保留畫面本身的顏色。",
+   "name": "找尋邊緣",
    "params": {
+    "invert": {
+     "label": "反轉"
+    },
+    "spacing": {
+     "label": "平滑度"
+    },
     "strength": {
      "label": "強度"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "墨線",
+      "顏色"
+     ]
+    },
+    "threshold": {
+     "label": "閾值"
     }
    }
   },
@@ -1596,14 +3043,33 @@
     "gamma": {
      "label": "伽瑪"
     },
+    "hardEdges": {
+     "label": "硬邊混合"
+    },
     "invert": {
      "label": "反轉"
+    },
+    "mask": {
+     "label": "遮罩至圖層"
     },
     "own": {
      "label": "畫面顏色"
     },
+    "smoothing": {
+     "label": "平滑度"
+    },
     "spread": {
      "label": "擴散"
+    },
+    "strength": {
+     "label": "強度"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     },
     "threshold": {
      "label": "閾值"
@@ -1620,6 +3086,13 @@
    "description": "在圖層周圍繪製閃爍的發光輪廓。厚度可將其加寬為光帶；不同種子值產生不同圖樣，為種子加入動畫可讓每個影格閃爍，演化則讓圖樣流動。也可加入內部輪廓線。",
    "name": "電光邊緣",
    "params": {
+    "alight": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "alpha": {
      "label": "Alpha"
     },
@@ -1631,6 +3104,13 @@
     },
     "contourAngle": {
      "label": "輪廓角度"
+    },
+    "contourStyle": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "細線"
+     ]
     },
     "contours": {
      "label": "算圖輪廓"
@@ -1689,11 +3169,47 @@
    "description": "將圖層包覆在可擠壓和壓扁的球體上。",
    "name": "橢球體",
    "params": {
+    "alElev": {
+     "label": "仰角"
+    },
+    "alLight": {
+     "label": "方向"
+    },
+    "alZ": {
+     "label": "位置 Z"
+    },
+    "alight": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "ambient": {
+     "label": "環境光"
+    },
     "flattenRatio": {
      "label": "壓扁"
     },
+    "glossiness": {
+     "label": "高光銳利度"
+    },
     "light": {
      "label": "光線角度"
+    },
+    "lightColor": {
+     "label": "光線顏色"
+    },
+    "lightHeight": {
+     "label": "光源高度"
+    },
+    "lighting": {
+     "label": "光照",
+     "options": [
+      "經典",
+      "柔和",
+      "直射"
+     ]
     },
     "perspective": {
      "label": "透視"
@@ -1724,6 +3240,58 @@
     },
     "squeezeRatio": {
      "label": "擠壓"
+    },
+    "texAnchor": {
+     "label": "紋理錨點",
+     "options": [
+      "中心",
+      "角落"
+     ]
+    },
+    "texAngle": {
+     "label": "紋理角度"
+    },
+    "texCrop": {
+     "label": "紋理裁切"
+    },
+    "texMirror": {
+     "label": "鏡像"
+    },
+    "texMode": {
+     "label": "紋理",
+     "options": [
+      "符合",
+      "平鋪",
+      "拉伸"
+     ]
+    },
+    "texOffset": {
+     "label": "紋理偏移"
+    },
+    "texRepeatX": {
+     "label": "X軸重複"
+    },
+    "texRepeatY": {
+     "label": "Y軸重複"
+    },
+    "texTwirl": {
+     "label": "漩渦"
+    },
+    "texFit": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "方向 α"
+    },
+    "orientB": {
+     "label": "方向 β"
+    },
+    "orientG": {
+     "label": "方向 γ"
     }
    }
   },
@@ -1787,6 +3355,13 @@
     "span": {
      "label": "長度"
     },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "to": {
      "label": "結束"
     },
@@ -1799,8 +3374,11 @@
    }
   },
   "exposure": {
+   "aliases": [
+    "曝光"
+   ],
    "description": "透過曝光級數、偏移及伽瑪校正模擬攝影曝光。「提亮半透明部分」可讓模糊邊緣等半透明像素的亮度超過白色。",
-   "name": "曝光",
+   "name": "曝光/伽瑪",
    "params": {
     "gamma": {
      "label": "伽瑪"
@@ -1816,6 +3394,24 @@
     }
    }
   },
+  "facetrack": {
+   "aliases": [
+    "臉部動態"
+   ],
+   "description": "影片圖層的臉部動態：影片會移動並縮放，讓你選擇的臉部始終停在畫面中的同一位置。點一下「選擇臉部」，再點一下預覽中的一張臉。臉部只會在整個片段中追蹤一次並保存結果，預覽和匯出都能立即使用。「縮放」設定臉部保持的大小（100%為選擇時的大小），「位置」設定它在畫面中停留的位置，「平滑度」讓動作更平穩。",
+   "name": "臉部追蹤",
+   "params": {
+    "position": {
+     "label": "位置"
+    },
+    "smoothing": {
+     "label": "平滑度"
+    },
+    "zoom": {
+     "label": "縮放"
+    }
+   }
+  },
   "fade": {
    "description": "依設定的時間，讓圖層在開頭淡入、結尾淡出。",
    "name": "淡入／淡出",
@@ -1825,21 +3421,38 @@
     },
     "fadeOut": {
      "label": "淡出"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
   "feather": {
-   "description": "柔化圖層的Alpha邊緣。「向內」在現有輪廓內淡化；「模糊Alpha」也會將柔化邊緣擴散至輪廓外。",
+   "description": "柔化圖層的Alpha邊緣，使其從輪廓處漸顯。迭代次數越多，淡化越平滑、越深。「經典」樣式下：「向內」在現有輪廓內淡化；「模糊Alpha」也會將柔化邊緣擴散至輪廓外。",
    "name": "羽化",
    "params": {
-    "blur": {
-     "label": "強度"
+    "iter": {
+     "label": "迭代次數"
     },
     "mode": {
      "label": "邊緣",
      "options": [
       "向內",
       "模糊Alpha"
+     ]
+    },
+    "strength": {
+     "label": "強度"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
      ]
     }
    }
@@ -1869,6 +3482,13 @@
     "edgeStrength": {
      "label": "邊緣強度"
     },
+    "edgeStyle": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "feather": {
      "label": "羽化"
     },
@@ -1893,6 +3513,13 @@
     "scanStrength": {
      "label": "掃描線強度"
     },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "tint": {
      "label": "色調"
     },
@@ -1916,9 +3543,56 @@
     }
    }
   },
+  "fisheye": {
+   "aliases": [
+    "桶形",
+    "廣角"
+   ],
+   "description": "用一個滑桿在整個圖層上從內縮（負值）調到外凸（正值）。「縮放填滿」讓內縮時邊緣保持填滿。",
+   "name": "魚眼",
+   "params": {
+    "amount": {
+     "label": "強度"
+    },
+    "center": {
+     "label": "中心"
+    },
+    "zoom": {
+     "label": "縮放填滿"
+    }
+   }
+  },
+  "flagwave": {
+   "aliases": [
+    "布料",
+    "飄揚的旗幟"
+   ],
+   "description": "讓圖層像風中的布料一樣飄動，皺褶上帶有柔和的光影。「角度」設定旗幟飄動的方向，「固定邊」固定住懸掛的那一邊。",
+   "name": "旗幟飄揚",
+   "params": {
+    "amount": {
+     "label": "強度"
+    },
+    "angle": {
+     "label": "角度"
+    },
+    "pin": {
+     "label": "固定邊"
+    },
+    "shading": {
+     "label": "明暗"
+    },
+    "speed": {
+     "label": "速度"
+    },
+    "waves": {
+     "label": "波數"
+    }
+   }
+  },
   "flicker": {
    "description": "隨機閃動圖層的不透明度。",
-   "name": "閃爍",
+   "name": "隨機閃爍",
    "params": {
     "intensity": {
      "label": "強度"
@@ -1935,6 +3609,13 @@
       "閃動",
       "穩定"
      ]
+    },
+    "wave": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
@@ -1942,6 +3623,12 @@
    "description": "像翻轉卡片一樣在3D空間中翻轉圖層，背面可設為透明、圖片或顏色。",
    "name": "翻轉圖層",
    "params": {
+    "alZ": {
+     "label": "位置 Z"
+    },
+    "ambient": {
+     "label": "環境光"
+    },
     "axis": {
      "label": "軸"
     },
@@ -1956,11 +3643,37 @@
     "backColor": {
      "label": "背面顏色"
     },
+    "depthTravel": {
+     "label": "深度位移"
+    },
+    "glossiness": {
+     "label": "高光銳利度"
+    },
     "light": {
      "label": "光線角度"
     },
+    "lightColor": {
+     "label": "光線顏色"
+    },
+    "lightHeight": {
+     "label": "光源高度"
+    },
+    "lighting": {
+     "label": "光照",
+     "options": [
+      "經典",
+      "柔和",
+      "直射"
+     ]
+    },
     "perspective": {
      "label": "透視"
+    },
+    "pivot": {
+     "label": "錨點"
+    },
+    "pivotDepth": {
+     "label": "錨點深度"
     },
     "position": {
      "label": "位置"
@@ -1982,11 +3695,61 @@
     },
     "shine": {
      "label": "光澤"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "texAnchor": {
+     "label": "紋理錨點",
+     "options": [
+      "中心",
+      "角落"
+     ]
+    },
+    "texAngle": {
+     "label": "紋理角度"
+    },
+    "texCrop": {
+     "label": "紋理裁切"
+    },
+    "texMirror": {
+     "label": "鏡像"
+    },
+    "texMode": {
+     "label": "紋理",
+     "options": [
+      "符合",
+      "平鋪",
+      "拉伸"
+     ]
+    },
+    "texOffset": {
+     "label": "紋理偏移"
+    },
+    "texRepeatX": {
+     "label": "X軸重複"
+    },
+    "texRepeatY": {
+     "label": "Y軸重複"
+    },
+    "texTwirl": {
+     "label": "漩渦"
+    },
+    "texFit": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
   "fontweight": {
-   "description": "設定文字的粗細，並可使用關鍵影格製作動畫。適用於將所有字重儲存在同一檔案中的可變字型，包括字型清單中的Raleway、Quicksand、Comfortaa、Lora、Bitter、Orbitron、Playfair Display和Dancing Script，或自行匯入的可變字型。固定字重的字型會保持原有外觀。",
+   "description": "設定文字的粗細，並可使用關鍵影格製作動畫。適用於將所有字重儲存在同一檔案中的可變字型，包括字型清單中的Roboto、Raleway、Quicksand、Comfortaa、Lora、Bitter、Orbitron、Playfair Display和Dancing Script，或自行匯入的可變字型。固定字重的字型會保持原有外觀。",
    "name": "字重",
    "params": {
     "weight": {
@@ -1995,6 +3758,9 @@
    }
   },
   "fourcolor": {
+   "aliases": [
+    "四色漸層"
+   ],
    "description": "在圖層上混合四個位置的顏色（位置以距圖層中心的像素數表示）。",
    "name": "四色漸層",
    "params": {
@@ -2030,6 +3796,13 @@
     "corner": {
      "label": "角落偏移"
     },
+    "falloff": {
+     "label": "衰減",
+     "options": [
+      "距離",
+      "平滑"
+     ]
+    },
     "opacity": {
      "label": "不透明度"
     },
@@ -2047,6 +3820,16 @@
     },
     "softness": {
      "label": "柔和度"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "wideBlend": {
+     "label": "寬混合"
     }
    }
   },
@@ -2075,6 +3858,9 @@
     "offset": {
      "label": "偏移"
     },
+    "parallax": {
+     "label": "視差"
+    },
     "scale": {
      "label": "縮放"
     },
@@ -2083,6 +3869,13 @@
     },
     "stretch": {
      "label": "拉伸"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
@@ -2107,6 +3900,13 @@
     },
     "scale": {
      "label": "縮放"
+    },
+    "screenSize": {
+     "label": "尺寸依據",
+     "options": [
+      "圖層",
+      "畫面"
+     ]
     },
     "screenSpace": {
      "label": "螢幕空間"
@@ -2186,6 +3986,13 @@
     "feather": {
      "label": "羽化"
     },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "threshold1": {
      "label": "範圍1"
     },
@@ -2197,8 +4004,20 @@
     }
    }
   },
+  "gaussianblur": {
+   "description": "平滑柔和的模糊。強度決定模糊範圍。",
+   "name": "高斯模糊",
+   "params": {
+    "scale": {
+     "label": "縮放"
+    },
+    "strength": {
+     "label": "強度"
+    }
+   }
+  },
   "glass": {
-   "description": "將圖層形狀變成斜邊玻璃，折射後方圖層並在邊緣產生亮光。",
+   "description": "將圖層形狀變成有斜角的玻璃，折射後方圖層，並沿邊緣加上亮光。光照設為「柔和」時，依填色的比例顯示圖層，並以顏色照亮玻璃，斜角內緣朝向光源的一側最亮。",
    "name": "玻璃",
    "params": {
     "angle": {
@@ -2210,11 +4029,29 @@
     "color": {
      "label": "顏色"
     },
+    "fill": {
+     "label": "填色"
+    },
     "highlight": {
      "label": "亮光"
     },
+    "light": {
+     "label": "光照",
+     "options": [
+      "邊緣光",
+      "柔和"
+     ]
+    },
     "refraction": {
      "label": "折射"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準",
+      "標準"
+     ]
     },
     "tint": {
      "label": "色調"
@@ -2270,14 +4107,26 @@
    }
   },
   "glowscan": {
-   "description": "只模糊並照亮圖層中亮度落在指定範圍的部分；為位置加入動畫，讓光暈從陰影掃過亮部。",
+   "description": "在畫面亮度越過臨界值的位置畫出發光的輪廓線，像輪廓掃描。",
    "name": "發光掃描",
    "params": {
+    "alpha": {
+     "label": "Alpha"
+    },
+    "blend": {
+     "label": "混合"
+    },
     "blur": {
      "label": "模糊"
     },
     "color": {
      "label": "發光顏色"
+    },
+    "feather": {
+     "label": "羽化"
+    },
+    "fill": {
+     "label": "填色"
     },
     "intensity": {
      "label": "強度"
@@ -2285,11 +4134,30 @@
     "position": {
      "label": "位置"
     },
+    "radius": {
+     "label": "半徑"
+    },
     "show": {
      "label": "僅顯示範圍"
     },
+    "smoothing": {
+     "label": "平滑"
+    },
     "softness": {
      "label": "柔和度"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "threshold": {
+     "label": "閾值"
+    },
+    "tint": {
+     "label": "顏色"
     },
     "width": {
      "label": "寬度"
@@ -2326,6 +4194,19 @@
     },
     "scaleBrightness": {
      "label": "縮放亮度"
+    },
+    "squeeze": {
+     "label": "擠壓"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "漸層",
+      "光譜"
+     ]
+    },
+    "useStopAlpha": {
+     "label": "使用停止點透明度"
     }
    }
   },
@@ -2358,6 +4239,13 @@
     },
     "color2": {
      "label": "顏色2"
+    },
+    "look": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     },
     "offset": {
      "label": "偏移"
@@ -2402,11 +4290,32 @@
     "offset": {
      "label": "偏移"
     },
+    "origin": {
+     "label": "原點",
+     "options": [
+      "中心",
+      "圖層角落",
+      "畫面角落"
+     ]
+    },
     "punch": {
      "label": "挖空"
     },
+    "smoothing": {
+     "label": "平滑"
+    },
+    "spacing": {
+     "label": "間距"
+    },
     "stretch": {
      "label": "拉伸"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     },
     "width": {
      "label": "寬度"
@@ -2417,6 +4326,13 @@
    "description": "動態產生多個圖層副本，排列成網格。",
    "name": "網格重複",
    "params": {
+    "alight": {
+     "label": "版面",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "copyDelay": {
      "label": "每個副本的延遲"
     },
@@ -2482,6 +4398,13 @@
     },
     "stagger": {
      "label": "錯開"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
@@ -2501,6 +4424,9 @@
     "grain": {
      "label": "顆粒"
     },
+    "legacy": {
+     "label": "舊版座標"
+    },
     "scale": {
      "label": "污漬大小"
     },
@@ -2510,14 +4436,71 @@
     "strength": {
      "label": "強度"
     },
+    "t1active": {
+     "label": "紋理"
+    },
+    "t1alpha": {
+     "label": "不透明度"
+    },
+    "t1angle": {
+     "label": "紋理角度"
+    },
+    "t1blendMode": {
+     "label": "混合模式"
+    },
+    "t1burn": {
+     "label": "焦邊"
+    },
+    "t1color": {
+     "label": "紋理顏色"
+    },
+    "t1grain": {
+     "label": "顆粒"
+    },
+    "t1region": {
+     "label": "邊緣"
+    },
+    "t1scale": {
+     "label": "紋理縮放"
+    },
+    "t2active": {
+     "label": "紋理"
+    },
+    "t2alpha": {
+     "label": "不透明度"
+    },
+    "t2angle": {
+     "label": "紋理角度"
+    },
+    "t2blendMode": {
+     "label": "混合模式"
+    },
+    "t2burn": {
+     "label": "焦邊"
+    },
+    "t2color": {
+     "label": "紋理顏色"
+    },
+    "t2grain": {
+     "label": "顆粒"
+    },
+    "t2region": {
+     "label": "邊緣"
+    },
+    "t2scale": {
+     "label": "紋理縮放"
+    },
     "tint": {
      "label": "色調"
     }
    }
   },
   "halftone": {
+   "aliases": [
+    "半色調"
+   ],
    "description": "以印刷圓點呈現圖片，暗處的圓點較大。",
-   "name": "半色調",
+   "name": "半色調網點",
    "params": {
     "angle": {
      "label": "角度"
@@ -2528,17 +4511,31 @@
     "colored": {
      "label": "彩色圓點"
     },
+    "edgeStyle": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "ink": {
      "label": "圓點顏色"
     },
     "paper": {
      "label": "紙張顏色"
     },
+    "phase": {
+     "label": "相位"
+    },
+    "strength": {
+     "label": "強度"
+    },
     "style": {
      "label": "樣式",
      "options": [
       "經典",
-      "雙色"
+      "雙色",
+      "標準"
      ]
     }
    }
@@ -2559,11 +4556,25 @@
     "color2": {
      "label": "顏色2"
     },
+    "edgeStyle": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "phase": {
      "label": "相位"
     },
     "strength": {
      "label": "強度"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
@@ -2571,14 +4582,50 @@
    "description": "將圖層裁切成立體飽滿的愛心。",
    "name": "愛心",
    "params": {
+    "alElev": {
+     "label": "仰角"
+    },
+    "alLight": {
+     "label": "方向"
+    },
+    "alZ": {
+     "label": "位置 Z"
+    },
+    "alight": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "ambient": {
+     "label": "環境光"
+    },
     "depth": {
      "label": "深度"
+    },
+    "glossiness": {
+     "label": "高光銳利度"
     },
     "heartSize": {
      "label": "大小"
     },
     "light": {
      "label": "光線角度"
+    },
+    "lightColor": {
+     "label": "光線顏色"
+    },
+    "lightHeight": {
+     "label": "光源高度"
+    },
+    "lighting": {
+     "label": "光照",
+     "options": [
+      "經典",
+      "柔和",
+      "直射"
+     ]
     },
     "perspective": {
      "label": "透視"
@@ -2606,6 +4653,65 @@
     },
     "smoothing": {
      "label": "平滑度"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "texAnchor": {
+     "label": "紋理錨點",
+     "options": [
+      "中心",
+      "角落"
+     ]
+    },
+    "texAngle": {
+     "label": "紋理角度"
+    },
+    "texCrop": {
+     "label": "紋理裁切"
+    },
+    "texMirror": {
+     "label": "鏡像"
+    },
+    "texMode": {
+     "label": "紋理",
+     "options": [
+      "符合",
+      "平鋪",
+      "拉伸"
+     ]
+    },
+    "texOffset": {
+     "label": "紋理偏移"
+    },
+    "texRepeatX": {
+     "label": "X軸重複"
+    },
+    "texRepeatY": {
+     "label": "Y軸重複"
+    },
+    "texTwirl": {
+     "label": "漩渦"
+    },
+    "texFit": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "方向 α"
+    },
+    "orientB": {
+     "label": "方向 β"
+    },
+    "orientG": {
+     "label": "方向 γ"
     }
    }
   },
@@ -2616,8 +4722,18 @@
     "angle": {
      "label": "角度"
     },
+    "cellSize": {
+     "label": "單元大小"
+    },
     "count": {
      "label": "數量"
+    },
+    "edgeStyle": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     },
     "offset": {
      "label": "偏移"
@@ -2630,6 +4746,12 @@
     },
     "seed": {
      "label": "隨機種子"
+    },
+    "twirl": {
+     "label": "漩渦"
+    },
+    "warpAngle": {
+     "label": "扭曲角度"
     }
    }
   },
@@ -2658,14 +4780,59 @@
    "description": "以六角磚重複平鋪圖層中央，填滿螢幕。",
    "name": "六角平鋪",
    "params": {
+    "alight": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "angle": {
      "label": "角度"
+    },
+    "crop": {
+     "label": "裁切"
+    },
+    "edgeStyle": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "feather": {
+     "label": "羽化"
+    },
+    "fit": {
+     "label": "畫面",
+     "options": [
+      "原始尺寸",
+      "每塊磚內"
+     ]
+    },
+    "lineWidth": {
+     "label": "線寬"
+    },
+    "mask": {
+     "label": "遮罩至圖層"
     },
     "mirror": {
      "label": "鏡像"
     },
+    "offset": {
+     "label": "偏移"
+    },
     "scale": {
      "label": "縮放"
+    },
+    "screenSpace": {
+     "label": "螢幕空間"
+    },
+    "stretch": {
+     "label": "拉伸"
+    },
+    "twirl": {
+     "label": "旋轉"
     }
    }
   },
@@ -2673,6 +4840,14 @@
    "description": "在圖層上鋪滿六角網格，以一至三種顏色填滿，並加入柔和邊緣與間距。",
    "name": "六角陣列",
    "params": {
+    "alight": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準",
+      "圖片"
+     ]
+    },
     "angle": {
      "label": "角度"
     },
@@ -2734,11 +4909,47 @@
    "description": "將圖層放在六角柱的正面與背面。",
    "name": "六角柱",
    "params": {
+    "alElev": {
+     "label": "仰角"
+    },
+    "alLight": {
+     "label": "方向"
+    },
+    "alZ": {
+     "label": "位置 Z"
+    },
+    "alight": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "ambient": {
+     "label": "環境光"
+    },
     "depth": {
      "label": "深度"
     },
+    "glossiness": {
+     "label": "高光銳利度"
+    },
     "light": {
      "label": "光線角度"
+    },
+    "lightColor": {
+     "label": "光線顏色"
+    },
+    "lightHeight": {
+     "label": "光源高度"
+    },
+    "lighting": {
+     "label": "光照",
+     "options": [
+      "經典",
+      "柔和",
+      "直射"
+     ]
     },
     "perspective": {
      "label": "透視"
@@ -2769,10 +4980,65 @@
     },
     "smoothing": {
      "label": "平滑度"
+    },
+    "texAnchor": {
+     "label": "紋理錨點",
+     "options": [
+      "中心",
+      "角落"
+     ]
+    },
+    "texAngle": {
+     "label": "紋理角度"
+    },
+    "texCrop": {
+     "label": "紋理裁切"
+    },
+    "texMirror": {
+     "label": "鏡像"
+    },
+    "texMode": {
+     "label": "紋理",
+     "options": [
+      "符合",
+      "平鋪",
+      "拉伸"
+     ]
+    },
+    "texOffset": {
+     "label": "紋理偏移"
+    },
+    "texRepeatX": {
+     "label": "X軸重複"
+    },
+    "texRepeatY": {
+     "label": "Y軸重複"
+    },
+    "texTwirl": {
+     "label": "漩渦"
+    },
+    "texFit": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "方向 α"
+    },
+    "orientB": {
+     "label": "方向 β"
+    },
+    "orientG": {
+     "label": "方向 γ"
     }
    }
   },
   "highlightshadow": {
+   "aliases": [
+    "亮部與陰影"
+   ],
    "description": "依各像素的亮度還原或增強亮部，並提亮或加深陰影。",
    "name": "亮部與陰影",
    "params": {
@@ -2792,11 +5058,33 @@
    }
   },
   "hollowbox": {
-   "description": "上下開口的方盒：圖層覆蓋外側，內側使用內部顏色。",
+   "description": "內外每一面都貼有圖層的中空盒子。可以隱藏某些面、在面上挖孔或將其向外移動。",
    "name": "中空方盒",
    "params": {
+    "alElev": {
+     "label": "仰角"
+    },
+    "alLight": {
+     "label": "方向"
+    },
+    "alZ": {
+     "label": "位置 Z"
+    },
+    "alight": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "ambient": {
+     "label": "環境光"
+    },
     "depth": {
      "label": "深度"
+    },
+    "glossiness": {
+     "label": "高光銳利度"
     },
     "height": {
      "label": "高度"
@@ -2806,6 +5094,20 @@
     },
     "light": {
      "label": "光線角度"
+    },
+    "lightColor": {
+     "label": "光線顏色"
+    },
+    "lightHeight": {
+     "label": "光源高度"
+    },
+    "lighting": {
+     "label": "光照",
+     "options": [
+      "經典",
+      "柔和",
+      "直射"
+     ]
     },
     "perspective": {
      "label": "透視"
@@ -2834,12 +5136,186 @@
     "smoothing": {
      "label": "平滑度"
     },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "texAnchor": {
+     "label": "紋理錨點",
+     "options": [
+      "中心",
+      "角落"
+     ]
+    },
+    "texAngle": {
+     "label": "紋理角度"
+    },
+    "texCrop": {
+     "label": "紋理裁切"
+    },
+    "texMirror": {
+     "label": "鏡像"
+    },
+    "texMode": {
+     "label": "紋理",
+     "options": [
+      "符合",
+      "平鋪",
+      "拉伸"
+     ]
+    },
+    "texOffset": {
+     "label": "紋理偏移"
+    },
+    "texRepeatX": {
+     "label": "X軸重複"
+    },
+    "texRepeatY": {
+     "label": "Y軸重複"
+    },
     "thickness": {
      "label": "厚度"
     },
     "width": {
      "label": "寬度"
+    },
+    "texTwirl": {
+     "label": "漩渦"
+    },
+    "texFit": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "方向 α"
+    },
+    "orientB": {
+     "label": "方向 β"
+    },
+    "orientG": {
+     "label": "方向 γ"
+    },
+    "outset": {
+     "label": "外移"
+    },
+    "frontSide": {
+     "label": "形狀",
+     "options": [
+      "完整",
+      "隱藏",
+      "方孔",
+      "圓孔",
+      "方形",
+      "圓形"
+     ]
+    },
+    "frontAmount": {
+     "label": "大小"
+    },
+    "frontOutset": {
+     "label": "外移"
+    },
+    "topSide": {
+     "label": "形狀",
+     "options": [
+      "完整",
+      "隱藏",
+      "方孔",
+      "圓孔",
+      "方形",
+      "圓形"
+     ]
+    },
+    "topAmount": {
+     "label": "大小"
+    },
+    "topOutset": {
+     "label": "外移"
+    },
+    "leftSide": {
+     "label": "形狀",
+     "options": [
+      "完整",
+      "隱藏",
+      "方孔",
+      "圓孔",
+      "方形",
+      "圓形"
+     ]
+    },
+    "leftAmount": {
+     "label": "大小"
+    },
+    "leftOutset": {
+     "label": "外移"
+    },
+    "rightSide": {
+     "label": "形狀",
+     "options": [
+      "完整",
+      "隱藏",
+      "方孔",
+      "圓孔",
+      "方形",
+      "圓形"
+     ]
+    },
+    "rightAmount": {
+     "label": "大小"
+    },
+    "rightOutset": {
+     "label": "外移"
+    },
+    "backSide": {
+     "label": "形狀",
+     "options": [
+      "完整",
+      "隱藏",
+      "方孔",
+      "圓孔",
+      "方形",
+      "圓形"
+     ]
+    },
+    "backAmount": {
+     "label": "大小"
+    },
+    "backOutset": {
+     "label": "外移"
+    },
+    "bottomSide": {
+     "label": "形狀",
+     "options": [
+      "完整",
+      "隱藏",
+      "方孔",
+      "圓孔",
+      "方形",
+      "圓形"
+     ]
+    },
+    "bottomAmount": {
+     "label": "大小"
+    },
+    "bottomOutset": {
+     "label": "外移"
+    },
+    "sideStyle": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
+   },
+   "presets": {
+    "open-box": "開口盒子"
    }
   },
   "hsl": {
@@ -2964,11 +5440,21 @@
      "label": "樣式",
      "options": [
       "經典",
-      "保留亮度"
+      "保留亮度",
+      "視訊"
      ]
     },
     "vibrance": {
      "label": "自然飽和度"
+    }
+   }
+  },
+  "hueshift": {
+   "description": "把每種顏色在色輪上轉動同樣的角度，並保持亮度。",
+   "name": "色相偏移",
+   "params": {
+    "hue": {
+     "label": "色相偏移"
     }
    }
   },
@@ -2978,15 +5464,44 @@
    "params": {
     "blur": {
      "label": "強度"
+    },
+    "iterations": {
+     "label": "迭代次數"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
   "innerbulge": {
-   "description": "向外膨脹或向內收縮圖層中央，並保持邊緣位置不變。",
+   "description": "在以中心為圓心、半徑大小的圓內向外膨脹或向內收縮圖層，並保持邊緣位置不變。羽化決定圖層從距離邊緣多遠處開始移動；高斯讓中央均勻放大，衰減更短。",
    "name": "內部收縮／膨脹",
    "params": {
+    "center": {
+     "label": "中心"
+    },
+    "feather": {
+     "label": "羽化"
+    },
+    "gaussian": {
+     "label": "高斯"
+    },
+    "radius": {
+     "label": "半徑"
+    },
     "strength": {
      "label": "強度"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
@@ -2994,14 +5509,38 @@
    "description": "沿圖層不透明部分的內側邊緣加入光暈。",
    "name": "內發光",
    "params": {
+    "blend": {
+     "label": "混合",
+     "options": [
+      "濾色",
+      "正常"
+     ]
+    },
     "blur": {
      "label": "大小"
     },
     "color": {
      "label": "顏色"
     },
+    "corners": {
+     "label": "邊角",
+     "options": [
+      "圓角",
+      "直角"
+     ]
+    },
     "intensity": {
      "label": "強度"
+    },
+    "opacity": {
+     "label": "不透明度"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
@@ -3012,8 +5551,17 @@
     "amount": {
      "label": "數量"
     },
+    "blue": {
+     "label": "藍"
+    },
+    "green": {
+     "label": "綠"
+    },
     "invert_alpha": {
      "label": "反轉透明度"
+    },
+    "red": {
+     "label": "紅"
     }
    }
   },
@@ -3068,6 +5616,20 @@
     "center": {
      "label": "中心"
     },
+    "direction": {
+     "label": "方向",
+     "options": [
+      "順時針",
+      "逆時針"
+     ]
+    },
+    "edgeStyle": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "mirror": {
      "label": "鏡像"
     },
@@ -3077,9 +5639,16 @@
    }
   },
   "lensblur": {
-   "description": "旋轉模糊效果，中心區域保持清晰，越靠近邊緣越模糊。",
+   "description": "旋轉模糊效果，中心區域保持清晰，越靠近邊緣越模糊。模糊設為「縮放」時，改為從中心向外拉伸，並延伸到圖層邊緣之外。",
    "name": "鏡頭模糊",
    "params": {
+    "blur": {
+     "label": "模糊",
+     "options": [
+      "旋轉",
+      "縮放"
+     ]
+    },
     "center": {
      "label": "中心"
     },
@@ -3089,15 +5658,36 @@
     "radius": {
      "label": "半徑"
     },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "sweep": {
      "label": "角度"
     }
    }
   },
   "lensflare": {
-   "description": "在圖片上疊加帶有光暈的亮光。",
-   "name": "光斑",
+   "aliases": [
+    "光斑"
+   ],
+   "description": "在畫面上疊加一道帶星芒、光暈與反射光環的明亮光線。",
+   "name": "鏡頭光暈",
    "params": {
+    "alpha": {
+     "label": "透明度"
+    },
+    "blendMode": {
+     "label": "混合模式",
+     "options": [
+      "正常",
+      "色彩增值",
+      "濾色"
+     ]
+    },
     "brightness": {
      "label": "亮度"
     },
@@ -3107,8 +5697,24 @@
     "color": {
      "label": "顏色"
     },
+    "importProfile": {
+     "label": "匯入設定檔"
+    },
+    "points": {
+     "label": "尖角數"
+    },
     "radius": {
      "label": "半徑"
+    },
+    "shine": {
+     "label": "光澤"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
@@ -3149,8 +5755,21 @@
     "intensity": {
      "label": "強度"
     },
+    "mask": {
+     "label": "遮罩至圖層"
+    },
     "opacity": {
      "label": "不透明度"
+    },
+    "soften": {
+     "label": "柔化"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     },
     "threshold": {
      "label": "臨界值"
@@ -3187,10 +5806,129 @@
     }
    }
   },
+  "lightshadow": {
+   "aliases": [
+    "燈",
+    "重新打光",
+    "投射陰影"
+   ],
+   "description": "新增一盞可在畫面上拖曳的燈。去背的主體會有柔和光暈、邊緣受光，並在地面或牆上投下影子，影子會背向燈光，燈越低影子越長。",
+   "name": "光影",
+   "params": {
+    "behind": {
+     "label": "主體後方"
+    },
+    "brightness": {
+     "label": "亮度"
+    },
+    "color": {
+     "label": "顏色"
+    },
+    "distance": {
+     "label": "燈光距離"
+    },
+    "fade": {
+     "label": "陰影淡出"
+    },
+    "flicker": {
+     "label": "閃爍",
+     "options": [
+      "關閉",
+      "火光",
+      "燈泡",
+      "霓虹"
+     ]
+    },
+    "flickerAmount": {
+     "label": "閃爍幅度"
+    },
+    "flickerSpeed": {
+     "label": "閃爍速度"
+    },
+    "floor": {
+     "label": "地面",
+     "options": [
+      "自動",
+      "手動"
+     ]
+    },
+    "floorAt": {
+     "label": "地面位置"
+    },
+    "glow": {
+     "label": "光暈大小"
+    },
+    "light": {
+     "label": "光線"
+    },
+    "opacity": {
+     "label": "陰影強度"
+    },
+    "seed": {
+     "label": "隨機種子"
+    },
+    "shadow": {
+     "label": "陰影",
+     "options": [
+      "地面",
+      "牆面",
+      "無"
+     ]
+    },
+    "softness": {
+     "label": "陰影柔和度"
+    },
+    "subject": {
+     "label": "主體受光"
+    },
+    "tilt": {
+     "label": "地面傾斜"
+    },
+    "wall": {
+     "label": "牆面距離"
+    }
+   },
+   "presets": {
+    "neon": "霓虹",
+    "sunset": "夕陽",
+    "warm-lamp": "暖色燈光"
+   }
+  },
+  "lightsweep": {
+   "description": "Sweeps a soft band of light across the layer.",
+   "name": "Light Sweep",
+   "params": {
+    "angle": {
+     "label": "角度"
+    },
+    "intensity": {
+     "label": "強度"
+    },
+    "position": {
+     "label": "位置"
+    },
+    "softness": {
+     "label": "柔和度"
+    },
+    "speed": {
+     "label": "速度"
+    },
+    "width": {
+     "label": "寬度"
+    }
+   }
+  },
   "linearrepeat": {
    "description": "動態產生多個圖層副本，沿直線排列。",
    "name": "線性重複",
    "params": {
+    "alight": {
+     "label": "版面",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "copyDelay": {
      "label": "每個副本的延遲"
     },
@@ -3253,11 +5991,18 @@
     },
     "seed": {
      "label": "隨機種子"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
   "linearstreaks": {
-   "description": "沿指定角度移動圖層副本，並混合重疊處，產生直線光痕。",
+   "description": "沿角度滑動圖層的多個複本，並混合重疊處，產生直線光痕。混合設為「關閉」時，圖層維持原樣。複本設為「每個像素」時，會在長度上的每個像素各放一個複本，而不是沿長度分布48個。",
    "name": "線性光痕",
    "params": {
     "alpha": {
@@ -3269,12 +6014,20 @@
     "bias": {
      "label": "偏向"
     },
+    "copies": {
+     "label": "複本",
+     "options": [
+      "間隔分布",
+      "每個像素"
+     ]
+    },
     "mode": {
      "label": "混合",
      "options": [
       "變亮",
       "平均",
-      "變暗"
+      "變暗",
+      "關閉"
      ]
     },
     "reach": {
@@ -3328,8 +6081,14 @@
     "fade": {
      "label": "淡化"
     },
+    "fill": {
+     "label": "填色"
+    },
     "reach": {
      "label": "長度"
+    },
+    "samples": {
+     "label": "取樣數"
     },
     "solidity": {
      "label": "實心度"
@@ -3340,14 +6099,39 @@
    "description": "移除圖層的暗部或亮部。",
    "name": "亮度鍵",
    "params": {
+    "alight": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "high": {
+     "label": "上限臨界值"
+    },
     "invert": {
      "label": "反相"
     },
     "softness": {
      "label": "柔和度"
     },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "threshold": {
      "label": "臨界值"
+    },
+    "weighting": {
+     "label": "模式",
+     "options": [
+      "經典",
+      "明度",
+      "RGB"
+     ]
     }
    }
   },
@@ -3357,6 +6141,13 @@
    "params": {
     "color": {
      "label": "顏色"
+    },
+    "compositing": {
+     "label": "合成",
+     "options": [
+      "印章",
+      "色調"
+     ]
     },
     "gamma": {
      "label": "伽瑪"
@@ -3369,13 +6160,6 @@
     },
     "low": {
      "label": "黑點"
-    },
-    "compositing": {
-     "label": "合成",
-     "options": [
-      "印章",
-      "色調"
-     ]
     }
    }
   },
@@ -3423,15 +6207,50 @@
     "invert": {
      "label": "反相"
     },
-    "softness": {
-     "label": "柔和度"
-    },
     "method": {
      "label": "方法",
      "options": [
       "閾值",
       "侵蝕"
      ]
+    },
+    "softness": {
+     "label": "柔和度"
+    }
+   }
+  },
+  "metaballs": {
+   "aliases": [
+    "團塊",
+    "熔岩燈",
+    "黏液"
+   ],
+   "description": "柔軟的團塊四處飄浮並彼此融合。可用兩種顏色加柔和光線，或在團塊內顯示圖層本身。團塊以外的部分全部透明。",
+   "name": "元球",
+   "params": {
+    "color1": {
+     "label": "顏色1"
+    },
+    "color2": {
+     "label": "顏色2"
+    },
+    "count": {
+     "label": "數量"
+    },
+    "goo": {
+     "label": "融合度"
+    },
+    "light": {
+     "label": "光線"
+    },
+    "radius": {
+     "label": "大小"
+    },
+    "speed": {
+     "label": "速度"
+    },
+    "useLayer": {
+     "label": "以圖層作為顏色"
     }
    }
   },
@@ -3445,19 +6264,6 @@
     "angle": {
      "label": "角度"
     },
-    "center": {
-     "label": "中心"
-    },
-    "style": {
-     "label": "樣式",
-     "options": [
-      "摺疊",
-      "翻轉"
-     ]
-    },
-    "offset": {
-     "label": "位移"
-    },
     "blend": {
      "label": "混合",
      "options": [
@@ -3465,6 +6271,112 @@
       "色彩增值",
       "濾色"
      ]
+    },
+    "center": {
+     "label": "中心"
+    },
+    "cover": {
+     "label": "複本",
+     "options": [
+      "覆蓋上方",
+      "取代",
+      "墊在下方"
+     ]
+    },
+    "offset": {
+     "label": "位移"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "摺疊",
+      "翻轉"
+     ]
+    }
+   }
+  },
+  "monitor3d": {
+   "aliases": [
+    "電腦",
+    "顯示器",
+    "電視"
+   ],
+   "description": "將圖層以原本的顏色顯示在3D螢幕上。可以用手或關鍵影格轉動。支援圖片、影片、文字和群組。",
+   "name": "3D螢幕",
+   "params": {
+    "border": {
+     "label": "邊框"
+    },
+    "brightness": {
+     "label": "外框亮度"
+    },
+    "color": {
+     "label": "外框顏色"
+    },
+    "direction": {
+     "label": "方向",
+     "options": [
+      "自動",
+      "直放",
+      "橫放"
+     ]
+    },
+    "fit": {
+     "label": "圖片",
+     "options": [
+      "填滿",
+      "符合",
+      "延展"
+     ]
+    },
+    "lean": {
+     "label": "向後傾斜"
+    },
+    "light": {
+     "label": "光線角度"
+    },
+    "perspective": {
+     "label": "透視"
+    },
+    "position": {
+     "label": "位置"
+    },
+    "ratio": {
+     "label": "比例"
+    },
+    "reflection": {
+     "label": "反光"
+    },
+    "rotX": {
+     "label": "X軸旋轉"
+    },
+    "rotY": {
+     "label": "Y軸旋轉"
+    },
+    "rotZ": {
+     "label": "Z軸旋轉"
+    },
+    "scale": {
+     "label": "縮放"
+    },
+    "screenColor": {
+     "label": "螢幕顏色"
+    },
+    "shadow": {
+     "label": "陰影"
+    },
+    "shape": {
+     "label": "螢幕形狀",
+     "options": [
+      "與圖片相同",
+      "自訂比例"
+     ]
+    },
+    "softness": {
+     "label": "陰影柔和度"
+    },
+    "stand": {
+     "label": "支架"
     }
    }
   },
@@ -3472,6 +6384,16 @@
    "description": "將圖層分成方塊，並以各方塊的平均顏色填滿。",
    "name": "馬賽克",
    "params": {
+    "average": {
+     "label": "平均",
+     "options": [
+      "方塊",
+      "角落"
+     ]
+    },
+    "cellSize": {
+     "label": "大小"
+    },
     "count": {
      "label": "數量"
     },
@@ -3508,6 +6430,9 @@
     "inset": {
      "label": "內縮／外擴"
     },
+    "legacyCoordinates": {
+     "label": "舊版座標"
+    },
     "offset": {
      "label": "偏移"
     },
@@ -3519,6 +6444,48 @@
     },
     "rotate": {
      "label": "自動旋轉"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    }
+   }
+  },
+  "newsprint": {
+   "aliases": [
+    "報紙",
+    "復古印刷"
+   ],
+   "description": "將畫面印成舊報紙的樣子：紙上的墨點，越暗的地方點越大。切換到CMYK即為四色印刷。「墨水暈染」讓墨跡邊緣不平整，「紙張顆粒」加上紙纖維。",
+   "name": "報紙印刷",
+   "params": {
+    "angle": {
+     "label": "角度"
+    },
+    "bleed": {
+     "label": "墨水暈染"
+    },
+    "cell": {
+     "label": "網點大小"
+    },
+    "contrast": {
+     "label": "對比"
+    },
+    "grain": {
+     "label": "紙張顆粒"
+    },
+    "mode": {
+     "label": "墨色",
+     "options": [
+      "黑白",
+      "CMYK"
+     ]
+    },
+    "paper": {
+     "label": "紙張顏色"
     }
    }
   },
@@ -3561,12 +6528,69 @@
     }
    }
   },
+  "objecttrack": {
+   "aliases": [
+    "物件動態"
+   ],
+   "description": "影片圖層的物件動態：影片會移動並縮放，讓你選擇的物件始終停在畫面中的同一位置。適用於人物、動物、汽車、標誌，以及卡通或動漫角色。點一下「選擇物件」，再在預覽中拖曳框住物件。物件只會在整個片段中追蹤一次並保存結果，預覽和匯出都能立即使用。「縮放」設定物件保持的大小（100%為選擇時的大小），「位置」設定它在畫面中停留的位置，「平滑度」讓動作更平穩。",
+   "name": "物件追蹤",
+   "params": {
+    "position": {
+     "label": "位置"
+    },
+    "smoothing": {
+     "label": "平滑度"
+    },
+    "zoom": {
+     "label": "縮放"
+    }
+   }
+  },
   "octahedron": {
    "description": "將圖層放到八面體的八個面上。",
    "name": "八面體",
    "params": {
+    "alElev": {
+     "label": "仰角"
+    },
+    "alHeight": {
+     "label": "高度"
+    },
+    "alLight": {
+     "label": "方向"
+    },
+    "alZ": {
+     "label": "位置 Z"
+    },
+    "alight": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "ambient": {
+     "label": "環境光"
+    },
+    "glossiness": {
+     "label": "高光銳利度"
+    },
     "light": {
      "label": "光線角度"
+    },
+    "lightColor": {
+     "label": "光線顏色"
+    },
+    "lightHeight": {
+     "label": "光源高度"
+    },
+    "lighting": {
+     "label": "光照",
+     "options": [
+      "經典",
+      "柔和",
+      "直射"
+     ]
     },
     "perspective": {
      "label": "透視"
@@ -3594,6 +6618,58 @@
     },
     "shine": {
      "label": "光澤"
+    },
+    "texAnchor": {
+     "label": "紋理錨點",
+     "options": [
+      "中心",
+      "角落"
+     ]
+    },
+    "texAngle": {
+     "label": "紋理角度"
+    },
+    "texCrop": {
+     "label": "紋理裁切"
+    },
+    "texMirror": {
+     "label": "鏡像"
+    },
+    "texMode": {
+     "label": "紋理",
+     "options": [
+      "符合",
+      "平鋪",
+      "拉伸"
+     ]
+    },
+    "texOffset": {
+     "label": "紋理偏移"
+    },
+    "texRepeatX": {
+     "label": "X軸重複"
+    },
+    "texRepeatY": {
+     "label": "Y軸重複"
+    },
+    "texTwirl": {
+     "label": "漩渦"
+    },
+    "texFit": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "方向 α"
+    },
+    "orientB": {
+     "label": "方向 β"
+    },
+    "orientG": {
+     "label": "方向 γ"
     }
    }
   },
@@ -3601,14 +6677,21 @@
    "description": "移動圖層畫面，超出圖層邊界的部分會從另一側繞回。",
    "name": "位移",
    "params": {
-    "feather": {
-     "label": "羽化"
-    },
     "mask": {
      "label": "遮罩至圖層"
     },
     "offset": {
      "label": "位移"
+    },
+    "seamFeather": {
+     "label": "羽化"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
@@ -3693,13 +6776,13 @@
      "label": "環境光"
     },
     "amount": {
-     "label": "粗糙度"
+     "label": "數量"
+    },
+    "bevel": {
+     "label": "斜角"
     },
     "blend": {
      "label": "混合"
-    },
-    "blur": {
-     "label": "斜角"
     },
     "color": {
      "label": "顏色"
@@ -3720,7 +6803,7 @@
      "label": "強度"
     },
     "light": {
-     "label": "光線顏色"
+     "label": "顏色"
     },
     "refraction": {
      "label": "折射"
@@ -3729,7 +6812,7 @@
      "label": "平滑取樣數"
     },
     "scale": {
-     "label": "粗糙度縮放"
+     "label": "縮放"
     },
     "seed": {
      "label": "種子"
@@ -3748,6 +6831,13 @@
     "specularity": {
      "label": "鏡面反射"
     },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "useLuma": {
      "label": "使用圖層亮度"
     }
@@ -3757,6 +6847,13 @@
    "description": "讓圖層沿指定角度、深度或軌道來回移動。",
    "name": "擺動",
    "params": {
+    "alight": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "angle": {
      "label": "角度"
     },
@@ -3777,11 +6874,41 @@
     "phase": {
      "label": "相位"
     },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "wave": {
      "label": "波形",
      "options": [
       "正弦",
       "三角"
+     ]
+    }
+   }
+  },
+  "outline": {
+   "description": "在圖層形狀外側畫出實心輪廓：顏色決定輪廓顏色，寬度決定以像素計的粗細。",
+   "name": "輪廓",
+   "params": {
+    "color": {
+     "label": "顏色"
+    },
+    "radius": {
+     "label": "寬度"
+    },
+    "rawRadius": {
+     "label": "原始半徑"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "輪廓",
+      "填滿",
+      "色帶"
      ]
     }
    }
@@ -3802,17 +6929,44 @@
     "follow": {
      "label": "跟隨形狀"
     },
+    "frontShadow": {
+     "label": "正面陰影"
+    },
     "progress": {
      "label": "進度"
     },
     "radius": {
      "label": "半徑"
     },
+    "roll": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "rollAlpha": {
+     "label": "透明度"
+    },
     "shadow": {
      "label": "陰影"
     },
     "shine": {
      "label": "光澤"
+    },
+    "space": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
@@ -4134,6 +7288,91 @@
     "twinkle": "閃爍"
    }
   },
+  "phone3d": {
+   "aliases": [
+    "智慧型手機",
+    "行動電話",
+    "樣機"
+   ],
+   "description": "將圖層以原本的顏色顯示在3D手機的螢幕上。可以用手或關鍵影格轉動。支援圖片、影片、文字和群組。",
+   "name": "3D手機",
+   "params": {
+    "border": {
+     "label": "邊框"
+    },
+    "brightness": {
+     "label": "外框亮度"
+    },
+    "camera": {
+     "label": "前置鏡頭"
+    },
+    "color": {
+     "label": "外框顏色"
+    },
+    "direction": {
+     "label": "方向",
+     "options": [
+      "自動",
+      "直放",
+      "橫放"
+     ]
+    },
+    "fit": {
+     "label": "圖片",
+     "options": [
+      "填滿",
+      "符合",
+      "延展"
+     ]
+    },
+    "lean": {
+     "label": "向後傾斜"
+    },
+    "light": {
+     "label": "光線角度"
+    },
+    "perspective": {
+     "label": "透視"
+    },
+    "position": {
+     "label": "位置"
+    },
+    "ratio": {
+     "label": "比例"
+    },
+    "reflection": {
+     "label": "反光"
+    },
+    "rotX": {
+     "label": "X軸旋轉"
+    },
+    "rotY": {
+     "label": "Y軸旋轉"
+    },
+    "rotZ": {
+     "label": "Z軸旋轉"
+    },
+    "scale": {
+     "label": "縮放"
+    },
+    "screenColor": {
+     "label": "螢幕顏色"
+    },
+    "shadow": {
+     "label": "陰影"
+    },
+    "shape": {
+     "label": "螢幕形狀",
+     "options": [
+      "與圖片相同",
+      "自訂比例"
+     ]
+    },
+    "softness": {
+     "label": "陰影柔和度"
+    }
+   }
+  },
   "pixelate": {
    "description": "以圖層為中心建立網格，將圖層變成單色方塊，每個方塊取用其中心的顏色。啟用「螢幕空間」時則以畫面為中心。拉伸、位移和角度可調整網格，暈影會讓方塊邊緣變暗。",
    "name": "像素化",
@@ -4144,8 +7383,28 @@
     "blockSize": {
      "label": "大小"
     },
+    "centerCell": {
+     "label": "中心格"
+    },
+    "edgeStyle": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "edges": {
+     "label": "邊緣",
+     "options": [
+      "鏡像",
+      "透明"
+     ]
+    },
     "offset": {
      "label": "位移"
+    },
+    "saturation": {
+     "label": "飽和度"
     },
     "screenSpace": {
      "label": "螢幕空間"
@@ -4153,8 +7412,81 @@
     "stretch": {
      "label": "拉伸"
     },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "threshold": {
+     "label": "臨界值"
+    },
     "vignette": {
      "label": "暈影"
+    }
+   }
+  },
+  "pixelsort": {
+   "description": "沿列、欄或某個角度尋找符合閾值遮罩的像素段，並依亮度、色相、飽和度或 RGB 色版就地排序每一段。",
+   "name": "像素排序",
+   "params": {
+    "amount": {
+     "label": "數量"
+    },
+    "angle": {
+     "label": "角度"
+    },
+    "direction": {
+     "label": "方向",
+     "options": [
+      "水平",
+      "垂直",
+      "角度"
+     ]
+    },
+    "jitter": {
+     "label": "列抖動"
+    },
+    "lower": {
+     "label": "下限閾值"
+    },
+    "maskMode": {
+     "label": "遮罩模式",
+     "options": [
+      "內部",
+      "外部"
+     ]
+    },
+    "maxSpan": {
+     "label": "最大跨度"
+    },
+    "order": {
+     "label": "順序",
+     "options": [
+      "遞增",
+      "遞減"
+     ]
+    },
+    "seed": {
+     "label": "隨機種子"
+    },
+    "showMask": {
+     "label": "顯示遮罩"
+    },
+    "sortBy": {
+     "label": "排序依據",
+     "options": [
+      "亮度",
+      "色相",
+      "飽和度",
+      "紅",
+      "綠",
+      "藍"
+     ]
+    },
+    "upper": {
+     "label": "上限閾值"
     }
    }
   },
@@ -4244,17 +7576,46 @@
    }
   },
   "polar": {
-   "description": "將圖層繞中心彎曲，把直線變成圓形，或將圓形展開成直線。",
+   "description": "將圖層繞中心彎曲，把直線變成圓形，或將圓形展開成直線。版面決定圖層的哪一條邊匯聚到中心。",
    "name": "極座標",
    "params": {
     "amount": {
      "label": "插值"
+    },
+    "angle": {
+     "label": "角度"
     },
     "direction": {
      "label": "類型",
      "options": [
       "直角座標轉極座標",
       "極座標轉直角座標"
+     ]
+    },
+    "middle": {
+     "label": "版面",
+     "options": [
+      "頂邊在中心",
+      "底邊在中心"
+     ]
+    },
+    "mirror": {
+     "label": "鏡像"
+    },
+    "radius": {
+     "label": "半徑"
+    },
+    "repeat": {
+     "label": "重複"
+    },
+    "scale": {
+     "label": "縮放"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
      ]
     }
    }
@@ -4266,28 +7627,8 @@
     "angle": {
      "label": "角度"
     },
-    "angleChannel": {
-     "label": "角度來源",
-     "options": [
-      "紅",
-      "綠",
-      "藍",
-      "亮度",
-      "透明度"
-     ]
-    },
     "center": {
      "label": "中心"
-    },
-    "distanceChannel": {
-     "label": "距離來源",
-     "options": [
-      "紅",
-      "綠",
-      "藍",
-      "亮度",
-      "透明度"
-     ]
     },
     "edges": {
      "label": "邊緣",
@@ -4304,8 +7645,71 @@
     "invert": {
      "label": "反轉"
     },
+    "phi": {
+     "label": "φ",
+     "options": [
+      "Lum",
+      "R",
+      "G",
+      "B",
+      "透明度"
+     ]
+    },
     "reach": {
      "label": "向內／向外"
+    },
+    "rho": {
+     "label": "ρ",
+     "options": [
+      "Lum",
+      "R",
+      "G",
+      "B",
+      "透明度"
+     ]
+    }
+   }
+  },
+  "popcorn": {
+   "aliases": [
+    "彈出",
+    "貼圖彈出"
+   ],
+   "description": "圖層的複本在隨機位置一個接一個彈出，每個都帶著彈跳放大和些微傾斜，直到填滿區域，然後重新開始。適合加在字詞、貼圖或圖片上。",
+   "name": "爆米花",
+   "params": {
+    "area": {
+     "label": "區域"
+    },
+    "bounce": {
+     "label": "彈跳"
+    },
+    "count": {
+     "label": "數量"
+    },
+    "hold": {
+     "label": "循環前停留"
+    },
+    "interval": {
+     "label": "彈出間隔"
+    },
+    "loop": {
+     "label": "循環"
+    },
+    "popTime": {
+     "label": "彈出時長"
+    },
+    "seed": {
+     "label": "隨機種子"
+    },
+    "sizeVariance": {
+     "label": "大小變化"
+    },
+    "spin": {
+     "label": "彈出時旋轉"
+    },
+    "tilt": {
+     "label": "傾斜"
     }
    }
   },
@@ -4318,6 +7722,13 @@
     },
     "offset": {
      "label": "位移"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
@@ -4358,6 +7769,14 @@
     },
     "shrink": {
      "label": "縮小"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準",
+      "標準"
+     ]
     },
     "wave": {
      "label": "波形",
@@ -4416,14 +7835,50 @@
    "description": "將圖層放到四角錐的各個面上。",
    "name": "金字塔",
    "params": {
+    "alElev": {
+     "label": "仰角"
+    },
+    "alLight": {
+     "label": "方向"
+    },
+    "alZ": {
+     "label": "位置 Z"
+    },
+    "alight": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "ambient": {
+     "label": "環境光"
+    },
     "base": {
      "label": "底邊"
+    },
+    "glossiness": {
+     "label": "高光銳利度"
     },
     "height": {
      "label": "高度"
     },
     "light": {
      "label": "光線角度"
+    },
+    "lightColor": {
+     "label": "光線顏色"
+    },
+    "lightHeight": {
+     "label": "光源高度"
+    },
+    "lighting": {
+     "label": "光照",
+     "options": [
+      "經典",
+      "柔和",
+      "直射"
+     ]
     },
     "perspective": {
      "label": "透視"
@@ -4448,18 +7903,99 @@
     },
     "shine": {
      "label": "光澤"
+    },
+    "texAnchor": {
+     "label": "紋理錨點",
+     "options": [
+      "中心",
+      "角落"
+     ]
+    },
+    "texAngle": {
+     "label": "紋理角度"
+    },
+    "texCrop": {
+     "label": "紋理裁切"
+    },
+    "texMirror": {
+     "label": "鏡像"
+    },
+    "texMode": {
+     "label": "紋理",
+     "options": [
+      "符合",
+      "平鋪",
+      "拉伸"
+     ]
+    },
+    "texOffset": {
+     "label": "紋理偏移"
+    },
+    "texRepeatX": {
+     "label": "X軸重複"
+    },
+    "texRepeatY": {
+     "label": "Y軸重複"
+    },
+    "texTwirl": {
+     "label": "漩渦"
+    },
+    "texFit": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "方向 α"
+    },
+    "orientB": {
+     "label": "方向 β"
+    },
+    "orientG": {
+     "label": "方向 γ"
+    }
+   }
+  },
+  "quickshake": {
+   "aliases": [
+    "鏡頭抖動",
+    "手持"
+   ],
+   "description": "讓圖層像手持攝影機一樣抖動，並帶一點轉動。邊緣以鏡像畫面填滿，不會露出背景。",
+   "name": "快速抖動",
+   "params": {
+    "intensity": {
+     "label": "強度"
+    },
+    "speed": {
+     "label": "速度"
     }
    }
   },
   "radialblur": {
-   "description": "沿中心點向外的射線平均取樣，套用強度可調的放射狀縮放模糊。",
+   "aliases": [
+    "放射狀模糊"
+   ],
+   "description": "沿中心點向外的射線平均取樣，套用強度可調的放射狀縮放模糊。開啟「自適應」時，條紋會隨離中心的距離變長；關閉時，所有條紋長度相同。",
    "name": "縮放模糊",
    "params": {
-    "amount": {
-     "label": "強度"
+    "adaptive": {
+     "label": "自適應"
     },
     "center": {
      "label": "中心"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "zoom": {
+     "label": "強度"
     }
    }
   },
@@ -4467,6 +8003,13 @@
    "description": "從指定點在圖層不透明的部分繪製實心放射光線。",
    "name": "放射光線",
    "params": {
+    "alight": {
+     "label": "版面",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "alpha": {
      "label": "透明度"
     },
@@ -4474,7 +8017,7 @@
      "label": "角度"
     },
     "center": {
-     "label": "中心"
+     "label": "位置"
     },
     "color": {
      "label": "顏色"
@@ -4491,6 +8034,13 @@
    "description": "動態產生多個圖層複本，並排列成圓形。",
    "name": "放射狀重複",
    "params": {
+    "alight": {
+     "label": "版面",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "angle": {
      "label": "角度"
     },
@@ -4563,6 +8113,13 @@
     "seed": {
      "label": "種子"
     },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "sweep": {
      "label": "掃掠角度"
     }
@@ -4581,16 +8138,26 @@
     "fade": {
      "label": "淡化"
     },
+    "fill": {
+     "label": "填色"
+    },
     "light": {
      "label": "光線"
     },
     "reach": {
-     "label": "長度"
+     "label": "大小"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
   "radialwipe": {
-   "description": "從起始角度繞中心掃過並隱藏扇形區域，如同時鐘指針。「進度」控制掃過的角度，「數量」沿圓周重複扇形，「雙向」則朝兩側掃過。為進度製作動畫即可建立轉場。",
+   "description": "從起始角度繞中心掃過，像時鐘指針一樣隱藏圖層的扇形區域。進度是掃過的角度，數量沿圓周重複扇形，「雙向」則朝兩個方向掃過。為進度加入動畫即可做出轉場。扇形設為「精確」時會保留數量的小數，最後一個扇形因此較窄；羽化則柔化每個扇形的兩側。",
    "name": "放射狀擦除",
    "params": {
     "center": {
@@ -4615,6 +8182,16 @@
     },
     "start": {
      "label": "起始角度"
+    },
+    "symmetricFeather": {
+     "label": "對稱羽化"
+    },
+    "wedges": {
+     "label": "扇形",
+     "options": [
+      "完整",
+      "精確"
+     ]
     }
    }
   },
@@ -4636,6 +8213,13 @@
     },
     "speed": {
      "label": "速度"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
@@ -4667,14 +8251,43 @@
    "description": "將圖層畫面擠出成立體方塊，側面採用內部顏色。",
    "name": "點陣擠出",
    "params": {
+    "alElev": {
+     "label": "仰角"
+    },
+    "alLight": {
+     "label": "方向"
+    },
+    "alZ": {
+     "label": "位置 Z"
+    },
+    "ambient": {
+     "label": "環境光"
+    },
     "depth": {
      "label": "深度"
+    },
+    "glossiness": {
+     "label": "高光銳利度"
     },
     "interior": {
      "label": "內部顏色"
     },
     "light": {
      "label": "光線角度"
+    },
+    "lightColor": {
+     "label": "光線顏色"
+    },
+    "lightHeight": {
+     "label": "光源高度"
+    },
+    "lighting": {
+     "label": "光照",
+     "options": [
+      "經典",
+      "柔和",
+      "直射"
+     ]
     },
     "perspective": {
      "label": "透視"
@@ -4699,6 +8312,38 @@
     },
     "shine": {
      "label": "光澤"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "widthRatio": {
+     "label": "寬度"
+    },
+    "heightRatio": {
+     "label": "高度"
+    },
+    "fade": {
+     "label": "漸變"
+    },
+    "mixStyle": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "interiorMix": {
+     "label": "內側"
+    },
+    "fadeColor": {
+     "label": "漸變顏色"
+    },
+    "rounded": {
+     "label": "圓角邊緣"
     }
    },
    "shortcuts": {
@@ -4736,6 +8381,13 @@
     },
     "scale": {
      "label": "縮放"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
@@ -4752,8 +8404,18 @@
     "color": {
      "label": "顏色"
     },
+    "grown": {
+     "label": "縮放"
+    },
     "intensity": {
      "label": "強度"
+    },
+    "look": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     },
     "reach": {
      "label": "長度"
@@ -4774,14 +8436,24 @@
    }
   },
   "reorient360": {
+   "aliases": [
+    "360°球體重新定向"
+   ],
    "description": "在球體內旋轉360°全景圖層，以調平地平線或改變正面方向。",
-   "name": "360°球體重新定向",
+   "name": "360º球體重新定向",
    "params": {
     "pitch": {
      "label": "俯仰"
     },
     "roll": {
      "label": "翻滾"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     },
     "yaw": {
      "label": "偏航"
@@ -4806,6 +8478,13 @@
     },
     "scale": {
      "label": "縮放"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     },
     "time": {
      "label": "時間"
@@ -4885,6 +8564,13 @@
     "start": {
      "label": "起點"
     },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "tangent": {
      "label": "切線"
     }
@@ -4894,17 +8580,31 @@
    "description": "以另一種顏色取代指定顏色。透明度控制取代強度；鎖定亮度可保留原始明暗。",
    "name": "取代顏色",
    "params": {
+    "alight": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "alpha": {
      "label": "透明度"
     },
     "choke": {
      "label": "收縮"
     },
-    "feather": {
-     "label": "羽化"
-    },
     "lockLuminance": {
      "label": "鎖定亮度"
+    },
+    "match": {
+     "label": "比對",
+     "options": [
+      "RGB",
+      "色度"
+     ]
+    },
+    "softness": {
+     "label": "羽化"
     },
     "source": {
      "label": "取代顏色"
@@ -4912,7 +8612,7 @@
     "target": {
      "label": "新顏色"
     },
-    "threshold": {
+    "tolerance": {
      "label": "閾值"
     }
    }
@@ -4964,7 +8664,7 @@
    }
   },
   "rgbsplit": {
-   "description": "分離紅、綠、藍色通道：中心通道保持不動，另外兩個通道沿角度向相反方向偏移。亮色會相加偏移的顏色，暗色保留實色，遮罩只保留三者重疊處，明度則依亮度決定邊緣色的不透明度。",
+   "description": "分離紅、綠、藍色通道：中心通道保持不動，另外兩個通道沿角度朝相反方向偏移。「亮色」會相加偏移的顏色，「暗色」保留實色，「遮罩」只保留三者重疊處，「明度」則讓邊緣色越亮越不透明。「平均」讓每個點的不透明度等於覆蓋它的通道所占比例。",
    "name": "RGB分離",
    "params": {
     "angle": {
@@ -4978,17 +8678,25 @@
       "B"
      ]
     },
-    "mode": {
+    "split": {
      "label": "模式",
      "options": [
       "亮色",
       "暗色",
       "遮罩",
-      "明度"
+      "明度",
+      "明度透明度"
      ]
     },
     "strength": {
      "label": "強度"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
@@ -4996,20 +8704,14 @@
    "description": "在圖層不透明的部分繪製寬度變化的扭轉緞帶；為相位製作動畫可讓緞帶流動，也可從圖層中挖空緞帶。",
    "name": "緞帶",
    "params": {
-    "angle": {
-     "label": "角度"
+    "amplitude": {
+     "label": "幅度"
     },
     "color": {
      "label": "顏色"
     },
-    "frequency": {
-     "label": "頻率"
-    },
-    "magnitude": {
-     "label": "幅度"
-    },
-    "offset": {
-     "label": "偏移"
+    "legacy": {
+     "label": "舊版座標"
     },
     "phase": {
      "label": "相位"
@@ -5017,16 +8719,106 @@
     "punch": {
      "label": "挖空"
     },
-    "smoothing": {
+    "shift": {
+     "label": "偏移"
+    },
+    "soften": {
      "label": "平滑"
+    },
+    "tilt": {
+     "label": "角度"
     },
     "tint": {
      "label": "色調"
     },
     "tintAmount": {
-     "label": "色調強度"
+     "label": "染色顏色"
+    },
+    "waves": {
+     "label": "頻率"
     },
     "width": {
+     "label": "寬度"
+    }
+   }
+  },
+  "ring": {
+   "description": "把圖層包在一個平面環上，像一段短管，帶光照和深度。",
+   "name": "環",
+   "params": {
+    "alZ": {
+     "label": "位置 Z"
+    },
+    "ambient": {
+     "label": "環境光"
+    },
+    "height": {
+     "label": "長度"
+    },
+    "intensity": {
+     "label": "光線強度"
+    },
+    "lightColor": {
+     "label": "顏色"
+    },
+    "lightDepth": {
+     "label": "仰角"
+    },
+    "lightDir": {
+     "label": "方向"
+    },
+    "orientA": {
+     "label": "方向 α"
+    },
+    "orientB": {
+     "label": "方向 β"
+    },
+    "orientG": {
+     "label": "方向 γ"
+    },
+    "position": {
+     "label": "位置"
+    },
+    "radius": {
+     "label": "半徑"
+    },
+    "rotX": {
+     "label": "X軸旋轉"
+    },
+    "rotY": {
+     "label": "Y軸旋轉"
+    },
+    "rotZ": {
+     "label": "Z軸旋轉"
+    },
+    "scale": {
+     "label": "縮放"
+    },
+    "shine": {
+     "label": "光澤"
+    },
+    "smoothing": {
+     "label": "平滑度"
+    },
+    "spec": {
+     "label": "鏡面反射"
+    },
+    "texAngle": {
+     "label": "紋理角度"
+    },
+    "texCrop": {
+     "label": "裁切"
+    },
+    "texMirror": {
+     "label": "鏡像"
+    },
+    "texRepeatX": {
+     "label": "X軸重複"
+    },
+    "texRepeatY": {
+     "label": "Y軸重複"
+    },
+    "thickness": {
      "label": "寬度"
     }
    }
@@ -5056,20 +8848,35 @@
     "blur": {
      "label": "邊框"
     },
+    "detail": {
+     "label": "細節"
+    },
     "evolution": {
      "label": "演變"
+    },
+    "inside": {
+     "label": "保留內部"
     },
     "octaves": {
      "label": "倍頻層數"
     },
-    "roughness": {
-     "label": "粗糙度"
-    },
-    "scale": {
-     "label": "縮放"
-    },
     "seed": {
      "label": "隨機種子"
+    },
+    "strength": {
+     "label": "強度"
+    }
+   }
+  },
+  "saturationvibrance": {
+   "description": "讓顏色更濃或更淡。自然飽和度溫和地增強暗淡的顏色，不動已經鮮豔的顏色。",
+   "name": "飽和度 / 自然飽和度",
+   "params": {
+    "saturation": {
+     "label": "飽和度"
+    },
+    "vibrance": {
+     "label": "自然飽和度"
     }
    }
   },
@@ -5355,11 +9162,18 @@
    "description": "使用3x3鄰近像素套用遮色片銳利化，強化細節。",
    "name": "銳利化",
    "params": {
-    "amount": {
-     "label": "強度"
-    },
     "radius": {
      "label": "半徑"
+    },
+    "sharpness": {
+     "label": "強度"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
@@ -5414,6 +9228,14 @@
     },
     "starSize": {
      "label": "大小"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "方塊",
+      "圓形"
+     ]
     }
    }
   },
@@ -5436,11 +9258,29 @@
     "angle": {
      "label": "光源角度"
     },
+    "angle_d": {
+     "label": "漫射角度"
+    },
+    "angle_s": {
+     "label": "鏡面反射角度"
+    },
     "blur": {
-     "label": "大小"
+     "label": "半徑"
+    },
+    "color_d": {
+     "label": "漫射顏色"
+    },
+    "color_s": {
+     "label": "鏡面反射顏色"
     },
     "depth": {
      "label": "深度"
+    },
+    "elevation_d": {
+     "label": "漫射仰角"
+    },
+    "elevation_s": {
+     "label": "鏡面反射仰角"
     },
     "highlight": {
      "label": "亮部"
@@ -5448,8 +9288,24 @@
     "intensity": {
      "label": "強度"
     },
+    "intensity_d": {
+     "label": "漫射強度"
+    },
+    "intensity_s": {
+     "label": "鏡面反射強度"
+    },
     "shadow": {
      "label": "陰影"
+    },
+    "spec": {
+     "label": "鏡面反射係數"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
@@ -5472,9 +9328,6 @@
     "blend": {
      "label": "混合"
     },
-    "blur": {
-     "label": "大小"
-    },
     "brightness": {
      "label": "亮度"
     },
@@ -5484,14 +9337,34 @@
     "contrast": {
      "label": "對比"
     },
+    "diffusion": {
+     "label": "擴散"
+    },
+    "falloff": {
+     "label": "衰減",
+     "options": [
+      "均勻",
+      "圖層"
+     ]
+    },
+    "highlightRolloff": {
+     "label": "亮部衰減"
+    },
     "highlights": {
      "label": "亮部"
     },
     "opacity": {
-     "label": "不透明度"
+     "label": "Alpha"
     },
     "outside": {
      "label": "外側光暈"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
@@ -5542,15 +9415,87 @@
     }
    }
   },
+  "spectralmap": {
+   "description": "依亮度用三種顏色的光譜為畫面重新上色。重複讓它循環更多次，相位讓它平移，收緊讓每條色帶變寬。",
+   "name": "光譜對應",
+   "params": {
+    "alpha": {
+     "label": "Alpha"
+    },
+    "blueColor": {
+     "label": "顏色3"
+    },
+    "greenColor": {
+     "label": "顏色2"
+    },
+    "phase": {
+     "label": "相位"
+    },
+    "redColor": {
+     "label": "顏色1"
+    },
+    "repeat": {
+     "label": "重複"
+    },
+    "reverse": {
+     "label": "反轉"
+    },
+    "saturation": {
+     "label": "飽和度"
+    },
+    "scaleBrightness": {
+     "label": "縮放亮度"
+    },
+    "squeeze": {
+     "label": "擠壓"
+    }
+   }
+  },
   "spherize": {
    "description": "以前方投影或等距長方形紋理將圖層包覆在球面上。",
    "name": "球面化",
    "params": {
+    "alElev": {
+     "label": "仰角"
+    },
+    "alLight": {
+     "label": "方向"
+    },
+    "alZ": {
+     "label": "位置 Z"
+    },
+    "alight": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "ambient": {
+     "label": "環境光"
+    },
     "coverage": {
      "label": "覆蓋範圍"
     },
+    "glossiness": {
+     "label": "高光銳利度"
+    },
     "light": {
      "label": "光源角度"
+    },
+    "lightColor": {
+     "label": "光線顏色"
+    },
+    "lightHeight": {
+     "label": "光源高度"
+    },
+    "lighting": {
+     "label": "光照",
+     "options": [
+      "經典",
+      "柔和",
+      "直射"
+     ]
     },
     "perspective": {
      "label": "透視"
@@ -5585,6 +9530,58 @@
     },
     "shine": {
      "label": "光澤"
+    },
+    "texAnchor": {
+     "label": "紋理錨點",
+     "options": [
+      "中心",
+      "角落"
+     ]
+    },
+    "texAngle": {
+     "label": "紋理角度"
+    },
+    "texCrop": {
+     "label": "紋理裁切"
+    },
+    "texMirror": {
+     "label": "鏡像"
+    },
+    "texMode": {
+     "label": "紋理",
+     "options": [
+      "符合",
+      "平鋪",
+      "拉伸"
+     ]
+    },
+    "texOffset": {
+     "label": "紋理偏移"
+    },
+    "texRepeatX": {
+     "label": "X軸重複"
+    },
+    "texRepeatY": {
+     "label": "Y軸重複"
+    },
+    "texTwirl": {
+     "label": "漩渦"
+    },
+    "texFit": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "方向 α"
+    },
+    "orientB": {
+     "label": "方向 β"
+    },
+    "orientG": {
+     "label": "方向 γ"
     }
    }
   },
@@ -5614,6 +9611,13 @@
    "params": {
     "rpm": {
      "label": "每分鐘轉數"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
@@ -5623,6 +9627,13 @@
    "params": {
     "center": {
      "label": "中心"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     },
     "sweep": {
      "label": "角度"
@@ -5684,8 +9695,11 @@
    }
   },
   "splittone": {
+   "aliases": [
+    "分離色調"
+   ],
    "description": "分別為陰影和亮部染上不同色相，同時保留黑白與亮度。陰影階調會彎曲亮度曲線，亮部階調會調整亮部顏色的起始位置。漸層對應樣式僅依像素亮度指定顏色。",
-   "name": "分離色調",
+   "name": "熱色",
    "params": {
     "highlightAmount": {
      "label": "亮部強度"
@@ -5727,7 +9741,14 @@
     "feather": {
      "label": "羽化"
     },
-    "saturation": {
+    "grey": {
+     "label": "灰階",
+     "options": [
+      "HD",
+      "SD"
+     ]
+    },
+    "sat": {
      "label": "飽和度"
     },
     "threshold": {
@@ -5735,8 +9756,100 @@
     }
    }
   },
+  "spritecontroller": {
+   "aliases": [
+    "Sprite Controller",
+    "搖桿",
+    "遊戲角色"
+   ],
+   "description": "把圖片圖層變成 2D 遊戲角色。點選「開啟控制器」，為它設定站立不動以及向上、向下、向左、向右行走的精靈，然後點「錄製」，用搖桿操控（電腦上用方向鍵或 WASD，按 Shift 跑步）。角色以自己的速度行走，單位為像素/秒，路徑會儲存為位置關鍵影格，因此可以像其他動態一樣播放和匯出。移動時會自動播放對應的精靈。「跑步」和「衝刺」提供更快的速度，2D 碰撞體的牆會擋住角色。",
+   "name": "2D精靈控制器",
+   "params": {
+    "directions": {
+     "label": "方向",
+     "options": [
+      "上、下、左、右",
+      "僅左右",
+      "僅關鍵影格"
+     ]
+    },
+    "hitSize": {
+     "label": "碰撞大小"
+    },
+    "moveFrom": {
+     "label": "移動來源"
+    },
+    "pixelArt": {
+     "label": "清晰像素"
+    },
+    "run": {
+     "label": "跑步"
+    },
+    "runSpeed": {
+     "label": "跑步速度"
+    },
+    "sprint": {
+     "label": "衝刺"
+    },
+    "sprintSpeed": {
+     "label": "衝刺速度"
+    },
+    "stopped": {
+     "label": "停下時",
+     "options": [
+      "朝向最後方向",
+      "待機"
+     ]
+    },
+    "walkSpeed": {
+     "label": "行走速度"
+    }
+   }
+  },
+  "spritecorruption": {
+   "description": "將角色或圖層撕裂成閃爍的水平切片，帶有 RGB 色版分離、交換或反相的區塊、鏡像條帶，以及突發的靜態雜訊。",
+   "name": "精靈損壞",
+   "params": {
+    "blockSize": {
+     "label": "區塊大小"
+    },
+    "blocks": {
+     "label": "區塊"
+    },
+    "burst": {
+     "label": "突發"
+    },
+    "channelSplit": {
+     "label": "色版分離"
+    },
+    "density": {
+     "label": "密度"
+    },
+    "offsetMax": {
+     "label": "最大偏移"
+    },
+    "offsetMin": {
+     "label": "最小偏移"
+    },
+    "pixelSnap": {
+     "label": "像素對齊"
+    },
+    "rate": {
+     "label": "速率"
+    },
+    "seed": {
+     "label": "隨機種子"
+    },
+    "slices": {
+     "label": "切片"
+    },
+    "staticAmount": {
+     "label": "靜態雜訊"
+    }
+   }
+  },
   "squeeze": {
-   "description": "強度為正時向內擠壓圖層中央，為負時向外凸出。舊版可保留舊專案的形狀。",
+   "description": "強度為正時向內擠壓圖層中央，為負時向外凸出。「舊版」可保留舊專案的形狀，「沙漏」還會把上下兩邊的中段往外推。",
    "name": "擠壓",
    "params": {
     "amount": {
@@ -5746,7 +9859,23 @@
      "label": "形狀",
      "options": [
       "擠壓／膨脹",
-      "舊版"
+      "舊版",
+      "沙漏"
+     ]
+    }
+   }
+  },
+  "stabilizer": {
+   "description": "穩定抖動的影片圖層。選擇低、中或高，片段的鏡頭移動只測量一次並隨專案儲存；之後畫面會反向移動和旋轉以抵消抖動，並只放大到剛好遮住邊緣。級別越高，畫面越穩。",
+   "name": "穩定器",
+   "params": {
+    "stabilization": {
+     "label": "穩定",
+     "options": [
+      "關閉",
+      "低",
+      "中",
+      "高"
      ]
     }
    }
@@ -5781,6 +9910,13 @@
     "color": {
      "label": "顏色"
     },
+    "edgeStyle": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "points": {
      "label": "尖角數"
     },
@@ -5814,14 +9950,91 @@
    }
   },
   "starpolyhedron": {
-   "description": "將圖層套用到由兩個交叉角錐組成的星形上。",
+   "description": "把圖層放在一個星形上，星角在前後兩面隆起成稜，帶光照和深度。",
    "name": "星形多面體",
    "params": {
+    "alAmbient": {
+     "label": "環境光"
+    },
+    "alColor": {
+     "label": "顏色"
+    },
+    "alCrop": {
+     "label": "裁切"
+    },
+    "alMirror": {
+     "label": "鏡像"
+    },
+    "alPos": {
+     "label": "位置"
+    },
+    "alRepeatX": {
+     "label": "X軸重複"
+    },
+    "alRepeatY": {
+     "label": "Y軸重複"
+    },
+    "alScale": {
+     "label": "縮放"
+    },
+    "alShine": {
+     "label": "光澤"
+    },
+    "alTexAngle": {
+     "label": "紋理角度"
+    },
+    "alZ": {
+     "label": "位置 Z"
+    },
+    "ambient": {
+     "label": "環境光"
+    },
+    "glossiness": {
+     "label": "高光銳利度"
+    },
+    "intensity": {
+     "label": "光線強度"
+    },
     "light": {
      "label": "光源角度"
     },
+    "lightColor": {
+     "label": "光線顏色"
+    },
+    "lightDepth": {
+     "label": "仰角"
+    },
+    "lightDir": {
+     "label": "方向"
+    },
+    "lightHeight": {
+     "label": "光源高度"
+    },
+    "lighting": {
+     "label": "光照",
+     "options": [
+      "經典",
+      "柔和",
+      "直射"
+     ]
+    },
+    "orientA": {
+     "label": "方向 α"
+    },
+    "orientB": {
+     "label": "方向 β"
+    },
+    "orientG": {
+     "label": "方向 γ"
+    },
     "perspective": {
      "label": "透視"
+    },
+    "pointLength": {
+     "label": "星角長度"
+    },
+    "points": {
+     "label": "尖角數"
     },
     "position": {
      "label": "位置"
@@ -5846,6 +10059,68 @@
     },
     "shine": {
      "label": "光澤"
+    },
+    "smoothing": {
+     "label": "平滑度"
+    },
+    "spec": {
+     "label": "鏡面反射"
+    },
+    "starDepth": {
+     "label": "深度"
+    },
+    "starSize": {
+     "label": "大小"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "texAnchor": {
+     "label": "紋理錨點",
+     "options": [
+      "中心",
+      "角落"
+     ]
+    },
+    "texAngle": {
+     "label": "紋理角度"
+    },
+    "texCrop": {
+     "label": "紋理裁切"
+    },
+    "texMirror": {
+     "label": "鏡像"
+    },
+    "texMode": {
+     "label": "紋理",
+     "options": [
+      "符合",
+      "平鋪",
+      "拉伸"
+     ]
+    },
+    "texOffset": {
+     "label": "紋理偏移"
+    },
+    "texRepeatX": {
+     "label": "X軸重複"
+    },
+    "texRepeatY": {
+     "label": "Y軸重複"
+    },
+    "texTwirl": {
+     "label": "漩渦"
+    },
+    "texFit": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
@@ -5853,14 +10128,50 @@
    "description": "將圖層裁成星形並賦予深度。",
    "name": "星形稜柱",
    "params": {
+    "alElev": {
+     "label": "仰角"
+    },
+    "alLight": {
+     "label": "方向"
+    },
+    "alZ": {
+     "label": "位置 Z"
+    },
+    "alight": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "ambient": {
+     "label": "環境光"
+    },
     "depth": {
      "label": "深度"
+    },
+    "glossiness": {
+     "label": "高光銳利度"
     },
     "inner": {
      "label": "內半徑"
     },
     "light": {
      "label": "光源角度"
+    },
+    "lightColor": {
+     "label": "光線顏色"
+    },
+    "lightHeight": {
+     "label": "光源高度"
+    },
+    "lighting": {
+     "label": "光照",
+     "options": [
+      "經典",
+      "柔和",
+      "直射"
+     ]
     },
     "perspective": {
      "label": "透視"
@@ -5894,6 +10205,75 @@
     },
     "smoothing": {
      "label": "平滑"
+    },
+    "starStyle": {
+     "label": "樣式",
+     "options": [
+      "平頂",
+      "尖頂"
+     ]
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "texAnchor": {
+     "label": "紋理錨點",
+     "options": [
+      "中心",
+      "角落"
+     ]
+    },
+    "texAngle": {
+     "label": "紋理角度"
+    },
+    "texCrop": {
+     "label": "紋理裁切"
+    },
+    "texMirror": {
+     "label": "鏡像"
+    },
+    "texMode": {
+     "label": "紋理",
+     "options": [
+      "符合",
+      "平鋪",
+      "拉伸"
+     ]
+    },
+    "texOffset": {
+     "label": "紋理偏移"
+    },
+    "texRepeatX": {
+     "label": "X軸重複"
+    },
+    "texRepeatY": {
+     "label": "Y軸重複"
+    },
+    "texTwirl": {
+     "label": "漩渦"
+    },
+    "texFit": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "方向 α"
+    },
+    "orientB": {
+     "label": "方向 β"
+    },
+    "orientG": {
+     "label": "方向 γ"
+    },
+    "rounded": {
+     "label": "圓角邊緣"
     }
    }
   },
@@ -5909,24 +10289,55 @@
     }
    }
   },
+  "streakstrips": {
+   "description": "將圖層切成平行的條帶，並在每條條帶上拉伸影像的一條線，像出錯的掃描。",
+   "name": "條紋拉伸",
+   "params": {
+    "alpha": {
+     "label": "Alpha"
+    },
+    "angle": {
+     "label": "角度"
+    },
+    "count": {
+     "label": "數量"
+    },
+    "maskToLayer": {
+     "label": "依圖層遮罩"
+    },
+    "phase": {
+     "label": "相位"
+    }
+   }
+  },
   "stretch": {
    "description": "沿一條線切開圖層並拉開兩側，將線上的像素拉伸以填滿空隙。",
    "name": "拉伸區段",
    "params": {
-    "angle": {
+    "cutAngle": {
      "label": "角度"
-    },
-    "offset": {
-     "label": "偏移"
     },
     "relative": {
      "label": "以圖層大小為基準"
     },
+    "shift": {
+     "label": "偏移"
+    },
+    "soften": {
+     "label": "融合度"
+    },
+    "span": {
+     "label": "拉伸"
+    },
     "spread": {
      "label": "展開"
     },
-    "stretch": {
-     "label": "拉伸"
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
@@ -5942,6 +10353,13 @@
     },
     "scale": {
      "label": "縮放"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
@@ -5970,8 +10388,24 @@
     "smoothing": {
      "label": "平滑"
     },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "width": {
      "label": "寬度"
+    }
+   }
+  },
+  "strokecolor": {
+   "description": "把圖層的描邊塗成一種顏色：形狀或文字的輪廓，以及繪圖中的每一筆鋼筆與筆刷。",
+   "name": "描邊顏色",
+   "params": {
+    "color": {
+     "label": "顏色"
     }
    }
   },
@@ -5987,12 +10421,19 @@
     },
     "start": {
      "label": "起點"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
   "swing": {
    "description": "讓圖層在兩個角度之間來回旋轉。",
-   "name": "擺動",
+   "name": "擺盪",
    "params": {
     "angle1": {
      "label": "角度1"
@@ -6000,11 +10441,18 @@
     "angle2": {
      "label": "角度2"
     },
-    "frequency": {
+    "freq": {
      "label": "頻率"
     },
     "phase": {
      "label": "相位"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     },
     "wave": {
      "label": "波形",
@@ -6012,6 +10460,89 @@
       "正弦波",
       "三角波"
      ]
+    }
+   }
+  },
+  "tablet3d": {
+   "aliases": [
+    "平板樣機"
+   ],
+   "description": "將圖層以原本的顏色顯示在3D平板的螢幕上。可以用手或關鍵影格轉動。支援圖片、影片、文字和群組。",
+   "name": "3D平板",
+   "params": {
+    "border": {
+     "label": "邊框"
+    },
+    "brightness": {
+     "label": "外框亮度"
+    },
+    "camera": {
+     "label": "前置鏡頭"
+    },
+    "color": {
+     "label": "外框顏色"
+    },
+    "direction": {
+     "label": "方向",
+     "options": [
+      "自動",
+      "直放",
+      "橫放"
+     ]
+    },
+    "fit": {
+     "label": "圖片",
+     "options": [
+      "填滿",
+      "符合",
+      "延展"
+     ]
+    },
+    "lean": {
+     "label": "向後傾斜"
+    },
+    "light": {
+     "label": "光線角度"
+    },
+    "perspective": {
+     "label": "透視"
+    },
+    "position": {
+     "label": "位置"
+    },
+    "ratio": {
+     "label": "比例"
+    },
+    "reflection": {
+     "label": "反光"
+    },
+    "rotX": {
+     "label": "X軸旋轉"
+    },
+    "rotY": {
+     "label": "Y軸旋轉"
+    },
+    "rotZ": {
+     "label": "Z軸旋轉"
+    },
+    "scale": {
+     "label": "縮放"
+    },
+    "screenColor": {
+     "label": "螢幕顏色"
+    },
+    "shadow": {
+     "label": "陰影"
+    },
+    "shape": {
+     "label": "螢幕形狀",
+     "options": [
+      "與圖片相同",
+      "自訂比例"
+     ]
+    },
+    "softness": {
+     "label": "陰影柔和度"
     }
    }
   },
@@ -6063,9 +10594,11 @@
       "低沉",
       "高音",
       "機器人",
-      "尖叫聲",
+      "吱吱聲",
       "打字機",
-      "晶片音樂"
+      "晶片音樂",
+      "骷髏",
+      "自訂聲音"
      ]
     },
     "volume": {
@@ -6132,6 +10665,62 @@
     }
    }
   },
+  "textphysics": {
+   "description": "讓文字在重力作用下掉落，撞到螢幕邊緣、地面或其他圖層時碎裂。預設使用「螢幕邊緣」；選擇「地面」可調整地面高度，選擇「圖層」可與專案中的其他圖層碰撞。",
+   "name": "文字物理",
+   "params": {
+    "bounce": {
+     "label": "彈跳"
+    },
+    "colliderLayer": {
+     "label": "圖層"
+    },
+    "colliderMode": {
+     "label": "碰撞體",
+     "options": [
+      "地面",
+      "圖層",
+      "螢幕邊緣"
+     ]
+    },
+    "fadeAfterImpact": {
+     "label": "淡出"
+    },
+    "fadeDelay": {
+     "label": "淡出延遲"
+    },
+    "fadeDuration": {
+     "label": "淡出時長"
+    },
+    "floorY": {
+     "label": "地面高度"
+    },
+    "friction": {
+     "label": "摩擦"
+    },
+    "gravity": {
+     "label": "重力"
+    },
+    "gravityAngle": {
+     "label": "方向"
+    },
+    "seed": {
+     "label": "種子"
+    },
+    "shatterForce": {
+     "label": "散射力度"
+    },
+    "solidUntilImpact": {
+     "label": "撞擊前保持完整"
+    },
+    "spin": {
+     "label": "旋轉"
+    },
+    "startTime": {
+     "label": "開始時間"
+    }
+   }
+  },
   "textprogress": {
    "description": "依字元、單字或行顯示起點與終點之間的文字，可選擇淡化、滑動、縮放或模糊效果。",
    "name": "文字進度",
@@ -6174,6 +10763,13 @@
     "start": {
      "label": "起點"
     },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "unit": {
      "label": "依據",
      "options": [
@@ -6201,7 +10797,7 @@
      "label": "自訂"
     },
     "charset": {
-     "label": "字元",
+     "label": "字元集",
      "options": [
       "字母",
       "大寫字母",
@@ -6285,7 +10881,7 @@
      "label": "樣式",
      "options": [
       "抖動",
-      "抖動",
+      "顫動",
       "波浪",
       "圓周",
       "搖晃"
@@ -6313,51 +10909,79 @@
     "wobbly": "搖擺"
    }
   },
+  "textspacing": {
+   "description": "調整文字圖層中字母之間與行與行之間的距離。「字元間距」可拉開字母，低於0%時則讓字母更緊密。「行距」設定行與行之間的距離：100%為正常，200%為兩倍。為任一項設定關鍵影格，即可讓間距產生動畫。",
+   "name": "文字間距",
+   "params": {
+    "letterspacing": {
+     "label": "字元間距"
+    },
+    "linespacing": {
+     "label": "行距"
+    }
+   }
+  },
   "texttransform": {
-   "description": "在範圍內移動、縮放、旋轉、淡化字母、單字或行並為其上色。錨點決定縮放與旋轉是以各個部分還是圖層中心為基準。用位移移動範圍，讓變化在文字中依序傳遞。",
+   "description": "在範圍內移動、縮放、旋轉、淡化字母、單字或行並為其上色。錨點決定縮放與旋轉是以各個部分還是圖層中心為基準。用相位移動範圍，讓變化在文字中依序傳遞。",
    "name": "文字變形",
    "params": {
-    "anchor": {
+    "alpha": {
+     "label": "不透明度"
+    },
+    "anchorTo": {
      "label": "錨點",
      "options": [
-      "各部分",
-      "圖層"
+      "圖層",
+      "各部分"
      ]
+    },
+    "curve": {
+     "label": "形狀",
+     "options": [
+      "方形",
+      "平滑",
+      "三角形",
+      "漸強",
+      "漸弱",
+      "圓形"
+     ]
+    },
+    "easeIn": {
+     "label": "緩入"
+    },
+    "easeOut": {
+     "label": "緩出"
     },
     "end": {
      "label": "終點"
     },
-    "offset": {
-     "label": "位移"
+    "fade": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     },
-    "opacity": {
-     "label": "不透明度"
+    "offset": {
+     "label": "相位"
+    },
+    "overlap": {
+     "label": "重疊"
     },
     "position": {
-     "label": "位置"
+     "label": "位移"
     },
     "randomOrder": {
      "label": "隨機順序"
     },
     "rotation": {
-     "label": "旋轉"
+     "label": "角度"
     },
-    "scale": {
+    "scaleBy": {
      "label": "縮放"
     },
     "seed": {
      "label": "種子"
-    },
-    "shape": {
-     "label": "形狀",
-     "options": [
-      "方形",
-      "漸強",
-      "漸弱",
-      "三角形",
-      "圓形",
-      "平滑"
-     ]
     },
     "smoothness": {
      "label": "平滑度"
@@ -6365,15 +10989,33 @@
     "start": {
      "label": "起點"
     },
+    "stretch": {
+     "label": "拉伸"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "tint": {
      "label": "染色"
     },
     "unit": {
-     "label": "依據",
+     "label": "元件",
      "options": [
       "字元",
       "單字",
-      "行"
+      "行",
+      "輪廓"
+     ]
+    },
+    "version": {
+     "label": "範圍",
+     "options": [
+      "舊版",
+      "標準"
      ]
     }
    },
@@ -6403,14 +11045,14 @@
       "加深顏色"
      ]
     },
+    "feather": {
+     "label": "羽化"
+    },
     "invert": {
      "label": "反相"
     },
     "level": {
      "label": "臨界值"
-    },
-    "softness": {
-     "label": "羽化"
     }
    }
   },
@@ -6439,6 +11081,20 @@
     "count": {
      "label": "數量"
     },
+    "edgeStyle": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "edges": {
+     "label": "邊緣",
+     "options": [
+      "鏡像",
+      "透明"
+     ]
+    },
     "offset": {
      "label": "位移"
     },
@@ -6448,20 +11104,33 @@
     "rotation": {
      "label": "旋轉"
     },
+    "screenSpace": {
+     "label": "螢幕空間"
+    },
     "seed": {
      "label": "種子"
     },
     "stretch": {
      "label": "拉伸"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
   "tiles": {
-   "description": "重複圖層以填滿畫面。提高裁切可得到更小的拼貼，並可搭配鏡像、列位移與旋轉。舊版縮放用於保留舊專案的外觀。",
+   "description": "重複圖層以填滿畫面。提高裁切可得到更小的拼貼，並可搭配鏡像、列位移與旋轉。「舊版縮放」可保留舊專案的外觀。「拼貼內縮放」讓每塊拼貼維持圖層大小，並在拼貼內縮放與旋轉畫面。",
    "name": "平鋪",
    "params": {
     "angle": {
      "label": "角度"
+    },
+    "growth": {
+     "label": "取樣內縮"
     },
     "mirror": {
      "label": "鏡像"
@@ -6469,11 +11138,15 @@
     "offset": {
      "label": "位移"
     },
+    "sampleInset": {
+     "label": "取樣內縮"
+    },
     "sizing": {
      "label": "尺寸方式",
      "options": [
       "裁切",
-      "舊版縮放"
+      "舊版縮放",
+      "拼貼內縮放"
      ]
     },
     "vertical": {
@@ -6494,8 +11167,25 @@
     "count": {
      "label": "數量"
     },
+    "edgeStyle": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "edges": {
+     "label": "邊緣",
+     "options": [
+      "鏡像",
+      "透明"
+     ]
+    },
     "offset": {
      "label": "位移"
+    },
+    "screenSpace": {
+     "label": "螢幕空間"
     },
     "seed": {
      "label": "種子"
@@ -6505,6 +11195,13 @@
     },
     "stretch": {
      "label": "拉伸"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
@@ -6520,7 +11217,8 @@
       "MM:SS",
       "MM:SS.hh",
       "SS.hh",
-      "影格"
+      "影格",
+      "MM:SS:FF"
      ]
     },
     "offset": {
@@ -6539,11 +11237,57 @@
    }
   },
   "timequant": {
+   "aliases": [
+    "影格速率"
+   ],
    "description": "讓此圖層以較低的影格速率移動，呈現卡頓或定格動畫的效果。",
-   "name": "影格速率",
+   "name": "時間量化",
    "params": {
     "fps": {
-     "label": "每秒影格數"
+     "label": "每秒步數"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    }
+   }
+  },
+  "timeslice": {
+   "aliases": [
+    "狹縫掃描",
+    "時間置換"
+   ],
+   "description": "將畫面切成條帶或圓環，每一片顯示圖層的不同時刻，使動作在各片之間錯開並拖影。「角度」旋轉條帶，「影格偏移」在時間上移動每一片，「羽化」讓相鄰的片段融合。適用於影片、圖片、文字和形狀。",
+   "name": "時間切片",
+   "params": {
+    "angle": {
+     "label": "角度"
+    },
+    "direction": {
+     "label": "方向",
+     "options": [
+      "從左到右",
+      "從右到左",
+      "從上到下",
+      "從下到上",
+      "從中心向外",
+      "從邊緣向內"
+     ]
+    },
+    "feather": {
+     "label": "羽化"
+    },
+    "frames": {
+     "label": "每片影格數"
+    },
+    "offset": {
+     "label": "影格偏移"
+    },
+    "slices": {
+     "label": "切片數"
     }
    }
   },
@@ -6566,8 +11310,44 @@
    "description": "將圖層環繞成一個圓環。",
    "name": "圓環",
    "params": {
+    "alElev": {
+     "label": "仰角"
+    },
+    "alLight": {
+     "label": "方向"
+    },
+    "alZ": {
+     "label": "位置 Z"
+    },
+    "alight": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "ambient": {
+     "label": "環境光"
+    },
+    "glossiness": {
+     "label": "高光銳利度"
+    },
     "light": {
      "label": "光線角度"
+    },
+    "lightColor": {
+     "label": "光線顏色"
+    },
+    "lightHeight": {
+     "label": "光源高度"
+    },
+    "lighting": {
+     "label": "光照",
+     "options": [
+      "經典",
+      "柔和",
+      "直射"
+     ]
     },
     "perspective": {
      "label": "透視"
@@ -6596,8 +11376,60 @@
     "shine": {
      "label": "光澤"
     },
+    "texAnchor": {
+     "label": "紋理錨點",
+     "options": [
+      "中心",
+      "角落"
+     ]
+    },
+    "texAngle": {
+     "label": "紋理角度"
+    },
+    "texCrop": {
+     "label": "紋理裁切"
+    },
+    "texMirror": {
+     "label": "鏡像"
+    },
+    "texMode": {
+     "label": "紋理",
+     "options": [
+      "符合",
+      "平鋪",
+      "拉伸"
+     ]
+    },
+    "texOffset": {
+     "label": "紋理偏移"
+    },
+    "texRepeatX": {
+     "label": "X軸重複"
+    },
+    "texRepeatY": {
+     "label": "Y軸重複"
+    },
     "thickness": {
      "label": "粗細"
+    },
+    "texTwirl": {
+     "label": "漩渦"
+    },
+    "texFit": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "orientA": {
+     "label": "方向 α"
+    },
+    "orientB": {
+     "label": "方向 β"
+    },
+    "orientG": {
+     "label": "方向 γ"
     }
    }
   },
@@ -6605,6 +11437,9 @@
    "description": "用圖層鋪成一條無盡的隧道，並穿梭其中。相位會沿著隧道長度移動紋理。",
    "name": "隧道",
    "params": {
+    "depth": {
+     "label": "深度"
+    },
     "fog": {
      "label": "霧氣"
     },
@@ -6635,8 +11470,22 @@
     "speed": {
      "label": "速度"
     },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "twist": {
      "label": "扭轉"
+    },
+    "wrapStyle": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
@@ -6644,6 +11493,13 @@
    "description": "以平滑的碎形雜訊填滿圖層的不透明部分，可做出雲、煙或亮度對應圖。",
    "name": "紊流",
    "params": {
+    "alight": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "alpha": {
      "label": "Alpha"
     },
@@ -6696,6 +11552,13 @@
     },
     "stretch": {
      "label": "拉伸"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
@@ -6703,6 +11566,9 @@
    "description": "以平滑的碎形雜訊推動圖層，可做出火焰、水波、熱浪扭曲或粗糙自然的邊緣。",
    "name": "紊流位移",
    "params": {
+    "axes": {
+     "label": "樣式"
+    },
     "bias": {
      "label": "偏移量"
     },
@@ -6719,6 +11585,9 @@
     "evolution": {
      "label": "演變"
     },
+    "legacy": {
+     "label": "舊版座標"
+    },
     "octaves": {
      "label": "疊代層數"
     },
@@ -6731,26 +11600,53 @@
     "scale": {
      "label": "縮放"
     },
+    "screenSpace": {
+     "label": "螢幕空間"
+    },
     "seed": {
      "label": "種子"
+    },
+    "singleAxis": {
+     "label": "單軸"
     },
     "strength": {
      "label": "強度"
     },
     "stretch": {
      "label": "拉伸"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
   "twirl": {
-   "description": "像漩渦一樣繞著中心扭轉圖層，中央最強，到半徑處（圖層大小的比例）逐漸消失。強度為負值時反向扭轉。",
+   "description": "像漩渦一樣繞著中心扭轉圖層，中央最強，到半徑處（圖層大小的比例）逐漸消失。強度為負值時反向扭轉。測量基準設為「畫面」時，半徑改以畫面大小的比例計算，扭轉也會平順地減弱。",
    "name": "漩渦",
    "params": {
     "center": {
      "label": "中心"
     },
+    "edgeStyle": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "radius": {
      "label": "半徑"
+    },
+    "reach": {
+     "label": "測量基準",
+     "options": [
+      "圖層",
+      "畫面"
+     ]
     },
     "strength": {
      "label": "強度"
@@ -6758,20 +11654,87 @@
    }
   },
   "unsharpmask": {
-   "description": "將圖層與其模糊複本之間的差異加回去，藉此銳利化。強度決定模糊範圍有多大，數量決定加回多少，臨界值高於 50% 時會忽略細微差異。",
+   "description": "將圖層與其模糊複本之間的差異加回去，藉此銳利化。強度決定模糊範圍有多大，數量決定加回多少，臨界值高於50%時會略過細微差異。遮罩顏色設為「紅色」時，凡亮度與模糊複本的差距大於臨界值超出50%部分的地方，都會以紅色顯示遮罩。",
    "name": "遮色片銳利化",
    "params": {
     "amount": {
      "label": "數量"
     },
-    "radius": {
+    "blurRadius": {
      "label": "強度"
+    },
+    "maskColor": {
+     "label": "遮罩顏色",
+     "options": [
+      "灰色",
+      "紅色"
+     ]
     },
     "showMask": {
      "label": "顯示遮罩"
     },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "threshold": {
      "label": "臨界值"
+    }
+   }
+  },
+  "vaporize": {
+   "description": "由上而下以離散的列擦除圖層，並將被擦除的輪廓變成飄散的像素微粒或四散的水平線條，它們飄出圖層邊界並逐漸消失。",
+   "name": "汽化",
+   "params": {
+    "colorMode": {
+     "label": "顏色模式",
+     "options": [
+      "塵埃顏色",
+      "精靈顏色"
+     ]
+    },
+    "density": {
+     "label": "密度"
+    },
+    "driftAngle": {
+     "label": "漂移方向"
+    },
+    "driftDistance": {
+     "label": "漂移距離"
+    },
+    "dustColor": {
+     "label": "塵埃顏色"
+    },
+    "edgeSoftness": {
+     "label": "邊緣柔和度"
+    },
+    "linesPerStep": {
+     "label": "每步線條數"
+    },
+    "pixelSize": {
+     "label": "像素大小"
+    },
+    "progress": {
+     "label": "進度"
+    },
+    "seed": {
+     "label": "隨機種子"
+    },
+    "speckLife": {
+     "label": "微粒壽命"
+    },
+    "speckSize": {
+     "label": "微粒大小"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "塵埃",
+      "線條"
+     ]
     }
    }
   },
@@ -6853,17 +11816,46 @@
    }
   },
   "viewer360": {
+   "aliases": [
+    "360° 檢視器"
+   ],
    "description": "透過可旋轉與縮放的虛擬攝影機，檢視 360° 全景圖層。",
-   "name": "360° 檢視器",
+   "name": "360º 檢視器",
    "params": {
+    "alight": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "eyeDistance": {
+     "label": "距離"
+    },
     "fov": {
      "label": "視野"
+    },
+    "frame": {
+     "label": "畫面長寬比"
+    },
+    "mirror": {
+     "label": "鏡像"
     },
     "pitch": {
      "label": "俯仰"
     },
+    "projection": {
+     "label": "輸出",
+     "options": [
+      "檢視",
+      "全景"
+     ]
+    },
     "roll": {
      "label": "翻滾"
+    },
+    "scale": {
+     "label": "縮放"
     },
     "yaw": {
      "label": "偏航"
@@ -6874,6 +11866,13 @@
    "description": "讓圖層在圓角形狀外朝邊緣變暗：大小決定形狀，圓度決定有多圓，羽化決定邊緣多柔和，強度決定變暗程度，染色決定帶入多少顏色。挖空則讓邊緣變成透明。",
    "name": "暈映",
    "params": {
+    "alight": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
     "color": {
      "label": "顏色"
     },
@@ -6904,10 +11903,96 @@
     }
    }
   },
+  "volumetricclouds": {
+   "description": "算繪 3D 光線步進體積雲，具備定向陽光、天空散射與風的運動，並可調整品質與解析度，以流暢即時播放。",
+   "name": "體積雲",
+   "params": {
+    "camera": {
+     "label": "攝影機 XY"
+    },
+    "cameraTilt": {
+     "label": "攝影機俯仰"
+    },
+    "cameraYaw": {
+     "label": "攝影機偏航"
+    },
+    "cameraZ": {
+     "label": "攝影機深度"
+    },
+    "coverage": {
+     "label": "覆蓋率"
+    },
+    "density": {
+     "label": "密度"
+    },
+    "evolution": {
+     "label": "演變"
+    },
+    "height": {
+     "label": "雲層高度"
+    },
+    "lightColor": {
+     "label": "光線顏色"
+    },
+    "quality": {
+     "label": "品質",
+     "options": [
+      "低",
+      "中",
+      "高",
+      "超高"
+     ]
+    },
+    "resolution": {
+     "label": "解析度",
+     "options": [
+      "完整",
+      "一半",
+      "四分之一"
+     ]
+    },
+    "scale": {
+     "label": "縮放"
+    },
+    "seed": {
+     "label": "隨機種子"
+    },
+    "shadowColor": {
+     "label": "陰影顏色"
+    },
+    "sky": {
+     "label": "顯示天空"
+    },
+    "skyHorizon": {
+     "label": "天空地平線"
+    },
+    "skyTop": {
+     "label": "天空頂部"
+    },
+    "sunAngle": {
+     "label": "太陽角度"
+    },
+    "sunColor": {
+     "label": "太陽顏色"
+    },
+    "sunElevation": {
+     "label": "太陽高度"
+    },
+    "thickness": {
+     "label": "厚度"
+    },
+    "wind": {
+     "label": "風"
+    }
+   }
+  },
   "voronoicells": {
    "description": "以隨機點周圍的細胞圖樣填滿圖層的不透明部分。",
    "name": "沃羅諾伊細胞",
    "params": {
+    "cellScale": {
+     "label": "縮放"
+    },
     "color1": {
      "label": "顏色 1"
     },
@@ -6923,26 +12008,164 @@
     "phase": {
      "label": "相位"
     },
-    "scale": {
-     "label": "縮放"
-    },
     "seed": {
      "label": "種子"
     }
    }
   },
+  "vortexblur": {
+   "description": "以中心為軸把圖層漩渦狀模糊，中間最強，到半徑（螢幕的一部分）處逐漸消失。色差會圍繞中心色版把紅、綠、藍色版分開。",
+   "name": "漩渦模糊",
+   "params": {
+    "aberration": {
+     "label": "色差"
+    },
+    "center": {
+     "label": "中心"
+    },
+    "centerChannel": {
+     "label": "中心色版",
+     "options": [
+      "紅",
+      "綠",
+      "藍"
+     ]
+    },
+    "radius": {
+     "label": "半徑"
+    },
+    "strength": {
+     "label": "強度"
+    }
+   }
+  },
+  "warmglow": {
+   "description": "模糊圖層，並在每種顏色中保留模糊與原圖中較暗的一方，使陰影柔和地擴散到明亮部分。遮罩可把效果限制在矩形、橢圓或多邊形內。",
+   "name": "暖光",
+   "params": {
+    "blur": {
+     "label": "級別"
+    },
+    "feather": {
+     "label": "羽化"
+    },
+    "mask": {
+     "label": "遮罩",
+     "options": [
+      "無",
+      "矩形",
+      "橢圓",
+      "多邊形"
+     ]
+    },
+    "maskCenter": {
+     "label": "遮罩位置"
+    },
+    "maskHeight": {
+     "label": "遮罩高度"
+    },
+    "maskWidth": {
+     "label": "遮罩寬度"
+    },
+    "sides": {
+     "label": "邊數"
+    }
+   }
+  },
+  "warpblur": {
+   "description": "沿平滑的碎形雜訊塗抹圖層，讓每個位置拖出長度和方向各不相同的條紋。方向決定條紋的走向，單軸讓條紋只沿該方向，偏移量則把所有條紋推向同一側。",
+   "name": "扭曲模糊",
+   "params": {
+    "bias": {
+     "label": "偏移量"
+    },
+    "direction": {
+     "label": "方向",
+     "options": [
+      "水平",
+      "垂直",
+      "兩者",
+      "放射狀",
+      "螺旋",
+      "扭轉"
+     ]
+    },
+    "evolution": {
+     "label": "演變"
+    },
+    "octaves": {
+     "label": "疊代層數"
+    },
+    "offset": {
+     "label": "位移"
+    },
+    "parallax": {
+     "label": "視差"
+    },
+    "scale": {
+     "label": "縮放"
+    },
+    "screenSpace": {
+     "label": "螢幕空間"
+    },
+    "seed": {
+     "label": "種子"
+    },
+    "singleAxis": {
+     "label": "單軸"
+    },
+    "strength": {
+     "label": "強度"
+    },
+    "stretch": {
+     "label": "拉伸"
+    }
+   }
+  },
   "wavewarp": {
-   "description": "以正弦波彎曲圖層：間距決定有幾道波穿過，幅度決定推動多遠，角度決定波的行進方向，扭曲角度決定推動方向。",
+   "description": "以正弦波彎曲圖層：間距決定有幾道波穿過圖層，幅度決定推動多遠，角度決定波的行進方向，扭曲角度決定推動方向。開啟螢幕空間後，波的大小依畫面而非圖層計算。交叉幅度會加入第二道波，其大小由交叉間距決定，沿扭曲角度行進並沿角度推動。原點設為「畫面左下角」時，波會以畫面的這個角落為起點、依畫面短邊計算，相位則讓波沿行進方向滑動。阻尼讓波朝阻尼錨點逐漸減弱，阻尼錨點是沿角度方向在圖層上從 0 到 1 的位置；阻尼間距大於 0 時拉伸錨點附近的波，小於 0 時拉伸遠離錨點的波。",
    "name": "波浪扭曲",
    "params": {
     "angle": {
      "label": "角度"
     },
+    "axes": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "crossMagnitude": {
+     "label": "交叉幅度"
+    },
+    "crossSpacing": {
+     "label": "交叉間距"
+    },
+    "damping": {
+     "label": "阻尼"
+    },
+    "dampingOrigin": {
+     "label": "阻尼錨點"
+    },
+    "dampingSpace": {
+     "label": "阻尼間距"
+    },
     "magnitude": {
      "label": "幅度"
     },
+    "origin": {
+     "label": "原點",
+     "options": [
+      "圖層角落",
+      "畫面左下角"
+     ]
+    },
     "phase": {
      "label": "相位"
+    },
+    "screenSpace": {
+     "label": "螢幕空間"
     },
     "spacing": {
      "label": "間距"
@@ -6950,7 +12173,14 @@
     "speed": {
      "label": "速度"
     },
-    "warpAngle": {
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
+    },
+    "warp": {
      "label": "扭曲角度"
     }
    }
@@ -6966,13 +12196,20 @@
      "label": "終點"
     },
     "feather": {
-     "label": "羽化"
+     "label": "柔和度"
     },
     "softness": {
-     "label": "柔和度"
+     "label": "羽化"
     },
     "start": {
      "label": "起點"
+    },
+    "style": {
+     "label": "樣式",
+     "options": [
+      "經典",
+      "標準"
+     ]
     }
    }
   },
@@ -6987,6 +12224,15 @@
       "最大",
       "平均",
       "關閉"
+     ]
+    },
+    "alight": {
+     "label": "版面",
+     "options": [
+      "經典",
+      "標準",
+      "標準",
+      "標準"
      ]
     },
     "alpha": {
@@ -7025,7 +12271,7 @@
       "關閉"
      ]
     },
-    "strength": {
+    "zoom": {
      "label": "強度"
     }
    }

@@ -150,6 +150,17 @@ object ShapeCatalog {
 
     private val TITLES: Map<String, Int> = mapOf(
         "Circle" to R.string.shape_name_circle,
+        "Star 4" to R.string.shape_name_star_4,
+        "Star 6" to R.string.shape_name_star_6,
+        "Star 8" to R.string.shape_name_star_8,
+        "Star 12" to R.string.shape_name_star_12,
+        "Polygon Triangle" to R.string.shape_name_polygon_triangle,
+        "Polygon Pentagon" to R.string.shape_name_polygon_pentagon,
+        "Polygon Octagon" to R.string.shape_name_polygon_octagon,
+        "Polygon Decagon" to R.string.shape_name_polygon_decagon,
+        "Multifoil 3" to R.string.shape_name_multifoil_3,
+        "Multifoil 6" to R.string.shape_name_multifoil_6,
+        "Multifoil 12" to R.string.shape_name_multifoil_12,
         "Rounded Rectangle" to R.string.shape_name_rounded_rectangle,
         "Plus" to R.string.shape_name_plus,
         "Arc" to R.string.shape_name_arc,
@@ -205,6 +216,8 @@ object ShapeCatalog {
         "Gear" to R.string.shape_name_gear,
         "Phone" to R.string.shape_name_phone,
         "Panel" to R.string.shape_name_panel,
+        "Spiral" to R.string.shape_name_spiral,
+        "Pill" to R.string.shape_name_pill,
     )
 
     private val size = ShapeParam(R.string.shape_param_size, "size", Size, "100,100")
@@ -351,6 +364,7 @@ object ShapeCatalog {
             14, 56, 100, percent(R.string.shape_param_border, "border", 7), toggle(R.string.shape_param_camera, "camera", true),
             toggle(R.string.shape_param_notch, "notch", false, advanced = true), toggle(R.string.shape_param_side_buttons, "buttons", false, advanced = true),
         ),
+        "spiral" to template(0, 100, 100, count(R.string.shape_param_turns, "turns", 3, 1, 12), percent(R.string.shape_param_thickness, "thickness", 50, 1), turn()),
         "panel" to template(
             10, 100, 70, percent(R.string.shape_param_border, "border", 5), percent(R.string.shape_param_header, "header", 15, max = 90),
             count(R.string.shape_param_columns, "columns", 1, 1, 8, advanced = true), count(R.string.shape_param_rows, "rows", 1, 1, 8, advanced = true),

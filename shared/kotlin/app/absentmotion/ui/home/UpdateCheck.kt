@@ -1,15 +1,38 @@
 package app.absentmotion.ui.home
 
 import app.absentmotion.platform.readAtMost
+import app.absentmotion.ui.AppDialog
+import app.absentmotion.globalState
 import android.os.Build
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import app.absentmotion.platform.sheetDialogProperties
+import app.absentmotion.ui.adaptive.AdaptiveWindow
+import app.absentmotion.ui.adaptive.adaptiveWindowIsWide
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Alignment
 import app.absentmotion.platform.LocalContext
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,6 +44,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.absentmotion.R
+import app.absentmotion.export.formatBytes
 import app.absentmotion.library.AppSettings
 import app.absentmotion.platform.Context
 import app.absentmotion.platform.Log
@@ -47,9 +71,9 @@ internal sealed interface UpdateAnswer {
 }
 
 internal object Updates {
-    var checking by mutableStateOf(false)
+    var checking by globalState { mutableStateOf(false) }
         private set
-    var answer by mutableStateOf<UpdateAnswer?>(null)
+    var answer by globalState { mutableStateOf<UpdateAnswer?>(null) }
     var installedOverride: String? = null
     var source: UpdateSource = GitHubSource
     private var checkedAtStart = false
@@ -79,7 +103,7 @@ internal object Updates {
         scope.launch {
             val (release, inApp) = withContext(Dispatchers.IO) {
                 val release = try {
-                    fetchLatest(from)
+                    fetchLatest(from, quiet = !manual, cache = java.io.File(app.cacheDir, "http"))
                 } catch (e: Exception) {
                     Log.i("AMUpdate", "update check failed: $e")
                     null
@@ -93,10 +117,9 @@ internal object Updates {
         }
     }
 
-    private fun fetchLatest(from: UpdateSource): Release? = TrustedHttp(from, TIMEOUT_MS, TIMEOUT_MS).get(from.releases, mapOf("Accept" to "application/vnd.github+json")) { connection ->
-        if (connection.responseCode != HttpURLConnection.HTTP_OK) null
-        else parseReleases(connection.inputStream.use { it.readAtMost(MAX_BYTES) }.decodeToString(), source = from)
-    }
+    private fun fetchLatest(from: UpdateSource, quiet: Boolean, cache: java.io.File): Release? =
+        HttpCache(cache).get(TrustedHttp(from, TIMEOUT_MS, TIMEOUT_MS, quiet), from.releases, MAX_BYTES, mapOf("Accept" to "application/vnd.github+json"))
+            ?.let { parseReleases(it.decodeToString(), source = from) }
 
     private const val TIMEOUT_MS = 5_000
     private const val MAX_BYTES = 4 shl 20
@@ -126,7 +149,7 @@ internal fun parseReleases(json: String, flavour: String = app.absentmotion.Buil
 private fun releaseOf(release: JSONObject, flavour: String, source: UpdateSource, abi: String?): Release? {
     val tag = release.optString("tag_name").trim()
     if (Version.parse(tag) == null) return null
-    val page = release.optString("html_url").takeIf { it.startsWith("$HOME_PAGE/", ignoreCase = true) } ?: "$HOME_PAGE/releases/latest"
+    val page = release.optString("html_url").takeIf { it.startsWith("$UPDATE_HOME/", ignoreCase = true) } ?: "$UPDATE_HOME/releases/latest"
     val version = tag.removePrefix("v").removePrefix("V")
     return Release(version, page, apkOf(release, tag, version, flavour, source, abi))
 }
@@ -159,7 +182,11 @@ private val INTEL_TAGS = listOf("x64", "x86_64", "amd64", "intel")
 
 internal fun installerExtensions(os: String, site: InstallSite? = installSite()): List<String> = when {
     os.startsWith("mac", ignoreCase = true) -> if (site?.kind == InstallKind.MacApp) listOf("-update.zip", ".dmg") else listOf(".dmg")
-    os.startsWith("windows", ignoreCase = true) -> if (site?.kind == InstallKind.Setup) listOf(".ampack", ".msi") else listOf(".msi", ".exe")
+    os.startsWith("windows", ignoreCase = true) -> when (site?.kind) {
+        InstallKind.Setup -> listOf(".ampack", ".msi")
+        InstallKind.Msi -> listOf(".exe", ".msi")
+        else -> listOf(".msi", ".exe")
+    }
     site?.kind == InstallKind.Deb -> listOf(".deb")
     site?.kind == InstallKind.AppImage -> listOf(".appimage")
     site?.kind == InstallKind.Tarball -> listOf(".tar.gz")
@@ -172,9 +199,14 @@ internal fun installerName(names: List<String>, version: String, os: String = Sy
     val own = installerExtensions(os, site)
     val wanted = if (arch.contains("aarch64", ignoreCase = true) || arch.contains("arm", ignoreCase = true)) ARM_TAGS else INTEL_TAGS
     val others = (ARM_TAGS + INTEL_TAGS) - wanted.toSet()
-    val candidates = names.filter { n -> n.startsWith("absentmotion", ignoreCase = true) && version in n && own.any { n.endsWith(it, ignoreCase = true) } && others.none { n.contains(it, ignoreCase = true) } }
+    val versionRegex = Regex("(?<![0-9A-Za-z.])${Regex.escape(version)}(?![0-9A-Za-z.])")
     return own.firstNotNullOfOrNull { ext ->
-        val list = candidates.filter { it.endsWith(ext, ignoreCase = true) }
+        val list = names.filter { n ->
+            n.startsWith("absentmotion", ignoreCase = true) &&
+                n.endsWith(ext, ignoreCase = true) &&
+                versionRegex.containsMatchIn(n.dropLast(ext.length)) &&
+                others.none { n.contains(it, ignoreCase = true) }
+        }
         list.firstOrNull { c -> wanted.any { c.contains(it, ignoreCase = true) } } ?: list.firstOrNull()
     }
 }
@@ -188,7 +220,7 @@ internal fun isNewer(latest: String, current: String): Boolean? {
 internal data class Outdated(val installed: String, val newest: String, val link: String)
 
 internal fun outdatedHint(allowed: Boolean, installed: String, newest: String?, link: String?): Outdated? {
-    if (!allowed || newest == null || link == null || !link.startsWith("$HOME_PAGE/", ignoreCase = true)) return null
+    if (!allowed || newest == null || link == null || !link.startsWith("$UPDATE_HOME/", ignoreCase = true)) return null
     return if (isNewer(newest, installed) == true) Outdated(installed, newest, link) else null
 }
 
@@ -204,9 +236,7 @@ internal fun OutdatedHint(outdated: Outdated?, modifier: Modifier = Modifier) {
     val links = LocalUriHandler.current
     Column(modifier.fillMaxWidth()) {
         Text(stringResource(R.string.update_outdated, outdated.installed, outdated.newest), color = Am.Navy)
-        TextButton({ runCatching { links.openUri(outdated.link) } }, Modifier.align(Alignment.End)) {
-            Text(stringResource(R.string.update_download), color = Am.Navy)
-        }
+        DialogPill(stringResource(R.string.update_download), Modifier.align(Alignment.End).padding(top = 8.dp), primary = false) { runCatching { links.openUri(outdated.link) } }
     }
 }
 
@@ -242,7 +272,24 @@ internal class Version private constructor(private val numbers: List<Int>, priva
 
 @Composable
 internal fun UpdateAskDialog(settings: AppSettings) {
-    AlertDialog(
+    if (adaptiveWindowIsWide()) {
+        Dialog({}, sheetDialogProperties()) {
+            AdaptiveWindow(900.dp, 300.dp) {
+                Column(Modifier.fillMaxSize().background(Am.Card).padding(24.dp)) {
+                    Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                        Text(stringResource(R.string.update_check_on_open), Modifier.weight(1f).verticalScroll(rememberScrollState()), color = Am.Navy, fontSize = 17.sp, lineHeight = 23.sp, fontWeight = FontWeight.Medium)
+                        Text(stringResource(R.string.update_check_note), Modifier.weight(1f).verticalScroll(rememberScrollState()), color = Am.HomeMid, fontSize = 14.sp, lineHeight = 20.sp)
+                    }
+                    Row(Modifier.align(Alignment.End).padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DialogPill(stringResource(R.string.update_not_now), primary = false) { settings.chooseUpdates(false) }
+                        DialogPill(stringResource(R.string.update_turn_on)) { settings.chooseUpdates(true) }
+                    }
+                }
+            }
+        }
+        return
+    }
+    AppDialog(
         onDismissRequest = {},
         text = {
             Column {
@@ -250,8 +297,44 @@ internal fun UpdateAskDialog(settings: AppSettings) {
                 Text(stringResource(R.string.update_check_note), Modifier.padding(top = 6.dp), color = Am.HomeMid, fontSize = 14.sp, lineHeight = 20.sp)
             }
         },
-        dismissButton = { TextButton({ settings.chooseUpdates(false) }) { Text(stringResource(R.string.update_not_now), color = Am.Navy) } },
-        confirmButton = { TextButton({ settings.chooseUpdates(true) }) { Text(stringResource(R.string.update_turn_on), color = Am.Navy) } },
+        dismissButton = { DialogPill(stringResource(R.string.update_not_now), primary = false) { settings.chooseUpdates(false) } },
+        confirmButton = { DialogPill(stringResource(R.string.update_turn_on)) { settings.chooseUpdates(true) } },
         containerColor = Am.Card,
     )
+}
+
+@Composable
+internal fun WideUpdateCard(icon: ImageVector, title: String, version: String?, content: @Composable () -> Unit) {
+    Row(Modifier.fillMaxSize().background(Am.Card).padding(24.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+        Column(Modifier.weight(0.4f).verticalScroll(rememberScrollState())) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(44.dp).clip(CircleShape).background(Am.Navy.copy(alpha = 0.08f)), Alignment.Center) {
+                    Icon(icon, null, Modifier.size(22.dp), tint = Am.Navy)
+                }
+                if (version != null) Text(version, Modifier.padding(start = 12.dp).clip(RoundedCornerShape(10.dp)).background(Am.Navy.copy(alpha = 0.08f)).padding(horizontal = 10.dp, vertical = 4.dp), color = Am.Navy, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            }
+            Text(title, Modifier.padding(top = 16.dp).semantics { heading() }, color = Am.Navy, fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold)
+        }
+        Column(Modifier.weight(0.6f).verticalScroll(rememberScrollState())) { content() }
+    }
+}
+
+@Composable
+internal fun UpdateOfferContent(available: UpdateAnswer.Available, installed: String, metered: Boolean, sourceLabel: String?, onChangelog: () -> Unit, onLater: () -> Unit, onDownload: () -> Unit) {
+    val release = available.release
+    @Composable fun detail(text: String) {
+        Text(text, Modifier.padding(top = 6.dp), color = Am.HomeMid, fontSize = 14.sp, lineHeight = 20.sp)
+    }
+    detail(stringResource(R.string.update_installed, installed))
+    release.apk?.let { detail(stringResource(R.string.update_size, formatBytes(it.size))) }
+    if (available.external) detail(stringResource(R.string.update_external))
+    if (metered) detail(stringResource(R.string.update_metered))
+    sourceLabel?.let { detail(it) }
+    FlowRow(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        DialogPill(stringResource(R.string.update_changelog), primary = false, onClick = onChangelog)
+        DialogPill(stringResource(R.string.update_later), primary = false, onClick = onLater)
+        if (release.apk != null || !available.external) Button(onDownload, Modifier.heightIn(min = 48.dp), colors = ButtonDefaults.buttonColors(containerColor = Am.Navy, contentColor = Am.OnNavy)) {
+            Text(stringResource(if (release.apk != null) R.string.update_download_update else R.string.update_download), fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        }
+    }
 }

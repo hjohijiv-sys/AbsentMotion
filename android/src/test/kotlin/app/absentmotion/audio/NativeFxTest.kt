@@ -11,7 +11,6 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.log10
 import kotlin.math.pow
-import kotlin.math.roundToInt
 import kotlin.math.sin
 
 class NativeFxTest {
@@ -70,6 +69,82 @@ class NativeFxTest {
         assertEquals(440.0, crossings(AudioFx.of(FxKind.Voice)).toDouble(), 3.0)
     }
 
+    @Test fun vibratoSwingsThePitchAroundTheNote() {
+        val r = 48_000
+        fun ups(fx: AudioFx): List<Int> {
+            val buf = sine(440.0, r, 2.0, 0.2)
+            chain(r, fx).use { it.process(buf, 2 * r) }
+            return (r / 2 until 2 * r).filter { buf[2 * it - 2] < 0f && buf[2 * it] >= 0f }
+        }
+        fun periods(at: List<Int>) = at.zipWithNext { a, b -> r.toDouble() / (b - a) }
+        assertTrue(periods(ups(AudioFx.of(FxKind.Vibrato, "depth" to 0f))).all { abs(it - 440) < 12 })
+        val swung = ups(AudioFx.of(FxKind.Vibrato, "rate" to 4f, "depth" to 1f))
+        assertEquals(440.0, (swung.size - 1) * r.toDouble() / (swung.last() - swung.first()), 2.0)
+        assertTrue("${periods(swung).max()} ${periods(swung).min()}", periods(swung).max() > 470 && periods(swung).min() < 412)
+    }
+
+    @Test fun ringModulatorMovesATone() {
+        val r = 48_000
+        fun level(buf: FloatArray, hz: Double): Double {
+            var re = 0.0
+            var im = 0.0
+            for (i in r / 2 until r) { re += buf[2 * i] * kotlin.math.cos(2 * PI * hz * i / r); im += buf[2 * i] * sin(2 * PI * hz * i / r) }
+            return 2 * kotlin.math.hypot(re, im) / (r / 2)
+        }
+        val ringing = sine(1000.0, r, 1.0, 0.4).also { chain(r, AudioFx.of(FxKind.RingModulator, "freq" to 200f)).use { fx -> fx.process(it, r) } }
+        assertEquals(0.2, level(ringing, 800.0), 0.01)
+        assertEquals(0.2, level(ringing, 1200.0), 0.01)
+        assertTrue(level(ringing, 1000.0) < 0.005)
+        val half = sine(1000.0, r, 1.0, 0.4).also { chain(r, AudioFx.of(FxKind.RingModulator, "freq" to 200f).withMix(0.5f)).use { fx -> fx.process(it, r) } }
+        assertEquals(0.2, level(half, 1000.0), 0.01)
+        assertEquals(0.1, level(half, 800.0), 0.01)
+    }
+
+    @Test fun bassBoostRaisesTheBassAndLeavesTheHighs() {
+        val r = 48_000
+        fun gain(hz: Double): Double {
+            val input = sine(hz, r, 1.0, 0.05)
+            val out = input.copyOf().also { chain(r, AudioFx.of(FxKind.BassBoost, "amount" to 12f)).use { c -> c.process(it, it.size / 2) } }
+            return db(peak(out, r / 2, r)) - db(peak(input, r / 2, r))
+        }
+        assertEquals(12.0, gain(40.0), 2.0)
+        assertTrue(gain(180.0) > 6.0)
+        assertEquals(0.0, gain(5000.0), 1.0)
+    }
+
+    @Test fun bassAndTrebleSlidersLiftTheirEnds() {
+        val r = 48_000
+        fun gain(hz: Double, fx: AudioFx): Double {
+            val input = sine(hz, r, 1.0, 0.05)
+            val out = input.copyOf().also { chain(r, fx).use { c -> c.process(it, it.size / 2) } }
+            return db(peak(out, r / 2, r)) - db(peak(input, r / 2, r))
+        }
+        val bass = AudioFx.of(FxKind.BassTreble, "bass" to 10f)
+        assertEquals(10.0, gain(40.0, bass), 2.0)
+        assertEquals(0.0, gain(8000.0, bass), 1.0)
+        val treble = AudioFx.of(FxKind.BassTreble, "treble" to -10f)
+        assertEquals(-10.0, gain(12000.0, treble), 2.0)
+        assertEquals(0.0, gain(60.0, treble), 1.0)
+        assertEquals(0.0, gain(1000.0, AudioFx.of(FxKind.BassTreble)), 0.01)
+    }
+
+    @Test fun eightDAudioCirclesAndHarmonyAddsAVoice() {
+        val r = 48_000
+        val spun = sine(500.0, r, 4.0, 0.4).also { chain(r, AudioFx.of(FxKind.Rotate8D, "turn" to 4f, "room" to 0f)).use { fx -> fx.process(it, 4 * r) } }
+        fun rms(buf: FloatArray, from: Double, channel: Int) = Math.sqrt((0 until r / 20).sumOf { (buf[2 * ((from * r).toInt() + it) + channel].toDouble()).pow(2) } / (r / 20))
+        assertTrue(rms(spun, 0.99, 1) > 4 * rms(spun, 0.99, 0))
+        assertTrue(rms(spun, 2.99, 0) > 4 * rms(spun, 2.99, 1))
+        fun level(buf: FloatArray, hz: Double): Double {
+            var re = 0.0
+            var im = 0.0
+            for (i in r until 2 * r) { re += buf[2 * i] * kotlin.math.cos(2 * PI * hz * i / r); im += buf[2 * i] * sin(2 * PI * hz * i / r) }
+            return 2 * kotlin.math.hypot(re, im) / r
+        }
+        val voiced = sine(440.0, r, 2.0, 0.4).also { chain(r, AudioFx.of(FxKind.Harmony, "pitch1" to 12f, "level1" to 0.5f, "level2" to 0f)).use { fx -> fx.process(it, 2 * r) } }
+        assertEquals(0.32, level(voiced, 440.0), 0.04)
+        assertEquals(0.16, level(voiced, 880.0), 0.06)
+    }
+
     @Test fun mixAndBypassLeaveTheSoundDry() {
         val r = 44_100
         for (fx in listOf(AudioFx.of(FxKind.Eq, "lowGain" to 12f).withMix(0f), AudioFx.of(FxKind.Eq, "lowGain" to 12f).withBypass(true))) {
@@ -120,49 +195,6 @@ class NativeFxTest {
         assertTrue("differs by $worst", worst <= 4f)
         assertTrue(wet.maxOf { abs(it.toInt()) } in 5_000..29_000)
         assertTrue(abs(wet[2 * 44_100 * 3 + 2 * 4410].toInt()) + abs(wet[2 * 44_100 * 3 + 2 * 4411].toInt()) > 0)
-    }
-
-    private fun scene(gain: Float, count: Int) = Scene.parse("""<scene width="100" height="100" fps="30">${
-        (1..count).joinToString("") { """<audio id="$it" src="t$it" startTime="0" endTime="3999" outTime="30000"><gain value="$gain"/></audio>""" }
-    }</scene>""")
-
-    private fun mix(scene: Scene, master: ClipFx? = null) = AudioClip.of(scene).let { clips ->
-        val open = { uri: String -> ToneSource(200.0 + 110 * uri.drop(1).toInt(), 48_000) }
-        if (master == null) OfflineMix(open, clips, Resampler.ULTRA) else OfflineMix(open, clips, Resampler.ULTRA, master = master)
-    }
-
-    @Test fun theExportLimiterKeepsTheCeilingAndTheTiming() {
-        val ceiling = (10.0.pow(CEILING_DB / 20.0) * 32767).roundToInt()
-        val loud = mix(scene(1.5f, 3)).use { it(0, 4_000_000) }
-        assertTrue(loud.all { abs(it.toInt()) <= ceiling })
-        assertTrue(loud.maxOf { abs(it.toInt()) } > ceiling - 100)
-        assertTrue(loud.count { abs(it.toInt()) >= ceiling - 1 } < loud.size / 50)
-        val quiet = scene(0.3f, 2)
-        val native = mix(quiet).use { it(0, 4_000_000) }
-        val plain = mix(quiet, SafeLimiter(44_100)).use { it(0, 4_000_000) }
-        assertTrue(plain.maxOf { abs(it.toInt()) } > 5_000)
-        for (i in native.indices) assertEquals("at $i", plain[i].toFloat(), native[i].toFloat(), 1f)
-        val jumped = mix(quiet).use { it(0, 500_000); it(2_000_000, 3_000_000) }
-        val fresh = mix(quiet, SafeLimiter(44_100)).use { it(2_000_000, 3_000_000) }
-        for (i in jumped.indices) assertEquals(fresh[i].toFloat(), jumped[i].toFloat(), 1f)
-    }
-
-    @Test fun theExportLimiterGivesTheSameSoundForAnyRequestSize() {
-        val sc = scene(1.5f, 3)
-        val whole = mix(sc).use { it(0, 3_000_000) }
-        val pieces = mix(sc).use { m ->
-            val parts = ArrayList<ShortArray>()
-            var us = 0L
-            var step = 3_000L
-            while (us < 3_000_000L) {
-                val end = minOf(3_000_000L, us + step)
-                parts += m(us, end)
-                us = end
-                step = step * 11 % 250_007 + 500
-            }
-            parts.flatMap { it.asList() }.toShortArray()
-        }
-        assertTrue(whole.contentEquals(pieces))
     }
 
     private companion object {

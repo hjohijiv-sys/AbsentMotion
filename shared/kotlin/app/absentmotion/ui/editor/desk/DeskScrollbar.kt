@@ -1,6 +1,7 @@
 package app.absentmotion.ui.editor
 
 import androidx.compose.animation.core.animateFloatAsState
+import app.absentmotion.ui.adaptive.deskLayout
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.lazy.LazyListState
@@ -36,7 +37,7 @@ private val MinThumb = 32.dp
 
 @Composable
 internal fun Modifier.deskVerticalScroll(state: ScrollState = rememberScrollState(), color: Color = Am.OnDark): Modifier =
-    if (PlatformFeatures.desktop) deskScrollbar(state, color).verticalScroll(state) else verticalScroll(state)
+    if (deskLayout) deskScrollbar(state, color).verticalScroll(state) else verticalScroll(state)
 
 @Composable
 internal fun Modifier.deskScrollbar(state: ScrollState, color: Color = Am.OnDark): Modifier =
@@ -63,19 +64,19 @@ internal fun Modifier.deskScrollbar(state: LazyGridState, color: Color = Am.OnDa
         if (visible.isEmpty() || !(state.canScrollBackward || state.canScrollForward)) null
         else {
             val first = visible.first()
-            val perRow = visible.count { it.row == first.row }.coerceAtLeast(1)
-            val rows = visible.map { it.row }.distinct().size
-            val step = if (rows > 1) (visible.last().offset.y - first.offset.y).toFloat() / (visible.last().row - first.row).coerceAtLeast(1)
+            val last = visible.last()
+            val perRow = visible.groupingBy { it.row }.eachCount().values.max()
+            val step = if (last.row > first.row) (last.offset.y - first.offset.y).toFloat() / (last.row - first.row)
                 else (first.size.height + info.mainAxisItemSpacing).toFloat()
-            val lines = (info.totalItemsCount + perRow - 1) / perRow
+            val lines = last.row + 1 + (info.totalItemsCount - 1 - last.index + perRow - 1) / perRow
             val total = maxOf(step * lines + info.beforeContentPadding + info.afterContentPadding - info.mainAxisItemSpacing, viewport + 1f)
-            Range((state.firstVisibleItemIndex / perRow) * step + state.firstVisibleItemScrollOffset, total)
+            Range(first.row * step + state.firstVisibleItemScrollOffset, total)
         }
     }
 
 @Composable
 private fun Modifier.bar(state: ScrollableState, color: Color, range: (Float) -> Range?): Modifier {
-    if (!PlatformFeatures.desktop) return this
+    if (!deskLayout) return this
     val measure by rememberUpdatedState(range)
     var hover by remember { mutableStateOf(false) }
     var drag by remember { mutableStateOf(false) }

@@ -1,7 +1,8 @@
 #include "gpu.h"
+#include "shader_store.h"
 #ifdef _WIN32
 #include <windows.h>
-static void* OpenVulkan() { return LoadLibraryW(L"vulkan-1.dll"); }
+static void* OpenVulkan() { return LoadLibraryExW(L"vulkan-1.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32); }
 static void* VulkanSymbol(void* library, const char* name) { return (void*)GetProcAddress((HMODULE)library, name); }
 static void CloseVulkan(void* library) { FreeLibrary((HMODULE)library); }
 #else
@@ -10,7 +11,10 @@ static void* OpenVulkan() { void* library = dlopen("libvulkan.so.1", RTLD_NOW | 
 static void* VulkanSymbol(void* library, const char* name) { return dlsym(library, name); }
 static void CloseVulkan(void* library) { dlclose(library); }
 #endif
+#include <cstdio>
 #include <cstdlib>
+#include <cstring>
+#include <algorithm>
 #include <vector>
 #include "include/gpu/ganesh/GrDirectContext.h"
 #include "include/gpu/ganesh/vk/GrVkDirectContext.h"
@@ -18,6 +22,24 @@ static void CloseVulkan(void* library) { dlclose(library); }
 #include "include/gpu/vk/VulkanExtensions.h"
 #include "src/gpu/GpuTypesPriv.h"
 #include "src/gpu/vk/vulkanmemoryallocator/VulkanMemoryAllocatorPriv.h"
+
+static std::string DriverText(const VkPhysicalDeviceProperties& props) {
+    const uint32_t v = props.driverVersion;
+    char text[400];
+    if (props.vendorID == 0x10DE) {
+        snprintf(text, sizeof(text), "%s (Vulkan %u.%u, driver %u.%u)", props.deviceName, VK_API_VERSION_MAJOR(props.apiVersion),
+                 VK_API_VERSION_MINOR(props.apiVersion), (v >> 22) & 0x3ff, (v >> 14) & 0xff);
+#ifdef _WIN32
+    } else if (props.vendorID == 0x8086) {
+        snprintf(text, sizeof(text), "%s (Vulkan %u.%u, driver %u.%u)", props.deviceName, VK_API_VERSION_MAJOR(props.apiVersion),
+                 VK_API_VERSION_MINOR(props.apiVersion), v >> 14, v & 0x3fff);
+#endif
+    } else {
+        snprintf(text, sizeof(text), "%s (Vulkan %u.%u, driver %u.%u.%u)", props.deviceName, VK_API_VERSION_MAJOR(props.apiVersion),
+                 VK_API_VERSION_MINOR(props.apiVersion), VK_API_VERSION_MAJOR(v), VK_API_VERSION_MINOR(v), VK_API_VERSION_PATCH(v));
+    }
+    return text;
+}
 
 struct VulkanGpu : DesktopGpu {
     void* library = nullptr;
@@ -27,7 +49,14 @@ struct VulkanGpu : DesktopGpu {
     VkDevice device = VK_NULL_HANDLE;
     sk_sp<GrDirectContext> gpu;
     GrDirectContext* context() override { return gpu.get(); }
+    void save(bool wait) override {
+        if (!gpu || gpu->abandoned() || !ShaderStore::shared().changed()) return;
+        gpu->storeVkPipelineCacheData();
+        ShaderStore::shared().save(wait);
+    }
     ~VulkanGpu() override {
+        save(true);
+        if (gpu) gpu->releaseResourcesAndAbandonContext();
         gpu.reset();
         if (device && getDevice) {
             auto wait = (PFN_vkDeviceWaitIdle)getDevice(device, "vkDeviceWaitIdle");
@@ -47,7 +76,9 @@ struct VulkanGpu : DesktopGpu {
         getInstance = (PFN_vkGetInstanceProcAddr)VulkanSymbol(library, "vkGetInstanceProcAddr");
         if (!getInstance) return false;
         auto createInstance = (PFN_vkCreateInstance)getInstance(nullptr, "vkCreateInstance");
-        if (!createInstance) return false;
+        auto instanceVersion = (PFN_vkEnumerateInstanceVersion)getInstance(nullptr, "vkEnumerateInstanceVersion");
+        uint32_t loaderVersion = 0;
+        if (!createInstance || !instanceVersion || instanceVersion(&loaderVersion) != VK_SUCCESS || loaderVersion < VK_API_VERSION_1_1) return false;
         VkApplicationInfo app = {VK_STRUCTURE_TYPE_APPLICATION_INFO};
         app.pApplicationName = "AbsentMotion";
         app.apiVersion = VK_API_VERSION_1_1;
@@ -58,6 +89,8 @@ struct VulkanGpu : DesktopGpu {
         auto properties = (PFN_vkGetPhysicalDeviceProperties)getInstance(instance, "vkGetPhysicalDeviceProperties");
         auto queues = (PFN_vkGetPhysicalDeviceQueueFamilyProperties)getInstance(instance, "vkGetPhysicalDeviceQueueFamilyProperties");
         auto createDevice = (PFN_vkCreateDevice)getInstance(instance, "vkCreateDevice");
+        auto deviceExtensions = (PFN_vkEnumerateDeviceExtensionProperties)getInstance(instance, "vkEnumerateDeviceExtensionProperties");
+        auto memory = (PFN_vkGetPhysicalDeviceMemoryProperties2)getInstance(instance, "vkGetPhysicalDeviceMemoryProperties2");
         getDevice = (PFN_vkGetDeviceProcAddr)getInstance(instance, "vkGetDeviceProcAddr");
         if (!enumerate || !properties || !queues || !createDevice || !getDevice) return false;
         uint32_t count = 0;
@@ -67,6 +100,7 @@ struct VulkanGpu : DesktopGpu {
         VkPhysicalDevice physical = VK_NULL_HANDLE;
         uint32_t family = UINT32_MAX;
         int best = std::getenv("AM_VULKAN_CPU") ? 4 : 3;
+        VkPhysicalDeviceProperties picked{};
         for (auto candidate : devices) {
             VkPhysicalDeviceProperties props{};
             properties(candidate, &props);
@@ -83,19 +117,38 @@ struct VulkanGpu : DesktopGpu {
                     physical = candidate;
                     family = i;
                     best = rank;
+                    picked = props;
                     break;
                 }
             }
         }
         if (!physical) return false;
+        name = DriverText(picked);
         float priority = 1;
         VkDeviceQueueCreateInfo queueInfo = {VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO};
         queueInfo.queueFamilyIndex = family;
         queueInfo.queueCount = 1;
         queueInfo.pQueuePriorities = &priority;
+        std::vector<const char*> enabled;
+        uint32_t offered = 0;
+        if (deviceExtensions && deviceExtensions(physical, nullptr, &offered, nullptr) == VK_SUCCESS && offered) {
+            std::vector<VkExtensionProperties> list(offered);
+            if (deviceExtensions(physical, nullptr, &offered, list.data()) == VK_SUCCESS)
+                for (uint32_t i = 0; i < offered; ++i) if (!strcmp(list[i].extensionName, VK_EXT_MEMORY_BUDGET_EXTENSION_NAME)) enabled.push_back(VK_EXT_MEMORY_BUDGET_EXTENSION_NAME);
+        }
+        if (!enabled.empty() && memory) {
+            VkPhysicalDeviceMemoryBudgetPropertiesEXT heaps = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_BUDGET_PROPERTIES_EXT};
+            VkPhysicalDeviceMemoryProperties2 props = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_PROPERTIES_2};
+            props.pNext = &heaps;
+            memory(physical, &props);
+            for (uint32_t i = 0; i < props.memoryProperties.memoryHeapCount; ++i)
+                if (props.memoryProperties.memoryHeaps[i].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT) budget = std::max<size_t>(budget, size_t(heaps.heapBudget[i]));
+        }
         VkDeviceCreateInfo deviceInfo = {VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO};
         deviceInfo.queueCreateInfoCount = 1;
         deviceInfo.pQueueCreateInfos = &queueInfo;
+        deviceInfo.enabledExtensionCount = uint32_t(enabled.size());
+        deviceInfo.ppEnabledExtensionNames = enabled.data();
         if (createDevice(physical, &deviceInfo, nullptr, &device) != VK_SUCCESS) return false;
         auto getQueue = (PFN_vkGetDeviceQueue)getDevice(device, "vkGetDeviceQueue");
         if (!getQueue) return false;
@@ -106,7 +159,7 @@ struct VulkanGpu : DesktopGpu {
             return dev ? getDevice(dev, name) : getInstance(inst, name);
         };
         skgpu::VulkanExtensions extensions;
-        extensions.init(proc, instance, physical, 0, nullptr, 0, nullptr);
+        extensions.init(proc, instance, physical, 0, nullptr, uint32_t(enabled.size()), enabled.data());
         skgpu::VulkanBackendContext backend;
         backend.fInstance = instance;
         backend.fPhysicalDevice = physical;
@@ -118,12 +171,14 @@ struct VulkanGpu : DesktopGpu {
         backend.fGetProc = proc;
         backend.fMemoryAllocator = skgpu::VulkanMemoryAllocators::Make(backend, skgpu::ThreadSafe::kYes);
         if (!backend.fMemoryAllocator) return false;
-        gpu = GrDirectContexts::MakeVulkan(backend);
+        GrContextOptions options;
+        if (ShaderStore::shared().open(name)) options.fPersistentCache = &ShaderStore::shared();
+        gpu = GrDirectContexts::MakeVulkan(backend, options);
         return gpu != nullptr;
     }
 };
 
-std::unique_ptr<DesktopGpu> CreateDesktopGpu() {
+std::unique_ptr<DesktopGpu> CreateVulkanGpu() {
     auto gpu = std::make_unique<VulkanGpu>();
     if (!gpu->init()) return nullptr;
     return gpu;

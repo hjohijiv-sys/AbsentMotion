@@ -28,6 +28,12 @@ class AlightLookMigrationTest {
         val mirror = migrate("""<effect id="com.alightcreative.effects.mirror"><property name="type" type="int" value="1" /><property name="blendMode" type="int" value="1" /><property name="offset" type="float" value="0.5" /><property name="alpha" type="float" value="0.75" /></effect>""")
         assertEquals("absent.mirror", mirror["id"])
         for ((name, value) in mapOf("angle" to 0f, "style" to 1f, "blend" to 1f, "offset" to 0.5f, "alpha" to 0.75f)) assertEquals(name, value, mirror.number(name), 1e-5f)
+        for ((mode, expected) in mapOf(0 to (0f to 1f), 1 to (1f to 0f), 2 to (2f to 0f), 3 to (0f to 0f), 4 to (0f to 2f))) {
+            val imported = migrate("""<effect id="com.alightcreative.effects.mirror"><property name="blendMode" type="int" value="$mode" /></effect>""")
+            assertEquals("blend of $mode", expected.first, imported.number("blend"), 1e-5f)
+            assertEquals("cover of $mode", expected.second, imported.number("cover"), 1e-5f)
+        }
+        assertEquals("a missing mode replaces the picture", 1f, migrate("""<effect id="com.alightcreative.effects.mirror" />""").number("cover"), 0f)
         assertEquals(1f, migrate("""<effect id="com.alightcreative.effects.mirror" />""").number("style"), 0f)
         assertEquals(0f, catalog.definitions.single { it.key == "mirror" }.params.single { it.id == "blend" }.missingDefault.toFloat(), 0f)
     }
@@ -37,7 +43,7 @@ class AlightLookMigrationTest {
             val choke = migrate("""<effect id="$id" />""")
             assertEquals("absent.mattechoker", choke["id"])
             assertEquals(1f, choke.number("method"), 0f)
-            assertEquals(1f, choke.number("blur"), 0f)
+            assertEquals(4.5f, choke.number("blur"), 0f)
         }
         val method = catalog.definitions.single { it.key == "mattechoker" }.params.single { it.id == "method" }
         assertEquals(0f, method.default.toFloat(), 0f)
@@ -50,12 +56,13 @@ class AlightLookMigrationTest {
         assertEquals(1f, blur.number("sampling"), 0f)
         assertEquals(0.5f, blur.number("amount"), 1e-5f)
         val center = blur.children.single { it["name"] == "center" }["value"]!!.split(',').map(String::toFloat)
-        assertEquals(0.5f + 18f / 220f, center[0], 1e-3f)
-        assertEquals(0.5f - 11.25f / 165f, center[1], 1e-3f)
+        assertEquals(0.5f + 40f / 500f, center[0], 1e-4f)
+        assertEquals(0.5f - 25f / 500f, center[1], 1e-4f)
         val defaults = migrate("""<effect id="com.alightcreative.effects.chromaticzoomblur" />""")
-        assertEquals(0.0525f, defaults.number("amount"), 1e-5f)
+        assertEquals(0.15f, defaults.number("amount"), 1e-5f)
         assertEquals(1f, defaults.number("sampling"), 0f)
-        val explicit = migrate("""<effect id="com.alightcreative.effects.chromaticzoomblur"><property name="centerPoint" type="vec2" value="0,0" /><property name="strength" type="float" value="0.0525" /><property name="adaptive" type="bool" value="true" /></effect>""")
+        assertEquals(1f, defaults.number("style"), 0f)
+        val explicit = migrate("""<effect id="com.alightcreative.effects.chromaticzoomblur"><property name="centerPoint" type="vec2" value="0,0" /><property name="strength" type="float" value="0.15" /><property name="adaptive" type="bool" value="true" /></effect>""")
         assertEquals(defaults.toXml(), explicit.toXml())
         assertEquals("0.500000,0.500000", explicit.children.single { it["name"] == "center" }["value"])
 
@@ -78,7 +85,7 @@ class AlightLookMigrationTest {
         val empty = migrate("""<effect id="com.alightcreative.effects.lumastamper" />""")
         val explicit = migrate("""<effect id="com.alightcreative.effects.lumastamper"><property name="color" type="color" value="#ffff5566" /><property name="clipLow" type="float" value="0" /><property name="clipHigh" type="float" value="0" /><property name="gamma" type="float" value="1" /><property name="invert" type="bool" value="false" /></effect>""")
         assertEquals(empty.toXml(), explicit.toXml())
-        assertEquals(1f, empty.number("compositing"), 0f)
+        assertEquals(0f, empty.number("compositing"), 0f)
         assertEquals(0f, migrate("""<effect id="com.alightcreative.effects.lumastamper" />""", clipped = true).number("compositing"), 0f)
         assertEquals(0f, empty.number("low"), 0f)
         assertEquals(1f, empty.number("high"), 0f)

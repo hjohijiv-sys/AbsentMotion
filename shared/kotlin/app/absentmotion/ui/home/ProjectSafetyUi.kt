@@ -1,6 +1,10 @@
 package app.absentmotion.ui.home
 
 import app.absentmotion.export.formatBytes
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.animation.animateContentSize
+import app.absentmotion.ui.theme.windowFadeIn
+import app.absentmotion.ui.AppDialog
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,13 +30,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import app.absentmotion.library.CrashEntry
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,10 +69,11 @@ import app.absentmotion.engine.EngineThread
 import app.absentmotion.library.ProjectStore
 import app.absentmotion.library.ProjectVersions
 import app.absentmotion.model.Scene
-import app.absentmotion.platform.BitmapFactory
 import app.absentmotion.platform.Log
-import app.absentmotion.platform.asImageBitmap
 import app.absentmotion.ui.theme.Am
+import app.absentmotion.ui.adaptive.adaptiveWindowIsWide
+import app.absentmotion.ui.adaptive.AdaptiveWindow
+import app.absentmotion.platform.sheetDialogProperties
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -87,16 +94,20 @@ import app.absentmotion.i18n.txt
 fun OpeningOverlay(onCancel: () -> Unit) {
     var shown by remember { mutableStateOf(false) }
     var slow by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { delay(250); shown = true; delay(4750); slow = true }
+    LaunchedEffect(Unit) { delay(80); shown = true; delay(4920); slow = true }
     Box(
         Modifier.fillMaxSize().background(if (shown) Color.Black.copy(alpha = if (slow) 0.6f else 0.35f) else Color.Transparent).pointerInput(Unit) { detectTapGestures { } },
         contentAlignment = Alignment.Center,
     ) {
-        if (shown) Column(Modifier.size(220.dp, 150.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            CircularProgressIndicator(Modifier.size(44.dp), color = Am.Accent)
+        if (shown) Column(
+            Modifier.widthIn(min = 200.dp, max = 300.dp).then(Modifier.windowFadeIn()).clip(RoundedCornerShape(26.dp)).background(Am.Card).padding(24.dp)
+                .animateContentSize(app.absentmotion.ui.theme.Motion.enter()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            CircularProgressIndicator(Modifier.size(40.dp), color = Am.Accent, trackColor = Am.HomeLine)
             if (slow) {
-                Text(stringResource(R.string.still_working), Modifier.padding(top = 16.dp), color = Color.White, fontSize = 15.sp)
-                TextButton(onCancel) { Text(stringResource(R.string.cancel), color = Color.White, fontSize = 15.sp) }
+                Text(stringResource(R.string.still_working), Modifier.padding(top = 16.dp), color = Am.Navy, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                DialogPill(stringResource(R.string.cancel), Modifier.padding(top = 14.dp).fillMaxWidth(), primary = false, onClick = onCancel)
             }
         }
     }
@@ -166,7 +177,7 @@ fun VersionHistory(
     val list = items
     val chosen = chosenTime?.let { time -> list?.firstOrNull { it.version.time == time }?.version }
     if (chosenTime != null && list != null && chosen == null) LaunchedEffect(list) { chosenTime = null }
-    SquareDialog(style, VersionPanel.WIDTH, onDismiss) { width ->
+    SquareDialog(style, if (adaptiveWindowIsWide()) 1000f else VersionPanel.WIDTH, onDismiss) { width ->
         Column(Modifier.fillMaxWidth().background(style.bar).padding(horizontal = 16.dp, vertical = 12.dp)) {
             Text(
                 stringResource(if (damaged) R.string.library_damaged_project else R.string.version_history), Modifier.semantics { heading() },
@@ -177,6 +188,21 @@ fun VersionHistory(
         Rule(style)
         if (list == null) Box(Modifier.fillMaxWidth().heightIn(min = 112.dp).weight(1f, fill = false), Alignment.Center) {
             CircularProgressIndicator(Modifier.size(28.dp), color = style.accent, strokeWidth = 2.dp)
+        } else if (width >= 720f) LazyVerticalGrid(GridCells.Fixed(2), Modifier.fillMaxWidth().weight(1f, fill = false)) {
+            if (damaged) item(key = "explain", span = { GridItemSpan(maxLineSpan) }) {
+                Text(
+                    stringResource(if (list.isEmpty()) R.string.damaged_explain_no_versions else R.string.damaged_explain_versions),
+                    Modifier.fillMaxWidth().padding(16.dp), color = style.ink, fontSize = 15.sp, lineHeight = 21.sp,
+                )
+            } else if (list.isEmpty()) item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
+                Text(stringResource(R.string.no_earlier_versions_yet_a_version), Modifier.fillMaxWidth().padding(16.dp), color = style.ink, fontSize = 15.sp, lineHeight = 21.sp)
+            }
+            itemsIndexed(list, key = { _, item -> item.version.time }) { _, item ->
+                Column(Modifier.fillMaxWidth()) {
+                    Rule(style)
+                    VersionRow(style, item, engine, width / 2f) { chosenTime = item.version.time }
+                }
+            }
         } else LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false)) {
             if (damaged) item(key = "explain") {
                 Text(
@@ -222,6 +248,15 @@ fun VersionHistory(
 
 @Composable
 private fun SquareDialog(style: HistoryStyle, wanted: Float, onDismiss: () -> Unit, content: @Composable ColumnScope.(Float) -> Unit) {
+    if (app.absentmotion.platform.PlatformFeatures.desktop && wanted > VersionPanel.CONFIRM_WIDTH) {
+        app.absentmotion.ui.editor.DeskDialog(null, onDismiss = onDismiss) {
+            BoxWithConstraints(Modifier.fillMaxSize().background(style.surface)) {
+                val width = maxWidth.value
+                Column(Modifier.fillMaxSize()) { content(width) }
+            }
+        }
+        return
+    }
     val dismiss by rememberUpdatedState(onDismiss)
     Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false)) {
         BoxWithConstraints(Modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures { dismiss() } }, contentAlignment = Alignment.Center) {
@@ -294,16 +329,24 @@ private fun VersionRow(style: HistoryStyle, item: VersionItem, engine: EngineThr
     }
 }
 
-private suspend fun versionThumbnail(version: ProjectVersions.Version, engine: EngineThread): ImageBitmap? = try {
+private const val THUMBNAIL_SOURCE_LIMIT = 4L shl 20
+
+internal suspend fun versionThumbnail(version: ProjectVersions.Version, engine: EngineThread): ImageBitmap? = try {
     val png = version.thumbnail
-    val missing = withContext(Dispatchers.IO) { if (png.exists()) null else version.file.readText().let { it to Scene.parse(it) } }
+    val missing = withContext(Dispatchers.IO) { if (png.exists() || version.file.length() > THUMBNAIL_SOURCE_LIMIT) null else version.file.readText().let { it to Scene.parse(it) } }
     if (missing != null) {
         val (xml, scene) = missing
         val long = maxOf(scene.width, scene.height, 1)
         val temp = File(png.parentFile, png.name + ".tmp")
-        if (engine.stillPng(xml, scene.totalTime / 2, (160 * scene.width / long).coerceAtLeast(1), (160 * scene.height / long).coerceAtLeast(1), temp)) withContext(Dispatchers.IO) { temp.renameTo(png) }
+        try {
+            if (engine.stillPng(xml, scene.totalTime / 2, (160 * scene.width / long).coerceAtLeast(1), (160 * scene.height / long).coerceAtLeast(1), temp)) {
+                withContext(Dispatchers.IO) { temp.renameTo(png) }
+            }
+        } finally {
+            withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) { temp.delete() }
+        }
     }
-    withContext(Dispatchers.IO) { BitmapFactory.decodeFile(png.path)?.asImageBitmap() }
+    withContext(Dispatchers.IO) { decodeThumbnail(png) }
 } catch (e: CancellationException) {
     throw e
 } catch (e: Exception) {
@@ -313,7 +356,7 @@ private suspend fun versionThumbnail(version: ProjectVersions.Version, engine: E
 internal fun versionLabel(time: Long, now: Long = System.currentTimeMillis(), locale: Locale = Locale.getDefault()): UiText =
     versionMoment(time, now, R.string.safety_version_today, R.string.safety_version_yesterday, R.string.safety_version_on_date, locale)
 
-private fun versionRestoreText(time: Long, now: Long = System.currentTimeMillis(), locale: Locale = Locale.getDefault()): UiText =
+internal fun versionRestoreText(time: Long, now: Long = System.currentTimeMillis(), locale: Locale = Locale.getDefault()): UiText =
     versionMoment(time, now, R.string.safety_restore_today, R.string.safety_restore_yesterday, R.string.safety_restore_on_date, locale)
 
 private fun versionMoment(time: Long, now: Long, today: Int, yesterday: Int, other: Int, locale: Locale): UiText {
@@ -324,7 +367,7 @@ private fun versionMoment(time: Long, now: Long, today: Int, yesterday: Int, oth
     return when (at.toLocalDate()) {
         current -> txt(today, clock)
         current.minusDays(1) -> txt(yesterday, clock)
-        else -> txt(other, at.format(DateTimeFormatter.ofPattern("d MMMM yyyy", locale).withDecimalStyle(DecimalStyle.STANDARD)), clock)
+        else -> txt(other, at.format(dateHeader(locale).withDecimalStyle(DecimalStyle.STANDARD)), clock)
     }
 }
 
@@ -335,7 +378,23 @@ internal fun ClosedDialog(
     val recovering = recoveryTitle != null
     var reporting by remember { mutableStateOf(false) }
     if (reporting && crash != null) CrashReportDialog(crash) { reporting = false }
-    AlertDialog(
+    if (adaptiveWindowIsWide()) {
+        SafetyNotice(stringResource(R.string.absentmotion_closed_unexpectedly), { if (!recovering) onClose() }, body = {
+            if (crash != null) Text(closedText(crash.time, locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]).text() + " " + stringResource(crash.reason.sentence), color = Am.Navy)
+            OutdatedHint(outdated, Modifier.padding(top = 8.dp))
+            if (recoveryTitle != null) Text(
+                stringResource(R.string.safety_recovery_body, recoveryTitle.ifBlank { stringResource(R.string.recovery_your_project) }),
+                Modifier.padding(top = if (crash != null) 12.dp else 0.dp), color = Am.Navy,
+            )
+            if (crash != null) DialogPill(stringResource(R.string.report_button), Modifier.padding(top = 12.dp), primary = false) { reporting = true }
+        }, actions = {
+            if (recovering) DialogPill(stringResource(R.string.discard), primary = false, onClick = onDiscard)
+            if (recovering) DialogPill(stringResource(R.string.restore), onClick = onRestore)
+            else DialogPill(stringResource(R.string.ok), onClick = onClose)
+        })
+        return
+    }
+    AppDialog(
         onDismissRequest = { if (!recovering) onClose() },
         title = { Text(stringResource(R.string.absentmotion_closed_unexpectedly), color = Am.Navy) },
         text = {
@@ -346,15 +405,15 @@ internal fun ClosedDialog(
                     stringResource(R.string.safety_recovery_body, recoveryTitle.ifBlank { stringResource(R.string.recovery_your_project) }),
                     Modifier.padding(top = if (crash != null) 12.dp else 0.dp), color = Am.Navy,
                 )
-                if (crash != null) TextButton({ reporting = true }) { Text(stringResource(R.string.report_button), color = Am.Navy) }
+                if (crash != null) DialogPill(stringResource(R.string.report_button), Modifier.padding(top = 12.dp), primary = false) { reporting = true }
             }
         },
         dismissButton = if (!recovering) null else {
-            { TextButton(onDiscard) { Text(stringResource(R.string.discard), color = Am.Navy) } }
+            { DialogPill(stringResource(R.string.discard), primary = false, onClick = onDiscard) }
         },
         confirmButton = {
-            if (recovering) TextButton(onRestore) { Text(stringResource(R.string.restore), color = Am.Navy) }
-            else TextButton(onClose) { Text(stringResource(R.string.ok), color = Am.Navy) }
+            if (recovering) DialogPill(stringResource(R.string.restore), onClick = onRestore)
+            else DialogPill(stringResource(R.string.ok), onClick = onClose)
         },
         containerColor = Am.Card,
     )
@@ -367,18 +426,44 @@ internal fun closedText(time: Long, now: Long = System.currentTimeMillis(), loca
 internal fun OpenFailedDialog(onHistory: (() -> Unit)?, outdated: Outdated?, onDismiss: () -> Unit) {
     var reporting by remember { mutableStateOf(false) }
     if (reporting) ReportDialog(stringResource(R.string.report_open_failed)) { reporting = false }
-    AlertDialog(
+    if (adaptiveWindowIsWide()) {
+        SafetyNotice(stringResource(R.string.could_not_open_this_project), onDismiss, body = {
+            Text(stringResource(if (onHistory != null) R.string.safety_open_failed_with_history else R.string.the_project_file_is_missing_or), color = Am.Navy)
+            OutdatedHint(outdated, Modifier.padding(top = 8.dp))
+            DialogPill(stringResource(R.string.report_button), Modifier.padding(top = 12.dp), primary = false) { reporting = true }
+        }, actions = {
+            if (onHistory != null) DialogPill(stringResource(R.string.version_history), primary = false, onClick = onHistory)
+            DialogPill(stringResource(R.string.ok), onClick = onDismiss)
+        })
+        return
+    }
+    AppDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.could_not_open_this_project), color = Am.Navy) },
         text = {
             Column {
                 Text(stringResource(if (onHistory != null) R.string.safety_open_failed_with_history else R.string.the_project_file_is_missing_or), color = Am.Navy)
                 OutdatedHint(outdated, Modifier.padding(top = 8.dp))
-                TextButton({ reporting = true }) { Text(stringResource(R.string.report_button), color = Am.Navy) }
+                DialogPill(stringResource(R.string.report_button), Modifier.padding(top = 12.dp), primary = false) { reporting = true }
             }
         },
-        dismissButton = onHistory?.let { { TextButton(it) { Text(stringResource(R.string.version_history), color = Am.Navy) } } },
-        confirmButton = { TextButton(onDismiss) { Text(stringResource(R.string.ok), color = Am.Navy) } },
+        dismissButton = onHistory?.let { { DialogPill(stringResource(R.string.version_history), primary = false, onClick = it) } },
+        confirmButton = { DialogPill(stringResource(R.string.ok), onClick = onDismiss) },
         containerColor = Am.Card,
     )
+}
+
+@Composable
+private fun SafetyNotice(title: String, onDismiss: () -> Unit, body: @Composable ColumnScope.() -> Unit, actions: @Composable () -> Unit) {
+    Dialog(onDismiss, sheetDialogProperties()) {
+        AdaptiveWindow(900.dp, 320.dp, onDismiss = onDismiss) {
+            Column(Modifier.fillMaxSize().background(Am.Card).padding(24.dp)) {
+                Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                    Text(title, Modifier.weight(1f).verticalScroll(rememberScrollState()).semantics { heading() }, color = Am.Navy, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), content = body)
+                }
+                Row(Modifier.align(Alignment.End).padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { actions() }
+            }
+        }
+    }
 }

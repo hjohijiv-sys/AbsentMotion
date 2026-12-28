@@ -8,7 +8,7 @@
 
 namespace {
 
-enum Kind { Eq = 0, LowPass = 1, HighPass = 2, Reverb = 3, Echo = 4, Compressor = 5, Gate = 6, Limiter = 7, Pitch = 8 };
+enum Kind { Eq = 0, LowPass = 1, HighPass = 2, Reverb = 3, Echo = 4, Compressor = 5, Gate = 6, Limiter = 7, Pitch = 8, Vibrato = 9, RingModulator = 10, Rotate8D = 11, Harmony = 12, Distortion = 13 };
 
 int paramCount(int kind) {
     switch (kind) {
@@ -20,6 +20,11 @@ int paramCount(int kind) {
     case Gate: return 5;
     case Limiter: return 3;
     case Pitch: return 1;
+    case Vibrato: return 2;
+    case RingModulator: return 1;
+    case Rotate8D: return 3;
+    case Harmony: return 4;
+    case Distortion: return 3;
     default: return -1;
     }
 }
@@ -34,6 +39,11 @@ struct Unit {
     std::unique_ptr<dsp::NoiseGate> gate;
     std::unique_ptr<dsp::Limiter> limiter;
     std::unique_ptr<dsp::PitchShifter> pitch;
+    std::unique_ptr<dsp::Vibrato> vibrato;
+    std::unique_ptr<dsp::RingModulator> ring;
+    std::unique_ptr<dsp::Rotate8D> rotate;
+    std::unique_ptr<dsp::Harmony> harmony;
+    std::unique_ptr<dsp::Distortion> distortion;
 };
 
 struct Rack {
@@ -61,6 +71,11 @@ bool attach(Rack& rack, Unit& unit) {
     case Gate: unit.gate = std::make_unique<dsp::NoiseGate>(); return rack.chain.add(*unit.gate);
     case Limiter: unit.limiter = std::make_unique<dsp::Limiter>(); return rack.chain.add(*unit.limiter);
     case Pitch: unit.pitch = std::make_unique<dsp::PitchShifter>(); return rack.chain.add(*unit.pitch);
+    case Vibrato: unit.vibrato = std::make_unique<dsp::Vibrato>(); return rack.chain.add(*unit.vibrato);
+    case RingModulator: unit.ring = std::make_unique<dsp::RingModulator>(); return rack.chain.add(*unit.ring);
+    case Rotate8D: unit.rotate = std::make_unique<dsp::Rotate8D>(); return rack.chain.add(*unit.rotate);
+    case Harmony: unit.harmony = std::make_unique<dsp::Harmony>(); return rack.chain.add(*unit.harmony);
+    case Distortion: unit.distortion = std::make_unique<dsp::Distortion>(); return rack.chain.add(*unit.distortion);
     default: return false;
     }
 }
@@ -113,6 +128,27 @@ void apply(Unit& unit, const float* p) {
     }
     case Pitch:
         unit.pitch->params.semitones = p[0];
+        break;
+    case Vibrato:
+        unit.vibrato->params.rateHz = p[0];
+        unit.vibrato->params.depth = p[1];
+        break;
+    case RingModulator:
+        unit.ring->params.frequencyHz = p[0];
+        break;
+    case Rotate8D:
+        unit.rotate->params.secondsPerTurn = p[0];
+        unit.rotate->params.width = p[1];
+        unit.rotate->params.room = p[2];
+        break;
+    case Harmony:
+        unit.harmony->params.semitones = {{p[0], p[2]}};
+        unit.harmony->params.level = {{p[1], p[3]}};
+        break;
+    case Distortion:
+        unit.distortion->params.driveDb = p[0];
+        unit.distortion->params.toneHz = p[1];
+        unit.distortion->params.levelDb = p[2];
         break;
     default: break;
     }
@@ -185,7 +221,10 @@ Java_app_absentmotion_audio_NativeFx_nativeLatency(JNIEnv*, jclass, jlong handle
     Rack* rack = rackOf(handle);
     if (!rack) return 0;
     jint total = 0;
-    for (auto& unit : rack->units) if (unit.limiter) total += unit.limiter->latencyFrames();
+    for (std::size_t i = 0; i < rack->units.size(); ++i) {
+        const dsp::Chain::Slot* slot = rack->chain.at(i);
+        if (rack->units[i].limiter && slot && !slot->bypass && slot->mix > 0) total += rack->units[i].limiter->latencyFrames();
+    }
     return total;
 }
 

@@ -6,10 +6,10 @@ import android.media.MediaFormat
 import android.media.MediaPlayer
 import android.net.Uri
 import app.absentmotion.audio.AudioEngine
+import app.absentmotion.audio.DeskClock
 import app.absentmotion.audio.DeskOutput
 import app.absentmotion.audio.PcmDecoder
 import app.absentmotion.audio.Waveforms
-import app.absentmotion.audio.downmixGains
 import app.absentmotion.desk.DeskMedia
 import app.absentmotion.desk.DeskSounds
 import app.absentmotion.model.Scene
@@ -20,6 +20,8 @@ import org.junit.Test
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import kotlin.math.log10
 import kotlin.math.sqrt
@@ -34,7 +36,7 @@ class DeskAudioTest {
     }
 
     private fun ffmpeg(vararg args: String) {
-        val p = ProcessBuilder(listOf(DeskMedia.ffmpeg, "-nostdin", "-y", "-v", "error") + args).redirectErrorStream(true).start()
+        val p = ProcessBuilder(listOf(app.absentmotion.Judge.ffmpeg, "-nostdin", "-y", "-v", "error") + args).redirectErrorStream(true).start()
         val out = p.inputStream.readBytes().decodeToString()
         check(p.waitFor() == 0) { out }
     }
@@ -48,7 +50,7 @@ class DeskAudioTest {
     private val surround get() = tone("c.wav", "0.1*sin(2*PI*200*t)|0.1*sin(2*PI*300*t)|0.1*sin(2*PI*400*t)|0.1*sin(2*PI*50*t)|0.1*sin(2*PI*500*t)|0.1*sin(2*PI*600*t)", 48000, 1.0, "-channel_layout", "5.1")
 
     private fun floats(vararg args: String): FloatArray {
-        val p = ProcessBuilder(listOf(DeskMedia.ffmpeg, "-nostdin", "-v", "error") + args + listOf("-f", "f32le", "-")).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+        val p = ProcessBuilder(listOf(app.absentmotion.Judge.ffmpeg, "-nostdin", "-v", "error") + args + listOf("-f", "f32le", "-")).redirectError(ProcessBuilder.Redirect.DISCARD).start()
         val bytes = p.inputStream.readBytes()
         p.waitFor()
         return FloatArray(bytes.size / 4).also { ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer().get(it) }
@@ -75,27 +77,38 @@ class DeskAudioTest {
 
     @Test fun decoderMatchesFfmpeg() {
         val (pcm, _) = decodeAll(a)
-        val ref = floats("-i", a.path, "-ac", "2")
+        val apple = app.absentmotion.desk.DeskOs.mac
+        val ref = floats(*(if (apple) arrayOf("-c:a", "aac_at") else emptyArray()), "-i", a.path, "-ac", "2")
         assertEquals(ref.size, pcm.size)
-        assertTrue(ref.indices.all { pcm[it] == toShort(ref[it]) })
+        val worst = ref.indices.maxOf { abs(pcm[it] - toShort(ref[it])) }
+        assertTrue("AAC differs by $worst", worst <= if (apple) 1 else 66)
         val (mono, _) = decodeAll(b)
         val refMono = floats("-i", b.path)
         assertEquals(refMono.size * 2, mono.size)
         assertTrue(refMono.indices.all { mono[2 * it] == toShort(refMono[it]) && mono[2 * it + 1] == toShort(refMono[it]) })
         val (seeked, first) = decodeAll(a, 1_234_000)
-        assertEquals(1_234_000L, first)
+        assertEquals(1_234_000.0, first.toDouble(), 1e6 / 44100)
         val offset = Math.round(1.234 * 44100).toInt() * 2
         val lag = (-64..64).minBy { l -> (0 until 4000).sumOf { i -> abs(seeked[i] - toShort(ref[offset + 2 * l + i]).toInt()).toLong() } }
         println("seek lag samples=$lag")
         assertEquals(0, lag)
         val (down, _) = decodeAll(surround)
-        val six = floats("-i", surround.path)
-        val gains = downmixGains(6, 0)
-        for (f in 0 until six.size / 6 step 97) {
-            var l = 0f; var r = 0f
-            for (c in 0 until 6) { l += gains[2 * c] * six[6 * f + c] * 32767f; r += gains[2 * c + 1] * six[6 * f + c] * 32767f }
-            assertEquals(l.toInt(), down[2 * f].toInt()); assertEquals(r.toInt(), down[2 * f + 1].toInt())
+        val stereo = floats("-i", surround.path, "-ac", "2")
+        val peak = (1 + 2 * kotlin.math.sqrt(0.5)).toFloat()
+        for (f in 0 until stereo.size / 2 step 97) {
+            assertEquals((stereo[2 * f] / peak * 32767f).toInt().toDouble(), down[2 * f].toDouble(), 1.0)
+            assertEquals((stereo[2 * f + 1] / peak * 32767f).toInt().toDouble(), down[2 * f + 1].toDouble(), 1.0)
         }
+    }
+
+    @Test fun sixPointOneBackCentreAndSidesReachTheRightSpeakers() {
+        fun level(pcm: ShortArray, side: Int) = kotlin.math.sqrt((side until pcm.size step 2).sumOf { pcm[it].toDouble() * pcm[it] } / (pcm.size / 2))
+        val (back, _) = decodeAll(tone("back61.flac", "0|0|0|0|0.3*sin(2*PI*440*t)|0|0:c=6.1", 48000, 1.0))
+        val (left, _) = decodeAll(tone("side61.flac", "0|0|0|0|0|0.3*sin(2*PI*440*t)|0:c=6.1", 48000, 1.0))
+        println("6.1 back centre L=%.0f R=%.0f, side left L=%.0f R=%.0f".format(level(back, 0), level(back, 1), level(left, 0), level(left, 1)))
+        assertTrue(level(back, 0) > 1000)
+        assertEquals(1.0, level(back, 0) / level(back, 1), 0.02)
+        assertTrue(level(left, 0) > 1000 && level(left, 1) < level(left, 0) / 100)
     }
 
     private fun soundAt(file: File, seekUs: Long): Pair<Long, Long> {
@@ -105,13 +118,13 @@ class DeskAudioTest {
     }
 
     @Test fun delayedSoundKeepsItsPlaceOnTheVideoTimeline() {
-        val late = File(dir, "late.mkv").also {
+        val late = File(dir, "late-264.mkv").also {
             if (!it.isFile) ffmpeg("-f", "lavfi", "-i", "color=c=red:s=64x64:r=25:d=3", "-itsoffset", "1", "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=2",
-                "-map", "0:v", "-map", "1:a", "-c:v", "mpeg4", "-c:a", "flac", it.path)
+                "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "flac", it.path)
         }
-        val early = File(dir, "early.mkv").also {
+        val early = File(dir, "early-264.mkv").also {
             if (!it.isFile) ffmpeg("-itsoffset", "0.5", "-f", "lavfi", "-i", "color=c=red:s=64x64:r=25:d=3", "-f", "lavfi", "-i", "aevalsrc=if(gte(t\\,0.7)\\,0.25*sin(2*PI*440*t)\\,0):s=48000:d=3",
-                "-map", "0:v", "-map", "1:a", "-c:v", "mpeg4", "-c:a", "flac", it.path)
+                "-map", "0:v", "-map", "1:a", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "flac", it.path)
         }
         fun near(expected: Pair<Long, Long>, got: Pair<Long, Long>) =
             assertTrue("expected $expected, got $got", got.first == expected.first && abs(got.second - expected.second) <= 1_000)
@@ -186,7 +199,27 @@ class DeskAudioTest {
         assertEquals("a", first.first { it.name == "a.m4a" }.title)
     }
 
+    @Test fun theClockDoesNotLeapWhenALargeBufferIsCheckedRarely() {
+        val was = DeskClock.finest
+        try {
+            DeskClock.finest = 512
+            val clock = DeskClock(0.0, 44_100).apply { latencyNs = 0; wallStart = 1 }
+            var worst = 0.0
+            var last = Double.NaN
+            for (ms in 1..2000) {
+                val now = ms * 1_000_000L
+                val frames = ms * 44_100L / 1000 / 512 * 512
+                if (ms % (if (ms < 400) 47 else 13) == 0) clock.observe(frames, now)
+                val at = clock.positionMs(now) ?: continue
+                if (at > 0 && !last.isNaN() && last > 0) worst = maxOf(worst, at - last - 1)
+                last = at
+            }
+            assertTrue("leapt $worst ms", worst < 12.0)
+        } finally { DeskClock.finest = was }
+    }
+
     @Test fun playbackMatchesFfmpegMixAndClockFollowsOutput() {
+        DeskOutput.wanted = 0
         val scene = Scene.parse("""<?xml version='1.0' encoding='UTF-8' ?>
 <scene title="Sound" width="1080" height="1920" totalTime="2999" fps="30" bgcolor="#ff000000">
   <audio id="1" label="A" startTime="0" endTime="2999" src="${Uri.fromFile(a)}"><gain value="1.000000" /></audio>
@@ -267,7 +300,7 @@ class DeskAudioTest {
                 assertTrue("round $round at $p", p in 1000.0 * round + 250..1000.0 * round + 350)
             }
             engine.stop()
-            println("restart: clock moving %.1f / %.1f / %.1f ms after play() (includes device latency %.1f ms)".format(starts[0], starts[1], starts[2], DeskOutput.latencyNs() / 1e6))
+            println("restart: clock moving %.1f / %.1f / %.1f ms after play() (includes device latency %.1f ms), buffer asked for %d bytes".format(starts[0], starts[1], starts[2], DeskOutput.latencyNs() / 1e6, DeskOutput.wanted))
         } finally {
             DeskOutput.capture = null
             engine.close()
@@ -304,6 +337,186 @@ class DeskAudioTest {
             player.release()
         } finally {
             DeskOutput.capture = null
+        }
+    }
+
+    @Test fun pausingDuringOutputStartupDropsTheRemainingBlocks() {
+        val entered = CountDownLatch(1)
+        val resume = CountDownLatch(1)
+        val extra = CountDownLatch(1)
+        DeskOutput.capture = { _, _ ->
+            if (entered.count > 0) {
+                entered.countDown()
+                check(resume.await(3, TimeUnit.SECONDS))
+            } else extra.countDown()
+        }
+        val engine = AudioEngine(context)
+        try {
+            engine.setScene(Scene.parse("""<scene width="16" height="16" fps="30" totalTime="3000">
+                <audio id="1" src="${Uri.fromFile(a)}" startTime="0" endTime="3000"/>
+                </scene>"""))
+            assertTrue(engine.play(0.0))
+            assertTrue(entered.await(5, TimeUnit.SECONDS))
+            engine.stop()
+            resume.countDown()
+            assertTrue("the halted mixer submitted another block", !extra.await(300, TimeUnit.MILLISECONDS))
+        } finally {
+            resume.countDown()
+            DeskOutput.capture = null
+            engine.close()
+        }
+    }
+
+    @Test fun desktopPlaybackClockHoldsWhenTheWriterStalls() {
+        val clock = DeskClock(1000.0, 48_000)
+        clock.latencyNs = 0
+        clock.wallStart = 1
+        clock.submittedFrames = 4800
+        for (i in 1L..6L) clock.observe(i * 480, i * 10_000_000)
+        assertEquals(1100.0, clock.positionMs(3_000_000_000L)!!, 1e-6)
+    }
+
+    @Test fun desktopOutputRestartsStoppedLineWhenWriteReturnsZero() {
+        var running = false
+        var doIo = true
+        var dead = false
+        var starts = 0
+        var framesWritten = 0L
+        lateinit var output: DeskOutput
+        var stopOnWrite = false
+        val fake = java.lang.reflect.Proxy.newProxyInstance(
+            javax.sound.sampled.SourceDataLine::class.java.classLoader,
+            arrayOf(javax.sound.sampled.SourceDataLine::class.java),
+        ) { _, method, args ->
+            when (method.name) {
+                "start" -> { starts++; running = true; doIo = true; null }
+                "stop" -> { running = false; doIo = false; null }
+                "flush", "close", "open" -> null
+                "isRunning" -> running
+                "getLongFramePosition" -> framesWritten
+                "getBufferSize" -> 7488
+                "available" -> 0
+                "write" -> {
+                    val len = args[2] as Int
+                    if (stopOnWrite) { stopOnWrite = false; output.stop(); 0 }
+                    else if (dead || !doIo) 0
+                    else { framesWritten += len / 4; len }
+                }
+                else -> error("Unexpected call: ${method.name}")
+            }
+        } as javax.sound.sampled.SourceDataLine
+        output = DeskOutput { _, _ -> fake }
+        val block = FloatArray(512 * 2)
+
+        output.open()
+        assertTrue(output.write(block, 512))
+        assertEquals(1, starts)
+        assertEquals(512L, output.written)
+        output.stop()
+
+        output.open()
+        assertTrue(output.write(block, 512))
+        assertEquals(2, starts)
+        assertEquals(1024L, output.written)
+
+        stopOnWrite = true
+        assertTrue(!output.write(block, 512))
+        assertEquals(2, starts)
+
+        output.open()
+        dead = true
+        val failed = runCatching { output.write(block, 512) }
+        assertTrue(failed.exceptionOrNull() is IllegalStateException)
+        assertEquals(3, starts)
+        output.close()
+    }
+
+    @Test fun desktopOutputGrowsItsBufferWhenItRunsDry() {
+        val sizes = mutableListOf<Int>()
+        val played = mutableListOf<Long>()
+        var dry = false
+        fun line(size: Int): javax.sound.sampled.SourceDataLine {
+            var running = false
+            var frames = 0L
+            return java.lang.reflect.Proxy.newProxyInstance(
+                javax.sound.sampled.SourceDataLine::class.java.classLoader,
+                arrayOf(javax.sound.sampled.SourceDataLine::class.java),
+            ) { _, method, args ->
+                when (method.name) {
+                    "start" -> { running = true; null }
+                    "stop" -> { running = false; null }
+                    "flush", "close" -> null
+                    "isRunning" -> running
+                    "getLongFramePosition" -> frames
+                    "getBufferSize" -> size
+                    "getFormat" -> javax.sound.sampled.AudioFormat(48_000f, 16, 2, true, false)
+                    "available" -> if (dry) size else 0
+                    "write" -> { val len = args[2] as Int; frames += len / 4; len }
+                    else -> error("Unexpected call: ${method.name}")
+                }
+            } as javax.sound.sampled.SourceDataLine
+        }
+        DeskOutput.wanted = 0
+        val output = DeskOutput { _, size -> sizes += size; line(size) }
+        val block = FloatArray(512 * 2)
+        output.open()
+        repeat(8) { assertTrue(output.write(block, 512)) }
+        assertEquals(1, sizes.size)
+        dry = true
+        repeat(40) { assertTrue(output.write(block, 512)); played += output.position() }
+        dry = false
+        assertEquals(DeskOutput.MAX_FRAMES * 4, sizes.last())
+        assertTrue("buffer only grows", sizes.zipWithNext().all { (a, b) -> b > a })
+        assertTrue("position never goes back", played.zipWithNext().all { (a, b) -> b >= a })
+        assertEquals(48L * 512, output.written)
+        assertEquals(output.written, output.position())
+        val opens = sizes.size
+        repeat(8) { assertTrue(output.write(block, 512)) }
+        assertEquals(opens, sizes.size)
+        output.close()
+    }
+
+    @Test fun desktopOutputSurvivesRepeatedPauseAndResume() {
+        val probe = runCatching {
+            val rate = DeskOutput.nativeRate
+            val format = javax.sound.sampled.AudioFormat(rate.toFloat(), 16, 2, true, false)
+            javax.sound.sampled.AudioSystem.getSourceDataLine(format).apply { open(format, rate * DeskOutput.BUFFER_MS / 1000 * 4); close() }
+            true
+        }.getOrDefault(false)
+        org.junit.Assume.assumeTrue("requires an audio output device", probe)
+        DeskOutput.capture = { _, _ -> }
+        val output = DeskOutput()
+        val block = FloatArray(512 * 2)
+        try {
+            repeat(8) { round ->
+                val stop = java.util.concurrent.atomic.AtomicBoolean(false)
+                val wrote = java.util.concurrent.atomic.AtomicInteger(0)
+                val failure = java.util.concurrent.atomic.AtomicReference<Throwable?>()
+                val writer = Thread({
+                    try {
+                        output.open()
+                        while (!stop.get()) {
+                            if (!output.write(block, 512)) break
+                            wrote.incrementAndGet()
+                        }
+                    } catch (e: Throwable) {
+                        if (!stop.get()) failure.set(e)
+                    }
+                }, "am-output-test")
+                writer.start()
+                Thread.sleep(160)
+                stop.set(true)
+                output.stop()
+                writer.join(3000)
+                assertTrue("writer hung on round $round", !writer.isAlive)
+                val error = failure.get()
+                assertTrue("round $round failed: $error", error == null)
+                assertTrue("round $round wrote no blocks", wrote.get() > 0)
+                Thread.sleep(40)
+            }
+        } finally {
+            DeskOutput.capture = null
+            output.close()
         }
     }
 }

@@ -25,7 +25,7 @@ class NativeFixesTest {
     }
 
     private fun ffmpeg(vararg args: String) =
-        check(ProcessBuilder(listOf(DeskMedia.ffmpeg, "-v", "error", "-y") + args).redirectErrorStream(true).start().also { it.inputStream.readBytes() }.waitFor() == 0)
+        check(ProcessBuilder(listOf(app.absentmotion.Judge.ffmpeg, "-v", "error", "-y") + args).redirectErrorStream(true).start().also { it.inputStream.readBytes() }.waitFor() == 0)
 
     @Test fun engineReadsAndWritesDotNumbersUnderACommaLocale() {
         assertEquals(listOf("matrix 0.5 0.25 540.5 960.25", "outline M -100.5 -100.5L 100.5 -100.5L 100.5 100.5L -100.5 100.5Z"),
@@ -56,6 +56,17 @@ class NativeFixesTest {
         assertEquals(listOf("gpu 0", "blend true", "flow true", "mosh 0 true true"), child("nogpu", "", mapOf("AM_SOFTWARE_RENDER" to "1")))
     }
 
+    @Test fun motionBlurOnTheGraphicsChipHasNoStraySpecks() {
+        val saved = out.resolve("specks-cpu.bin").absoluteFile
+        assertEquals(listOf("saved"), child("specks", saved.path, mapOf("AM_SOFTWARE_RENDER" to "1")))
+        val cpu = IntArray(540 * 540).also { java.nio.ByteBuffer.wrap(saved.readBytes()).asIntBuffer().get(it) }
+        val gpu = NativeFixesChild.specks()
+        out.resolve("specks-gpu.bin").writeBytes(java.nio.ByteBuffer.allocate(gpu.size * 4).also { it.asIntBuffer().put(gpu) }.array())
+        val stray = gpu.indices.count { i -> (0..16 step 8).any { s -> kotlin.math.abs((gpu[i] shr s and 255) - (cpu[i] shr s and 255)) > 96 } }
+        println("[specks] $stray stray pixels on ${DesktopNative.gpuName()}")
+        assertTrue("$stray stray pixels on ${DesktopNative.gpuName()}", stray < 30)
+    }
+
     @Test fun twoLayersOnOneVideoKeepTheirOwnDecoders() {
         val file = File("../testdata/media/test-video.mp4").canonicalFile
         val source = NativeVideoSource(file)
@@ -82,6 +93,30 @@ class NativeFixesTest {
         }
     }
 
+    @Test fun twoLayersOnTheSameFrameOfOneVideoBothShowIt() {
+        val file = File("../testdata/media/test-video.mp4").canonicalFile
+        val source = NativeVideoSource(file)
+        val handle = DesktopNative.create()
+        val video = VideoDecodeTest()
+        try {
+            DesktopNative.setScene(handle, video.sceneXml(file, 1280, 720))
+            fun timed(block: () -> Unit): Long = System.nanoTime().let { start -> block(); System.nanoTime() - start }
+            source.showLayer(handle, file.path, 1, 0, true)
+            val alone = timed { for (k in 1..30) assertEquals(1, source.showLayer(handle, file.path, 1, video.frameUs(k), true)) }
+            source.showLayer(handle, file.path, 1, 0, true)
+            val both = timed {
+                for (k in 1..30) {
+                    assertEquals(1, source.showLayer(handle, file.path, 1, video.frameUs(k), true))
+                    assertEquals(1, source.showLayer(handle, file.path, 2, video.frameUs(k), true))
+                }
+            }
+            println("[same frame on two layers] alone=${alone / 1_000_000}ms both=${both / 1_000_000}ms")
+        } finally {
+            source.close()
+            DesktopNative.destroy(handle)
+        }
+    }
+
     @Test fun errorDiffusionDitherRunsOnDesktop() {
         val root = File("..").canonicalFile
         fun frame(pattern: Int) = DesktopEngine(root.resolve("shared/assets"), root).use { engine ->
@@ -98,6 +133,18 @@ class NativeFixesTest {
             engine.render(0, 200, 200).getRGB(0, 0, 200, 200, null, 0, 200)
         }
         assertFalse(frame("#ffff0000").contentEquals(frame("#ff0000ff")))
+    }
+
+    @Test fun aPointLightLightsScatterPiecesWhereTheyAre() {
+        val root = File("..").canonicalFile
+        val pixels = DesktopEngine(root.resolve("shared/assets"), root).use { engine ->
+            engine.setScene(Scene.parse("""<scene width="400" height="200" totalTime="999" fps="30" bgcolor="#ff000000"><light id="1" startTime="0" endTime="999" type="point"><transform><location value="330,100,-40" /></transform><property name="intensity" type="float" value="1" /><property name="falloff" type="float" value="100" /></light><shape id="2" startTime="0" endTime="999" fillType="color" s=".rect"><transform><location value="50,100,0" /><pivot value="-150,0" /></transform><fillColor value="#ffffffff" /><property name="size" type="vec2" value="300,60" /><effect id="absent.scatter3d" /></shape></scene>"""))
+            engine.render(0, 400, 200).getRGB(0, 0, 400, 200, null, 0, 400)
+        }
+        fun green(from: Int, to: Int) = (90 until 110).sumOf { y -> (from until to).sumOf { x -> pixels[y * 400 + x] shr 8 and 255 } } / (20 * (to - from))
+        val near = green(320, 340)
+        val far = green(60, 80)
+        assertTrue("near the light $near, far from it $far", near > 60 && near > far * 3)
     }
 
     @Test fun theOutlineFollowsTheTurnOfRasterExtrudeAndFlip() {
@@ -125,6 +172,90 @@ class NativeFixesTest {
         compare("""<effect id="absent.rasterextrude"><property name="rotX" type="float" value="25" /><property name="rotY" type="float" value="-30" /><property name="rotZ" type="float" value="15" /><property name="position" type="vec2" value="20,-15" /><property name="scale" type="float" value="0.8" />$thin</effect>""", "")
         compare("""<effect id="absent.rasterextrude"><property name="rotX" type="float" value="0" /><property name="rotY" type="float" value="0" />$thin</effect>""", """<tilt value="0,40" />""")
         compare("""<effect id="absent.flip"><property name="rotX" type="float" value="0" /><property name="rotY" type="float" value="45" /><property name="shading" type="float" value="0" /><property name="shine" type="float" value="0" /></effect>""", "")
+        compare("""<effect id="absent.flip"><property name="rotX" type="float" value="10" /><property name="rotY" type="float" value="60" /><property name="pivot" type="vec2" value="80,0" /><property name="pivotDepth" type="float" value="0.3" /><property name="shading" type="float" value="0" /><property name="shine" type="float" value="0" /></effect>""", "")
+    }
+
+    @Test fun anImportedExtrudeGivesAShapeItsWalls() {
+        fun covered(depth: String): Int {
+            val effect = """<effect id="absent.rasterextrude"><property name="style" type="float" value="1" /><property name="rotX" type="float" value="30" /><property name="rotY" type="float" value="40" /><property name="depth" type="float" value="$depth" /><property name="scale" type="float" value="0.97" /><property name="shading" type="float" value="1" /><property name="shine" type="float" value="0.8" /><property name="ambient" type="float" value="0.1" /><property name="glossiness" type="float" value="30" /><property name="alZ" type="float" value="500" /><property name="alLight" type="vec2" value="75,-75" /><property name="alElev" type="float" value="100" /></effect>"""
+            val pixels = shot("""<scene width="400" height="400" totalTime="999" fps="30" bgcolor="#ff000000"><shape id="1" startTime="0" endTime="999" fillType="color" s=".arrow"><transform><location value="200,200,0" /></transform><fillColor value="#ffe8e8e8" />$effect<property name="start" type="vec2" value="-110,0" /><property name="end" type="vec2" value="110,0" /><property name="headWidth" type="float" value="95" /></shape></scene>""")
+            return pixels.count { (it and 0xffffff) != 0 }
+        }
+        val thin = covered("0.0015")
+        assertTrue(thin > 2000)
+        assertTrue(covered("0.09") > thin * 2)
+    }
+
+    private fun shot(xml: String, size: Int = 400, time: Int = 0): IntArray {
+        val root = File("..").canonicalFile
+        return DesktopEngine(root.resolve("shared/assets"), root).use { engine ->
+            engine.setScene(Scene.parse(xml))
+            engine.render(time, size, size).getRGB(0, 0, size, size, null, 0, size)
+        }
+    }
+
+    @Test fun aLayerWithAnEffectInsideAGroupIsNotCutAtTheGroupFrame() {
+        fun scene(effect: String) = """<scene width="400" height="400" totalTime="999" fps="30" bgcolor="#ff000000"><embedScene id="10" label="G" startTime="0" endTime="999"><transform><location value="200,200,0" /><scale value="0.5,0.5" /></transform><scene width="400" height="400" totalTime="999" fps="30" retime="off" bgcolor="#00000000"><shape id="12" startTime="0" endTime="999" fillType="color" s=".rect"><transform><location value="200,200,0" /></transform><fillColor value="#ffffffff" /><property name="size" type="vec2" value="760,760" />$effect</shape></scene></embedScene></scene>"""
+        val plain = shot(scene(""))
+        val tinted = shot(scene("""<effect id="absent.invert"><property name="amount" type="float" value="0" /></effect>"""))
+        assertEquals(plain[200 * 400 + 15] and 0xffffff, 0xffffff)
+        assertEquals(plain[200 * 400 + 15], tinted[200 * 400 + 15])
+    }
+
+    @Test fun tilesInsideAShrunkGroupStillFillOnlyTheGroupFrame() {
+        val pixels = shot("""<scene width="400" height="400" totalTime="999" fps="30" bgcolor="#ff000000"><embedScene id="10" label="G" startTime="0" endTime="999"><transform><location value="200,200,0" /><scale value="0.5,0.5" /></transform><scene width="400" height="400" totalTime="999" fps="30" retime="off" bgcolor="#00000000"><shape id="12" startTime="0" endTime="999" fillType="color" s=".rect"><transform><location value="200,200,0" /></transform><fillColor value="#ffffffff" /><property name="size" type="vec2" value="100,100" /><effect id="absent.tiles"><property name="zoom" type="float" value="1" /></effect></shape></scene></embedScene></scene>""")
+        assertEquals(0xffffff, pixels[200 * 400 + 120] and 0xffffff)
+        assertEquals(0, pixels[200 * 400 + 20] and 0xffffff)
+    }
+
+    @Test fun aKeyframedPaletteKeepsItsColours() {
+        val palette = "000000 ff0000 00ff00 0000ff"
+        fun scene(property: String) = """<scene width="64" height="64" totalTime="999" fps="30" bgcolor="#ff000000"><shape id="1" startTime="0" endTime="999" fillType="color" s=".rect"><transform><location value="32,32,0" /></transform><fillColor value="#ffd02020" /><property name="size" type="vec2" value="48,48" /><effect id="absent.palettemap"><property name="source" type="int" value="1" />$property</effect></shape></scene>"""
+        val plain = shot(scene("""<property name="palette" type="string" value="$palette" />"""), 64)
+        val keyed = shot(scene("""<property name="palette" type="string"><kf t="0" v="$palette" /></property>"""), 64)
+        assertArrayEquals(plain, keyed)
+    }
+
+    @Test fun effectsSharedWithChildrenRunOnTheParentsClock() {
+        val pixels = shot("""<scene width="200" height="200" totalTime="1000" fps="30" bgcolor="#ff000000"><shape id="1" startTime="0" endTime="1000" fillType="color" s=".rect"><transform><location value="50,100,0" /></transform><fillColor value="#ffffffff" /><property name="size" type="vec2" value="40,40" /><effect id="absent.invert" applyToChildren="true"><property name="amount" type="float"><kf t="0" v="0" /><kf t="1" v="1" /></property></effect></shape><shape id="2" parent="1" startTime="500" endTime="1000" fillType="color" s=".rect"><transform><location value="100,0,0" /></transform><fillColor value="#ffffffff" /><property name="size" type="vec2" value="40,40" /></shape></scene>""", 200, 500)
+        val reds = pixels.map { it shr 16 and 255 }.filter { it > 20 }
+        assertTrue("$reds", reds.isNotEmpty() && reds.all { it < 200 })
+    }
+
+    @Test fun aClippingMaskOverACopyBackgroundLayerKeepsTheBackground() {
+        val pixels = shot("""<scene width="200" height="200" totalTime="999" fps="30" bgcolor="#ff000000"><shape id="1" startTime="0" endTime="999" fillType="color" s=".rect"><transform><location value="100,100,0" /></transform><fillColor value="#ffff0000" /><property name="size" type="vec2" value="200,200" /></shape><shape id="2" startTime="0" endTime="999" fillType="color" s=".rect"><transform><location value="100,100,0" /></transform><fillColor value="#ffffffff" /><property name="size" type="vec2" value="120,120" /><effect id="absent.backdrop" /><effect id="absent.invert" /></shape><shape id="3" startTime="0" endTime="999" fillType="color" s=".rect" clippingMask="true"><transform><location value="100,100,0" /></transform><fillColor value="#ff0000ff" /><property name="size" type="vec2" value="20,20" /></shape></scene>""", 200)
+        val inside = pixels[100 * 200 + 60]
+        assertTrue(Integer.toHexString(inside), (inside shr 16 and 255) < 60 && (inside shr 8 and 255) > 200 && (inside and 255) > 200)
+        assertEquals(0xff0000ff.toInt(), pixels[100 * 200 + 100])
+    }
+
+    @Test fun echoCopiesOfAMaskLayerMaskAsOne() {
+        val pixels = shot("""<scene width="200" height="200" totalTime="1000" fps="30" bgcolor="#ff000000"><shape id="1" startTime="0" endTime="1000" fillType="color" s=".rect"><transform><location value="100,100,0" /></transform><fillColor value="#ffff0000" /><property name="size" type="vec2" value="200,200" /></shape><shape id="2" startTime="0" endTime="1000" fillType="color" s=".rect" blending="mask"><transform><location><kf t="0" v="20,100,0" /><kf t="1" v="180,100,0" /></location></transform><fillColor value="#ffffffff" /><property name="size" type="vec2" value="20,20" /><effect id="absent.echo"><property name="count" type="float" value="2" /><property name="seconds" type="float" value="0.5" /></effect></shape></scene>""", 200, 990)
+        assertEquals(255, pixels[100 * 200 + 100] shr 16 and 255)
+    }
+
+    @Test fun aLayerThatIgnoresTheCameraStaysPutWhileTheCameraMoves() {
+        fun scene(camera: Boolean) = """<scene width="400" height="400" totalTime="999" fps="30" bgcolor="#ff000000">""" +
+            (if (camera) """<camera id="1" startTime="0" endTime="999" type="perspective"><transform><location><kf t="0" v="200,200,-346" /><kf t="1" v="150,170,-346" /></location><rotation><kf t="0" v="0" /><kf t="1" v="8" /></rotation></transform><fov value="60" /></camera>""" else "") +
+            """<shape id="2" startTime="0" endTime="999" fillType="color" s=".rect" ignoreCamera="true"><transform><location value="120,120,0" /></transform><fillColor value="#ffff0000" /><property name="size" type="vec2" value="40,40" /></shape>""" +
+            """<shape id="3" startTime="0" endTime="999" fillType="color" s=".rect"><transform><location value="280,280,0" /></transform><fillColor value="#ff00ff00" /><property name="size" type="vec2" value="40,40" /></shape></scene>"""
+        fun middle(pixels: IntArray, shift: Int): Pair<Float, Float> {
+            var x = 0f; var y = 0f; var n = 0
+            for (i in pixels.indices) if ((pixels[i] shr shift and 255) > 128 && (pixels[i] shr (if (shift == 16) 8 else 16) and 255) < 64) { x += i % 400; y += i / 400; n++ }
+            assertTrue("only $n pixels for shift $shift", n > 100)
+            return x / n to y / n
+        }
+        val flat = middle(shot(scene(false)), 16)
+        val start = shot(scene(true), time = 0)
+        val end = shot(scene(true), time = 990)
+        for (pixels in listOf(start, end)) {
+            val red = middle(pixels, 16)
+            assertEquals("red x $flat $red", flat.first, red.first, 0.5f)
+            assertEquals("red y $flat $red", flat.second, red.second, 0.5f)
+        }
+        val greenStart = middle(start, 8)
+        val greenEnd = middle(end, 8)
+        assertTrue("green $greenStart $greenEnd", kotlin.math.hypot(greenStart.first - greenEnd.first, greenStart.second - greenEnd.second) > 20f)
     }
 
     @Test fun layerQuadFollowsTheCameraViewSwitchAfterAStill() {
@@ -138,6 +269,20 @@ class NativeFixesTest {
             assertArrayEquals(flat, DesktopNative.layerQuad(handle, 2, 0.0)!!, 0.001f)
             DesktopNative.setCameraView(handle, true)
             assertFalse(flat.contentEquals(DesktopNative.layerQuad(handle, 2, 0.0)!!))
+        } finally {
+            DesktopNative.destroy(handle)
+        }
+    }
+
+    @Test fun aTiltedCameraIsPickedWhereItLooks() {
+        val handle = DesktopNative.create()
+        try {
+            DesktopNative.setScene(handle, """<scene width="400" height="400" totalTime="999" fps="30" depthOrder="true"><camera id="1" startTime="0" endTime="999" type="perspective"><transform><location value="200,200,-400" /><tilt value="40,0" /></transform><fov value="60" /></camera></scene>""")
+            DesktopNative.setCameraView(handle, false)
+            assertEquals(0L, DesktopNative.hitTest(handle, 200f, 100f, 0.0))
+            assertEquals(1L, DesktopNative.hitTest(handle, 200f, 600f, 0.0))
+            DesktopNative.setScene(handle, """<scene width="400" height="400" totalTime="999" fps="30" depthOrder="true"><camera id="1" startTime="0" endTime="999" type="perspective"><transform><location value="200,200,-400" /><tilt value="85,0" /></transform><fov value="60" /></camera></scene>""")
+            assertEquals(1L, DesktopNative.hitTest(handle, 200f, 200f, 0.0))
         } finally {
             DesktopNative.destroy(handle)
         }
@@ -163,9 +308,35 @@ class NativeFixesTest {
             DesktopNative.destroy(handle)
         }
     }
+
+    @Test fun ellipseAndUnknownCustomShapeWithPathKeepTheirOutline() {
+        val handle = DesktopNative.create()
+        try {
+            DesktopNative.setScene(handle, """<scene width="200" height="200" totalTime="999" fps="30">
+                <shape id="1" startTime="0" endTime="999" fillType="color" s=".ellipse"><property name="size" type="vec2" value="60,30" /></shape>
+                <shape id="2" startTime="0" endTime="999" fillType="color" s=".squiggly"><path d="M 0,-40 L 30,20 L -30,20 Z" /></shape>
+            </scene>""")
+            val ellipse = DesktopNative.layerOutline(handle, 1, 0.0)!!
+            val custom = DesktopNative.layerOutline(handle, 2, 0.0)!!
+            assertTrue(ellipse, ellipse.contains("C"))
+            assertTrue(custom, custom.contains("L") && !custom.contains("100"))
+        } finally {
+            DesktopNative.destroy(handle)
+        }
+    }
 }
 
 object NativeFixesChild {
+    fun specks(): IntArray {
+        val root = File("..").canonicalFile
+        val image = root.resolve("testdata/media/test-image.jpg").path
+        val xml = """<scene width="1080" height="1080" totalTime="2000" fps="60" bgcolor="#ff000000"><shape id="1" startTime="0" endTime="2000" fillType="media" fillImage="$image" mediaFillMode="stretch" s=".rect"><transform><location value="540,540,0" /></transform><property name="size" type="vec2" value="800,1000" /><effect id="absent.oscillate"><property name="angle" type="float" value="6.3" /><property name="frequency" type="float" value="2.04" /><property name="magnitude" type="float" value="218.67" /></effect><effect id="absent.tiles" /><effect id="absent.motionblur" /></shape></scene>"""
+        return DesktopEngine(root.resolve("shared/assets"), root).use { engine ->
+            engine.setScene(Scene.parse(xml))
+            engine.render(490, 540, 540).getRGB(0, 0, 540, 540, null, 0, 540)
+        }
+    }
+
     @JvmStatic fun main(args: Array<String>) {
         val handle = DesktopNative.create()
         when (args[0]) {
@@ -186,6 +357,11 @@ object NativeFixesChild {
                 println("RESULT flow ${DesktopNative.interpolate(handle, "v", 1, w, h, frame(0), frame(6), null, null, null, 0.5f, 2, 0.5f, flow)}")
                 val from = DesktopNative.moshStart(handle, "v", 1, longArrayOf(0, 33_000), floatArrayOf(1f, 16f, 0.05f, 0.1f, 0.3f))
                 println("RESULT mosh $from ${DesktopNative.moshFrame(handle, "v", 1, 0, w, h, frame(0))} ${DesktopNative.moshFrame(handle, "v", 1, 1, w, h, frame(6))}")
+            }
+            "specks" -> {
+                val pixels = specks()
+                File(args[1]).writeBytes(java.nio.ByteBuffer.allocate(pixels.size * 4).also { it.asIntBuffer().put(pixels) }.array())
+                println("RESULT saved")
             }
             "corrupt" -> {
                 val file = File(args[1])

@@ -39,6 +39,8 @@ struct Copier {
     GLuint texture = 0;
     int width = 0;
     int height = 0;
+    int padRight = 0;
+    int padBottom = 0;
     bool turn = false;
     PFNEGLGETNATIVECLIENTBUFFERANDROIDPROC clientBuffer = nullptr;
     PFNEGLCREATEIMAGEKHRPROC createImage = nullptr;
@@ -59,6 +61,11 @@ struct Copier {
         EGLImageKHR image = createImage(display, EGL_NO_CONTEXT, EGL_NATIVE_BUFFER_ANDROID, clientBuffer(buffer), attributes);
         if (image == EGL_NO_IMAGE_KHR) return image;
         AHardwareBuffer_acquire(buffer);
+        if (images.size() >= 8) {
+            destroyImage(display, images.front().image);
+            AHardwareBuffer_release(images.front().buffer);
+            images.erase(images.begin());
+        }
         images.push_back({buffer, image});
         return image;
     }
@@ -154,7 +161,11 @@ bool copy(Copier* c, AHardwareBuffer* buffer, int64_t presentNs) {
         return false;
     }
     static const GLfloat quad[] = {-1, -1, 1, -1, -1, 1, 1, 1};
-    glViewport(0, 0, c->width, c->height);
+    if (c->padRight || c->padBottom) {
+        glClearColor(0, 0, 0, 1);
+        glClear(GL_COLOR_BUFFER_BIT);
+    }
+    glViewport(0, c->padBottom, c->width - c->padRight, c->height - c->padBottom);
     glUseProgram(c->program);
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_EXTERNAL_OES, c->texture);
@@ -176,9 +187,11 @@ bool copy(Copier* c, AHardwareBuffer* buffer, int64_t presentNs) {
 
 extern "C" {
 
-JNIEXPORT jlong JNICALL Java_app_absentmotion_export_EncoderCopy_nativeOpen(JNIEnv* env, jclass, jobject surface, jboolean turn) {
+JNIEXPORT jlong JNICALL Java_app_absentmotion_export_EncoderCopy_nativeOpen(JNIEnv* env, jclass, jobject surface, jboolean turn, jint padRight, jint padBottom) {
     auto* c = new Copier();
     c->turn = turn == JNI_TRUE;
+    c->padRight = padRight;
+    c->padBottom = padBottom;
     c->window = ANativeWindow_fromSurface(env, surface);
     if (!c->window || !setUp(c)) {
         LOGE("encoder copy: EGL set-up failed (0x%x)", eglGetError());
@@ -189,6 +202,7 @@ JNIEXPORT jlong JNICALL Java_app_absentmotion_export_EncoderCopy_nativeOpen(JNIE
 }
 
 JNIEXPORT jboolean JNICALL Java_app_absentmotion_export_EncoderCopy_nativeCopy(JNIEnv* env, jclass, jlong handle, jobject buffer, jlong presentNs) {
+    if (!handle || !buffer) return JNI_FALSE;
     return copy(reinterpret_cast<Copier*>(handle), AHardwareBuffer_fromHardwareBuffer(env, buffer), presentNs);
 }
 

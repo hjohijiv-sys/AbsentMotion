@@ -21,7 +21,7 @@ The large buttons come in two pages. Swipe the grid sideways to go from one page
 | Camera | Camera Options, Transform, Effects, Presets, Camera Moves |
 | 3D model | Model Options, Opacity, Transform, Presets, Effects |
 | Light | Light options, Transform |
-| Audio | Presets, Effects (including Voice filters), **Mark Beats**, AI (Reduce Noise and Auto captions) |
+| Audio | Presets, Effects (including Voice filters), **Beat Markers**, **Beat Link**, AI (Reduce Noise and Auto captions) |
 
 A photo or video is a rectangle with a picture fill, so it has the same tools as a shape.
 
@@ -33,19 +33,19 @@ The table lists page 1. Page 2 holds **Crop** for every layer you can see except
 
 Most panels share a narrow column on the left with these buttons: **Back**, **Add keyframe** or **Remove keyframe**, **Easing** and, in Transform and Effects only, **More**. A gray keyframe button means the setting cannot be animated. See [Keyframes and easing](@keyframes).
 
-Tap any number box to open the number pad. The first tap selects the whole value, so typing replaces it. A tick applies it; tapping outside closes the pad. Rulers (a strip with ticks and a center needle) change a number when you drag sideways.
+Double-tap a number box (double-click on a computer) to open the number pad; one tap only selects the value that the ruler or trackpad changes. The pad starts with the whole value selected, so typing replaces it. A tick applies it; tapping outside closes the pad. Rulers (a strip with ticks and a center needle) change a number when you drag sideways.
 
 ### Transform
 
 Tabs on the right: **Move**, **Rotate**, **Size**, **Skew**. The pivot is inside Move and 3D rotation is inside Rotate. For a camera only Move, Rotate and Size work; Skew is gray. On a computer the tabs are **Move**, **Rotate**, **Size**, **Tilt**, **Skew** and **Pivot**: hold **Transform** in the tools, or open **More**, to switch between **Basic Controls** (Move, Rotate, Size and Skew, the default) and **Advanced Controls** (all six tabs).
 
 - **Move.** A trackpad ("Drag here to move the layer") and X and Y boxes. Tap **Z** to move the layer along the depth axis. Thin red guides show when the layer lines up with the canvas or another layer. Double-tap the trackpad to move the **Pivot** instead: the tab then says **Pivot**, and a double-tap goes back. **More** has **Pivot** too.
-- **Rotate.** A dial: drag the knob around or tap the degrees to type. Turn on **3D rotation** in **More** to turn the layer around **X**, **Y** and **Z**: one ruler for each axis, or with **Free rotate** in **More** a trackpad where one finger tilts and two fingers twist. A layer that is already tilted, and a 3D object, always shows its 3D rotation; **Reset 3D Rotation** makes it flat again.
+- **Rotate.** A dial: drag the knob around or double-tap the degrees to type. Turn on **3D rotation** in **More** to turn the layer around **X**, **Y** and **Z**: one ruler for each axis, or with **Free rotate** in **More** a trackpad where one finger tilts and two fingers twist. A layer that is already tilted, and a 3D object, always shows its 3D rotation; **Reset 3D Rotation** makes it flat again.
 - **Size.** Width and height boxes and a **link** button (on by default) that keeps the proportions. For a camera this tab changes the view angle. The link is remembered for each layer and saved with the project, and the ruler keeps gliding after a flick.
 - **Tilt** (on a computer). **X ROTATION** and **Y ROTATION** in degrees, for 3D tilt. See [Camera layers and 3D](@camera-3d).
 - **Skew.** **X SKEW** and **Y SKEW** in degrees.
 - **Pivot** (double-tap Move; on a computer, the Pivot tab). The point the layer turns and scales around, in pixels from the middle of the layer. Type **X** and **Y**, drag the trackpad, tap one of the nine squares for a corner, an edge or the center, or drag the marker on the canvas. The layer and its child layers stay where they are.
-- **More** has **Reset Location**, **Reset Rotation**, **Reset Scale**, **Reset 3D Rotation**, **Reset Skew**, **Reset Pivot** and **Reset Transform** (all six), and on a phone or tablet **Pivot**, **3D rotation** and **Free rotate**.
+- **More** has **Reset Location**, **Reset Rotation**, **Reset Scale**, **Reset 3D Rotation**, **Reset Skew**, **Reset Pivot** and **Reset Transform** (all six), and on a phone or tablet **Pivot**, **3D rotation** and **Free rotate**. On the **Move** and **Pivot** tabs it also has **Move along its own axes**, with a tick when it is on. Then dragging the trackpad moves a turned or tilted layer along its own directions instead of the screen's, and the red guides are off.
 
 ![The Transform panel: the tabs (1), the trackpad (2) and the X, Y and Z boxes (3).](img/lt-transform.webp)
 
@@ -53,7 +53,7 @@ Move is the position, with X, Y and Z animated together. Rotate, Size, 3D rotati
 
 ### Crop
 
-Photos, videos and the other visible layers have a **Crop** button on page 2 of the tool grid. It dims the part of the layer that will be cut off and shows a frame with eight handles: drag a corner or an edge to crop, or drag inside the frame to move it. Two fingers still zoom the canvas. **Free**, **1:1**, **4:5**, **3:4**, **16:9** and **9:16** fit the largest centered crop of that shape and keep the shape while you drag. Tap a side to type its value, **Reset** removes the crop and **Done** closes the panel. The keyframe button keys all four sides together. The crop is the **Crop** effect, so you can also change it in **Effects**, with **Roundness** and **Feather**; the layer stays where it is.
+Photos, videos and the other visible layers have a **Crop** button on page 2 of the tool grid. It dims the part of the layer that will be cut off and shows a frame with eight handles: drag a corner or an edge to crop, or drag inside the frame to move it. Two fingers still zoom the canvas. **Free**, **1:1**, **4:5**, **3:4**, **16:9** and **9:16** fit the largest centered crop of that shape and keep the shape while you drag. Double-tap a side to type its value, **Reset** removes the crop and **Done** closes the panel. The keyframe button keys all four sides together. The crop is the **Crop** effect, so you can also change it in **Effects**, with **Roundness** and **Feather**; the layer stays where it is.
 
 ![The Crop panel: the crop frame on the picture (1), the aspect buttons (2), the four sides (3) and Reset and Done (4).](img/lt-crop.webp)
 
@@ -63,7 +63,7 @@ Tabs at the top: **None**, **Color**, **Gradient**, **Media**.
 
 - **Color.** The colors of the chosen palette (the **Default** palette has fourteen), then your saved colors. The bar at the top shows the palette's name, which opens your [palettes](#color-palettes), and the color as #RRGGBB with its opacity; the **+** on it saves the current color. Three buttons: **Eyedropper** (touch the preview to sample a color), **Color sliders** and **Full color picker** (a color wheel or HSV and RGB sliders with a hex field).
 - **Gradient.** Pick linear, radial or sweep, then a start and an end color. Two handles on the preview move the gradient. A gradient has exactly two colors.
-- **Media.** Fills the shape or the letters of a text layer with a photo or video. Tapping it opens the picker.
+- **Media.** Fills the shape or the letters of a text layer with a photo or video, or with an SVG file, which becomes a sharp picture with a transparent background. Tapping it opens the picker. **Select media** swaps the picture or video for another one and keeps everything else about the layer (its timing, keyframes, effects and masks), also on photo and video clips. **Fill**, **Fit** and **Stretch** set how it fits the layer.
 
 ![Fill & Color: the tabs (1), the color bar (2), the swatches (3) and Eyedropper, Color sliders and Full color picker (4).](img/lt-fill.webp)
 
@@ -112,9 +112,13 @@ Opens the group, so the timeline and the preview show only the layers inside it 
 Groups and assets have a **Frame** button. It picks which frame of the group's own timeline shows, for example to switch between the mouths or eyes of a character, like the Frame Picker in Adobe Animate.
 
 - **Previous frame** and **Next frame** step one frame back or forward. After the last frame comes the first again.
-- The box between them shows the frame and the number of frames, for example 3 / 12. Tap it to type a frame number.
+- The box between them shows the frame and the number of frames, for example 3 / 12. Double-tap it to type a frame number.
 - Without keyframes, the frame you pick shows for the whole clip. The keyframe button keys it, and once there are keys, picking a frame at another time adds a key there. Each key holds its frame until the next key. Choose another easing for a key to count through the frames in between instead.
 - **Off** removes the chosen frame and its keys, so the group plays its own timeline again. It shows only while a frame is chosen.
+
+A strip of small pictures of every frame shows below when the panel has room. Tap a picture to choose that frame.
+
+Under the strip are the **parts** of the group. A part is a named marker (bookmark) inside the group: it plays from that marker to the next marker, or to the last frame. Tap a name to play that part. **Loop** repeats it and **Play once** plays it once and stays on its last frame. A part is also keyframed by the keyframe button. Without any named marker the panel says "Name markers inside this group to play its parts from here". To name a marker, open the group with **Edit Group** and hold a marker on the ruler: see [The timeline](@timeline#bookmarks).
 
 Until you choose a frame, the box shows in a dimmer color the frame that plays at the playhead.
 
@@ -122,9 +126,9 @@ Until you choose a frame, the box shows in a dimmer color the frame that plays a
 
 See [Camera layers and 3D](@camera-3d).
 
-### Mark Beats
+### Beat Markers
 
-On an audio layer, **Mark Beats** adds a bookmark on every beat of the sound. It does the same as **Mark Beats** in the layer menu: see [Audio](@audio).
+On an audio layer, **Beat Markers** adds a bookmark on every beat of the sound. It does the same as **Mark Beats** in the layer menu: see [Audio](@audio).
 
 ### Volume
 
@@ -138,4 +142,4 @@ These four buttons are on page 2 of a video clip's grid (a GIF counts as a video
 
 ### Effects and Presets
 
-See [Using effects](@effects-guide) and [Assets, templates and presets](@assets-templates).
+See [Using effects](@effects-guide) and [Assets, templates and presets](@assets-templates). In the **Effects** panel, **More** has **Remove All Effects**, which deletes every effect of the layer in one step. It is grayed when the layer has none.

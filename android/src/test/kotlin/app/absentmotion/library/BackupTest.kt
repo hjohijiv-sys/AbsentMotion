@@ -6,6 +6,7 @@ import app.absentmotion.model.MediaDeclaration
 import app.absentmotion.model.Scene
 import app.absentmotion.model.XmlNode
 import app.absentmotion.model.mediaUris
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -32,6 +33,9 @@ class BackupTest {
         store.save(id, scene)
         return id
     }
+
+    private val fontA = File(app.absentmotion.TestData.project, "shared/assets/fonts/AbrilFatface/AbrilFatface-Regular.ttf").readBytes()
+    private val fontB = File(app.absentmotion.TestData.project, "shared/assets/fonts/Anton/Anton-Regular.ttf").readBytes()
 
     private fun backup(root: File, media: Boolean = true) = ByteArrayOutputStream().also { Backup.write(root, it, media) }.toByteArray()
 
@@ -76,6 +80,22 @@ class BackupTest {
         val dates = fresh.list().associate { it.id to it.modified }
         assertEquals(then.toDouble(), dates.getValue(a).toDouble(), 2_000.0)
         assertEquals(then + 86_400_000.0, dates.getValue(b).toDouble(), 2_000.0)
+    }
+
+    @Test fun restoringWhileTheProjectIsInRecentlyDeletedKeepsBoth() {
+        val root = tmp.newFolder()
+        val store = ProjectStore(root)
+        val id = project(store, "Before", "old pixels")
+        val bytes = backup(root)
+        store.save(id, store.load(id)!!.withTitle("After"))
+        store.mediaDir(id).resolve("photo.png").writeText("new pixels")
+        store.delete(id, keep = true)
+        Backup.restore(store, root, ByteArrayInputStream(bytes))
+        val titles = store.list().associate { it.title to it.id }
+        assertEquals(setOf("After", "Before"), titles.keys)
+        assertEquals("new pixels", pictureOf(store, titles.getValue("After")))
+        assertEquals("old pixels", pictureOf(store, titles.getValue("Before")))
+        assertTrue(store.trashed().isEmpty())
     }
 
     @Test fun restoringBesideChangedProjectsAddsCopiesAndNeverOverwrites() {
@@ -189,7 +209,7 @@ class BackupTest {
                 XmlNode("shape", linkedMapOf("id" to "2", "fillImage" to aiUri))))).toXml())
         File(oldRoot, "templates/t1/thumb.png").writeText("thumb")
         File(oldRoot, "presets/p.xml").apply { parentFile.mkdirs(); writeText("""<scene width="10" height="10" type="preset"><shape id="1"/></scene>""") }
-        File(oldRoot, "fonts/imported/Mine.ttf").apply { parentFile.mkdirs(); writeText("font") }
+        File(oldRoot, "fonts/imported/Mine.ttf").apply { parentFile.mkdirs(); writeBytes(fontA) }
         val noMedia = Backup.files(oldRoot, includeMedia = false, oldAi).map { it.first }.toSet()
         assertEquals(setOf("templates/t1/scene.xml", "templates/t1/thumb.png", "presets/p.xml"), noMedia)
         val bytes = ByteArrayOutputStream().also { Backup.write(oldRoot, it, true, oldAi) }.toByteArray()
@@ -204,7 +224,7 @@ class BackupTest {
         assertEquals("ai pixels", File(newAi, matte.name).readText())
         assertEquals("thumb", File(newRoot, "templates/t1/thumb.png").readText())
         assertTrue(File(newRoot, "presets/p.xml").readText().contains("preset"))
-        assertEquals("font", File(newRoot, "fonts/imported/Mine.ttf").readText())
+        assertArrayEquals(fontA, File(newRoot, "fonts/imported/Mine.ttf").readBytes())
     }
 
     @Test fun aiFilesSavedWithDesktopAddressesPointAtTheNewAiFolderAfterARestore() {
@@ -250,21 +270,21 @@ class BackupTest {
         old.save(owner, Scene.parse("""<scene width="10" height="10" title="Text"><media uri="$photo" filename="photo.png"/><shape id="1" fillType="media" fillImage="$photo"/><text id="2" font="$withFont"/></scene>"""))
         old.versions.snapshot(owner, old.text(owner)!!)
         val user = old.create(Scene.parse("""<scene width="10" height="10" title="User"><embedScene id="5" link="${old.linkOf(owner)}"><scene width="10" height="10"/></embedScene></scene>"""))
-        File(oldRoot, "fonts/imported/Mine.ttf").apply { parentFile.mkdirs(); writeText("backed up font") }
+        File(oldRoot, "fonts/imported/Mine.ttf").apply { parentFile.mkdirs(); writeBytes(fontA) }
         val bytes = backup(oldRoot)
         assertEquals(Backup.Restored(0, 0, 2), Backup.restore(old, oldRoot, ByteArrayInputStream(bytes)))
         assertEquals(listOf("Mine.ttf"), File(oldRoot, "fonts/imported").list()!!.toList())
         val root = tmp.newFolder("new")
         val store = ProjectStore(root)
         assertEquals(Backup.Restored(2, 0, 0), Backup.restore(store, root, ByteArrayInputStream(bytes)))
-        File(root, "fonts/imported/Mine.ttf").writeText("another font")
+        File(root, "fonts/imported/Mine.ttf").writeBytes(fontB)
         val localOwner = store.text(owner)
         val localUser = store.text(user)
         assertEquals(Backup.Restored(added = 2, renamed = 2, skipped = 0), Backup.restore(store, root, ByteArrayInputStream(bytes)))
         assertEquals(localOwner, store.text(owner))
         assertEquals(localUser, store.text(user))
-        assertEquals("another font", File(root, "fonts/imported/Mine.ttf").readText())
-        assertEquals("backed up font", File(root, "fonts/imported/Mine-1.ttf").readText())
+        assertArrayEquals(fontB, File(root, "fonts/imported/Mine.ttf").readBytes())
+        assertArrayEquals(fontA, File(root, "fonts/imported/Mine-1.ttf").readBytes())
         val copy = store.list().single { it.title == "Text" && it.id != owner }.id
         assertEquals("imported?name=Mine-1.ttf", store.load(copy)!!.layer(2)!!.node["font"])
         val picture = store.load(copy)!!.layer(1)!!.node["fillImage"]!!
@@ -283,23 +303,39 @@ class BackupTest {
             listOf(XmlNode("text", linkedMapOf("id" to "1", "font" to withFont))))))
         old.versions.snapshot(id, old.text(id)!!)
         File(oldRoot, "presets/p.xml").apply { parentFile.mkdirs(); writeText("""<scene width="10" height="10" type="preset"><text id="1" font="$withFont"/></scene>""") }
-        File(oldRoot, "fonts/imported/Mine.ttf").apply { parentFile.mkdirs(); writeText("backed up font") }
+        File(oldRoot, "fonts/imported/Mine.ttf").apply { parentFile.mkdirs(); writeBytes(fontA) }
         val bytes = backup(oldRoot)
         val newRoot = tmp.newFolder("new")
-        File(newRoot, "fonts/imported/Mine.ttf").apply { parentFile.mkdirs(); writeText("another font") }
+        File(newRoot, "fonts/imported/Mine.ttf").apply { parentFile.mkdirs(); writeBytes(fontB) }
         val fresh = ProjectStore(newRoot)
         Backup.restore(fresh, newRoot, ByteArrayInputStream(bytes))
-        assertEquals("another font", File(newRoot, "fonts/imported/Mine.ttf").readText())
-        assertEquals("backed up font", File(newRoot, "fonts/imported/Mine-1.ttf").readText())
+        assertArrayEquals(fontB, File(newRoot, "fonts/imported/Mine.ttf").readBytes())
+        assertArrayEquals(fontA, File(newRoot, "fonts/imported/Mine-1.ttf").readBytes())
         val renamed = "imported?name=Mine-1.ttf"
         assertEquals(renamed, fresh.load(id)!!.layers.single().node["font"])
         assertTrue(fresh.versions.list(id).single().file.readText().contains(renamed))
         assertTrue(File(newRoot, "presets/p.xml").readText().contains(renamed))
         val same = tmp.newFolder("same")
-        File(same, "fonts/imported/Mine.ttf").apply { parentFile.mkdirs(); writeText("backed up font") }
+        File(same, "fonts/imported/Mine.ttf").apply { parentFile.mkdirs(); writeBytes(fontA) }
         Backup.restore(ProjectStore(same), same, ByteArrayInputStream(bytes))
         assertEquals(listOf("Mine.ttf"), File(same, "fonts/imported").list()!!.toList())
         assertEquals(withFont, ProjectStore(same).load(id)!!.layers.single().node["font"])
+    }
+
+    @Test fun aRenamedFontWithAnAmpersandIsFollowedByItsProjects() {
+        val oldRoot = tmp.newFolder("old")
+        val old = ProjectStore(oldRoot)
+        val withFont = app.absentmotion.fonts.FontName("imported", "A&B.ttf").xml
+        val id = old.create(Scene(XmlNode("scene", linkedMapOf("width" to "10", "height" to "10", "title" to "Fonts"),
+            listOf(XmlNode("text", linkedMapOf("id" to "1", "font" to withFont))))))
+        File(oldRoot, "fonts/imported/A&B.ttf").apply { parentFile.mkdirs(); writeBytes(fontA) }
+        val bytes = backup(oldRoot)
+        val newRoot = tmp.newFolder("new")
+        File(newRoot, "fonts/imported/A&B.ttf").apply { parentFile.mkdirs(); writeBytes(fontB) }
+        val fresh = ProjectStore(newRoot)
+        Backup.restore(fresh, newRoot, ByteArrayInputStream(bytes))
+        assertArrayEquals(fontA, File(newRoot, "fonts/imported/A&B-1.ttf").readBytes())
+        assertEquals(app.absentmotion.fonts.FontName("imported", "A&B-1.ttf").xml, fresh.load(id)!!.layers.single().node["font"])
     }
 
     @Test fun rejectsOtherFilesAndPathsThatLeaveTheFolder() {
@@ -514,6 +550,25 @@ class BackupTest {
         assertTrue(methods.keys.any { it.endsWith(".png") })
     }
 
+    @Test fun aThumbnailRewrittenWhileItIsCopiedStillGivesAValidBackup() {
+        val root = tmp.newFolder()
+        val store = ProjectStore(root)
+        val id = project(store, "A", "pixels")
+        val thumbnail = store.thumbnailFile(id).apply { writeBytes(ByteArray(100_000) { 1 }) }
+        val before = Backup.files(root, false).takeWhile { it.second != thumbnail }.sumOf { it.second.length() }
+        var rewritten = false
+        val bytes = ByteArrayOutputStream().also { out ->
+            Backup.write(root, out, false) { done, _ -> if (!rewritten && done > before) { rewritten = true; thumbnail.writeBytes(ByteArray(70_000) { 2 }) } }
+        }.toByteArray()
+        assertTrue(rewritten)
+        java.util.zip.ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->
+            while (true) {
+                val entry = zip.nextEntry ?: break
+                if (entry.name.endsWith(".png")) assertEquals(100_000, zip.readBytes().size)
+            }
+        }
+    }
+
     @Test fun aHugeEntryTheRestoreSkipsStillCountsTowardsTheUnpackLimit() {
         val root = tmp.newFolder("root")
         val bytes = ByteArrayOutputStream().also { out ->
@@ -712,6 +767,19 @@ class BackupTest {
         File(same, "presets/p.xml").apply { parentFile.mkdirs(); writeText(File(oldRoot, "presets/p.xml").readText()) }
         Backup.restore(ProjectStore(same), same, ByteArrayInputStream(bytes))
         assertEquals(1, File(same, "presets").listFiles().orEmpty().size)
+    }
+
+    @Test fun anOldVersionPrunedWhileTheBackupRunsIsLeftOut() {
+        val root = tmp.newFolder("root")
+        val present = File(root, "projects/a.xml").apply { parentFile.mkdirs(); writeText("<scene/>") }
+        val thumb = File(root, "projects/a.png").apply { writeText("png") }
+        val pruned = File(root, "projects/versions/a/1.png")
+        val bytes = ByteArrayOutputStream().also {
+            Backup.writeFiles(root, listOf("projects/a.xml" to present, "projects/versions/a/1.png" to pruned, "projects/a.png" to thumb), it)
+        }.toByteArray()
+        val names = ArrayList<String>()
+        java.util.zip.ZipInputStream(ByteArrayInputStream(bytes)).use { zip -> while (true) { names += (zip.nextEntry ?: break).name; zip.readBytes() } }
+        assertEquals(listOf("absentmotion-backup.txt", "projects/a.xml", "projects/a.png"), names)
     }
 
     @Test fun aBackupFailsInsteadOfSilentlyOmittingAFileThatVanished() {

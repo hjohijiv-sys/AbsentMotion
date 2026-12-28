@@ -61,8 +61,8 @@ class RecoveryTest {
         val before = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { _, e -> passedOn = e }
         try {
-            val handler = RecoveryHandler.install(recovery) { id to xml("in memory") }
-            assertSame(handler, RecoveryHandler.install(recovery) { id to xml("in memory") })
+            val handler = RecoveryHandler.install(recovery) { id to Scene.parse(xml("in memory")) }
+            assertSame(handler, RecoveryHandler.install(recovery) { id to Scene.parse(xml("in memory")) })
             val crash = IllegalStateException("boom")
             handler.uncaughtException(Thread.currentThread(), crash)
             assertSame(crash, passedOn)
@@ -86,6 +86,22 @@ class RecoveryTest {
             executor.submit { }.get(5, TimeUnit.SECONDS)
             assertFalse(recovery.file(id).exists())
             assertEquals("dropped", store.load(id)!!.title)
+        } finally {
+            executor.shutdownNow()
+        }
+    }
+
+    @Test fun unansweredRecoveredEditsAreKeptAsAVersionBeforeTheNextSaveClearsThem() {
+        val (store, recovery, id) = setup()
+        recovery.write(id, xml("crashed"))
+        val executor = Executors.newSingleThreadScheduledExecutor()
+        try {
+            val saver = ProjectSaver(id, store, recovery, failed = { throw AssertionError(it) }, executor = executor)
+            saver.commit(xml("moved a layer"))
+            saver.flush().get(5, TimeUnit.SECONDS)
+            executor.submit { }.get(5, TimeUnit.SECONDS)
+            assertFalse(recovery.file(id).exists())
+            assertTrue(store.versions.list(id).any { Scene.parse(it.file.readText()).title == "crashed" })
         } finally {
             executor.shutdownNow()
         }

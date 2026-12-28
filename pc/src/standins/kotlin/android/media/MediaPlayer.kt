@@ -5,7 +5,8 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import app.absentmotion.audio.DeskOutput
-import app.absentmotion.desk.DeskMedia
+import app.absentmotion.media.MediaEngine
+import app.absentmotion.media.MediaStream
 import app.absentmotion.desk.DeskOs
 import app.absentmotion.desk.DeskProbe
 import java.io.File
@@ -28,6 +29,7 @@ open class MediaPlayer {
     @Volatile private var runner: Runner? = null
     @Volatile private var positionMs = 0L
     @Volatile private var warm: Playback? = null
+    @Volatile private var generation = 0
 
     var isLooping = false
 
@@ -49,11 +51,12 @@ open class MediaPlayer {
 
     fun prepareAsync() {
         val source = file ?: throw IllegalStateException("No data source")
+        val mine = ++generation
         Thread({
             val found = runCatching { DeskProbe.of(source) }.getOrNull()?.takeIf { it.streams.isNotEmpty() }
             val ready = if (DeskOs.windows && found?.audio != null) runCatching { Playback.open(source, 0) }.getOrNull() else null
             main.post {
-                if (released) { ready?.close(); return@post }
+                if (released || generation != mine) { ready?.close(); return@post }
                 if (found == null) { if (failed?.onError(this, MEDIA_ERROR_UNKNOWN, 0) != true) completed?.onCompletion(this) }
                 else { probe = found; warm?.close(); warm = ready; prepared?.onPrepared(this) }
             }
@@ -80,7 +83,7 @@ open class MediaPlayer {
         if (playing) start()
     }
 
-    fun reset() { halt(); warm?.close(); warm = null; positionMs = 0; probe = null; file = null }
+    fun reset() { generation++; halt(); warm?.close(); warm = null; positionMs = 0; probe = null; file = null }
 
     fun release() {
         released = true
@@ -95,24 +98,26 @@ open class MediaPlayer {
         return r.finish()
     }
 
-    private fun finished(r: Runner) = main.post {
+    private fun finished(r: Runner, error: Exception? = null) = main.post {
         if (runner !== r || released) return@post
         runner = null
+        if (error != null) {
+            if (failed?.onError(this, MEDIA_ERROR_UNKNOWN, 0) != true) completed?.onCompletion(this)
+            return@post
+        }
         positionMs = 0
         if (isLooping) start() else completed?.onCompletion(this)
     }
 
-    private class Playback(val process: Process, val line: SourceDataLine) {
-        fun close() { process.destroy(); runCatching { line.close() } }
+    private class Playback(val stream: MediaStream, val line: SourceDataLine) {
+        fun close() { stream.close(); runCatching { line.close() } }
 
         companion object {
             fun open(source: File, fromMs: Long): Playback {
                 val rate = DeskOutput.nativeRate
-                val command = listOf(DeskMedia.ffmpeg, "-nostdin", "-v", "error", "-ss", "%.3f".format(java.util.Locale.ROOT, fromMs / 1000.0), "-i", source.path,
-                    "-map", "0:a:0", "-vn", "-ar", "$rate", "-ac", "2", "-f", "s16le", "-")
-                val started = ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+                val started = MediaEngine.current.playback(source, fromMs, rate)
                 val format = AudioFormat(rate.toFloat(), 16, 2, true, false)
-                val line = runCatching { AudioSystem.getSourceDataLine(format).apply { open(format, rate * 100 / 1000 * 4) } }.getOrElse { started.destroy(); throw it }
+                val line = runCatching { AudioSystem.getSourceDataLine(format).apply { open(format, rate * 100 / 1000 * 4) } }.getOrElse { started.close(); throw it }
                 return Playback(started, line)
             }
         }
@@ -121,7 +126,7 @@ open class MediaPlayer {
     private inner class Runner(private val source: File, private val probe: DeskProbe, private val fromMs: Long, private val ready: Playback? = null) : Thread("am-media-player") {
         @Volatile var done = false
         @Volatile private var line: SourceDataLine? = null
-        @Volatile private var process: Process? = null
+        @Volatile private var stream: MediaStream? = null
         @Volatile private var began = 0L
         private val rate = DeskOutput.nativeRate
 
@@ -135,12 +140,14 @@ open class MediaPlayer {
         fun finish(): Long {
             val at = positionMs()
             done = true
-            process?.destroy()
+            line?.let { runCatching { it.stop(); it.flush() } }
+            stream?.close()
             interrupt()
             return at
         }
 
         override fun run() {
+            var error: Exception? = null
             try {
                 began = System.nanoTime()
                 if (probe.audio == null) {
@@ -148,19 +155,19 @@ open class MediaPlayer {
                     while (!done && positionMs() < probe.durationUs / 1000) sleep(10)
                 } else play()
             } catch (_: InterruptedException) {
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                error = e
             } finally {
                 runCatching { line?.close() }
-                process?.destroy()
-                if (!done) { done = true; finished(this) }
+                stream?.close()
+                if (!done) { done = true; finished(this, error) }
             }
         }
 
         private fun play() {
             val playback = ready ?: Playback.open(source, fromMs)
-            val started = playback.process
-            process = started
-            val input = started.inputStream.buffered(1 shl 16)
+            stream = playback.stream
+            val input = playback.stream.input
             val out = playback.line
             line = out
             val buf = ByteArray(4096)

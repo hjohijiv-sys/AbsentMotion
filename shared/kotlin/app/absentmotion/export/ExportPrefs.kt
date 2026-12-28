@@ -26,7 +26,8 @@ internal fun settingsToJson(s: ExportSettings): JSONObject = JSONObject()
     .put("image", s.image.name).put("imageQuality", s.imageQuality).put("background", s.background)
     .put("interpolation", s.interpolation.name).put("container", s.container.name).put("audioFormat", s.audioFormat.name)
     .put("audioCodec", s.audio.codec.name).put("audioKbps", s.audio.bitrateKbps).put("audioRate", s.audio.sampleRate)
-    .put("audioChannels", s.audio.channels).put("interpolationLevel", s.interpolationLevel.name).put("motionBlur", s.motionBlur.name)
+    .put("audioChannels", s.audio.channels).put("audioEven", s.audio.even).put("interpolationLevel", s.interpolationLevel.name).put("motionBlur", s.motionBlur.name)
+    .put("hardwareInterpolation", s.hardwareInterpolation).put("transparent", s.transparent)
 
 internal fun settingsFromJson(o: JSONObject, fallback: ExportSettings): ExportSettings {
     fun <E : Enum<E>> pick(key: String, values: List<E>, default: E): E = values.firstOrNull { it.name == o.optString(key) } ?: default
@@ -35,6 +36,7 @@ internal fun settingsFromJson(o: JSONObject, fallback: ExportSettings): ExportSe
         o.optInt("audioKbps", fallback.audio.bitrateKbps).takeIf { it in AudioBitratesKbps } ?: fallback.audio.bitrateKbps,
         o.optInt("audioRate", fallback.audio.sampleRate).takeIf { it in AudioSampleRates } ?: fallback.audio.sampleRate,
         o.optInt("audioChannels", fallback.audio.channels).takeIf { it in 1..2 } ?: fallback.audio.channels,
+        o.optBoolean("audioEven", fallback.audio.even),
     )
     return ExportSettings(
         o.optInt("shortSide", fallback.shortSide).takeIf { it > 0 } ?: fallback.shortSide,
@@ -50,5 +52,7 @@ internal fun settingsFromJson(o: JSONObject, fallback: ExportSettings): ExportSe
         pick("audioFormat", AudioFormat.entries, fallback.audioFormat),
         pick("interpolationLevel", SmoothLevel.entries, fallback.interpolationLevel),
         pick("motionBlur", MotionBlur.entries, fallback.motionBlur),
-    ).fixedFormat()
+        hardwareInterpolation = o.optBoolean("hardwareInterpolation", fallback.hardwareInterpolation),
+        transparent = o.optBoolean("transparent", fallback.transparent),
+    ).fixedFormat(app.absentmotion.platform.platformSdk)
 }

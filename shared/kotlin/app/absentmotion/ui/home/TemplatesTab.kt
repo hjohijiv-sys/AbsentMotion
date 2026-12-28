@@ -1,6 +1,7 @@
 package app.absentmotion.ui.home
 
 import app.absentmotion.platform.BitmapFactory
+import app.absentmotion.ui.AppDialog
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,10 +28,8 @@ import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -66,8 +65,10 @@ import app.absentmotion.ui.editor.LocalWide
 import app.absentmotion.ui.editor.NoMatches
 import app.absentmotion.ui.editor.matchesSearch
 import app.absentmotion.ui.theme.Am
+import app.absentmotion.ui.theme.Motion
 import app.absentmotion.ui.theme.animatedColor
 import app.absentmotion.ui.theme.enterFade
+import app.absentmotion.ui.theme.withUiFont
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -75,52 +76,59 @@ import java.io.File
 import java.util.Locale
 import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
+import app.absentmotion.ui.HoldName
 
 private val Grey get() = Am.HomeDim
 private val FactText get() = Am.HomeDim
 
 @Composable
-fun TemplatesTab(version: Int, onTemplate: (String) -> Unit, onProject: (Scene) -> Unit, modifier: Modifier = Modifier, query: String = "") {
+fun TemplatesTab(version: Int, onTemplate: (String) -> Unit, onProject: (Scene) -> Unit, modifier: Modifier = Modifier, query: String = "", engine: (() -> app.absentmotion.engine.EngineThread)? = null, presetsOnly: Boolean = false) {
     val context = LocalContext.current
     val templates = remember { TemplateStore(context) }
     val presets = remember { PresetStore(context) }
     val scope = rememberCoroutineScope()
-    var sub by rememberSaveable { mutableIntStateOf(0) }
+    var sub by rememberSaveable { mutableIntStateOf(if (presetsOnly) 1 else 0) }
     var rev by remember { mutableIntStateOf(0) }
     var menu by remember { mutableStateOf<String?>(null) }
     var renaming by remember { mutableStateOf<Pair<String, String>?>(null) }
     var confirm by remember { mutableStateOf<Pair<Int, () -> Unit>?>(null) }
     val savedTemplates by produceState(emptyList<SavedTemplate>(), version, rev) { value = withContext(Dispatchers.IO) { templates.list() } }
-    val savedPresets by produceState(emptyList<SavedPreset>(), version, rev) { value = withContext(Dispatchers.IO) { presets.list() } }
+    val savedPresets by produceState(emptyList<SavedPreset>(), version, rev, app.absentmotion.ui.export.PresetSharing.revision) { value = withContext(Dispatchers.IO) { presets.list() } }
     val shownTemplates = remember(savedTemplates, query) { savedTemplates.filter { matchesSearch(query, it.title) } }
     val shownPresets = remember(savedPresets, query) { savedPresets.filter { matchesSearch(query, it.title) } }
     val wide = LocalWide.current || LocalTablet.current
 
     Column(modifier.fillMaxSize()) {
+        if (presetsOnly) {
+            Spacer(Modifier.height(8.dp))
+            PresetTools(savedPresets.isNotEmpty()) { rev++ }
+        } else {
         Spacer(Modifier.height(if (wide) 8.dp else 24.dp))
         Row(Modifier.padding(start = 16.dp), horizontalArrangement = Arrangement.spacedBy(if (wide) 8.dp else 12.dp)) {
             SubChip(stringResource(R.string.template_my_templates), sub == 0, wide) { sub = 0; menu = null }
             SubChip(stringResource(R.string.template_my_presets), sub == 1, wide) { sub = 1; menu = null }
+        }
         }
         Spacer(Modifier.height(13.dp))
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (sub == 0) {
                 if (savedTemplates.isEmpty()) EmptyText(stringResource(R.string.template_none))
                 else if (shownTemplates.isEmpty()) NoMatches(query, R.string.search_no_templates, Modifier.fillMaxWidth().padding(top = 120.dp), Am.Navy, 17.sp)
-                val templateCard: @Composable (SavedTemplate) -> Unit = { t ->
+                val templateCard: @Composable (SavedTemplate, Modifier) -> Unit = { t, itemModifier ->
                     TemplateCard(
                         t, menu == t.id, { menu = if (it) t.id else null }, { onTemplate(t.id) },
                         onProject = { menu = null; onProject(t.scene) },
                         onRename = { menu = null; renaming = t.id to t.title },
                         onDelete = { menu = null; confirm = R.string.template_delete_template to { scope.launch { withContext(Dispatchers.IO) { templates.delete(t.id) }; rev++ } } },
+                        modifier = itemModifier,
                     )
                 }
                 if (wide) LazyVerticalGrid(
                     GridCells.Adaptive(340.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 28.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
-                ) { gridItems(shownTemplates, key = { it.id }) { templateCard(it) } }
+                ) { gridItems(shownTemplates, key = { it.id }) { templateCard(it, Modifier.animateItem(fadeInSpec = Motion.fast(), placementSpec = Motion.enter(), fadeOutSpec = Motion.exit())) } }
                 else LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 28.dp)) {
-                    items(shownTemplates, key = { it.id }) { templateCard(it) }
+                    items(shownTemplates, key = { it.id }) { templateCard(it, Modifier.animateItem(fadeInSpec = Motion.fast(), placementSpec = Motion.enter(), fadeOutSpec = Motion.exit())) }
                 }
             } else {
                 if (savedPresets.isEmpty()) EmptyText(stringResource(R.string.template_no_presets))
@@ -133,22 +141,26 @@ fun TemplatesTab(version: Int, onTemplate: (String) -> Unit, onProject: (Scene) 
                             color = Am.Navy, fontSize = 15.sp,
                         )
                     }
-                    val presetCard: @Composable (SavedPreset) -> Unit = { p ->
-                        Card(Modifier.height(64.dp), onClick = null) {
-                            Text(p.title, Modifier.weight(1f).padding(start = 16.dp), color = Am.Navy, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val presetCard: @Composable (SavedPreset, Modifier) -> Unit = { p, itemModifier ->
+                        Card(itemModifier.heightIn(min = 96.dp), onClick = null) {
+                            Box(Modifier.padding(8.dp).size(80.dp).clip(RoundedCornerShape(8.dp)).checkerboard(5.dp)) {
+                                rememberPresetPicture(p, engine, PresetPreview.media.takeIf { presetsOnly })?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
+                            }
+                            Text(p.title, Modifier.weight(1f).padding(start = 8.dp), color = Am.Navy, fontSize = 17.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Menu(
                                 menu == p.id, { menu = if (it) p.id else null },
                                 stringResource(R.string.rename) to HomeIcons.Pencil to { menu = null; renaming = p.id to p.title },
                                 stringResource(R.string.delete) to HomeIcons.Delete to { menu = null; confirm = R.string.template_delete_preset to { scope.launch { withContext(Dispatchers.IO) { presets.delete(p.id) }; rev++ } } },
+                                stringResource(R.string.preset_share) to HomeIcons.Export to { menu = null; app.absentmotion.ui.export.PresetSharing.preset = p },
                             )
                         }
                     }
                     if (wide) LazyVerticalGrid(
                         GridCells.Adaptive(340.dp), Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    ) { gridItems(shownPresets, key = { it.id }) { presetCard(it) } }
+                    ) { gridItems(shownPresets, key = { it.id }) { presetCard(it, Modifier.animateItem(fadeInSpec = Motion.fast(), placementSpec = Motion.enter(), fadeOutSpec = Motion.exit())) } }
                     else LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp)) {
-                        items(shownPresets, key = { it.id }) { presetCard(it) }
+                        items(shownPresets, key = { it.id }) { presetCard(it, Modifier.animateItem(fadeInSpec = Motion.fast(), placementSpec = Motion.enter(), fadeOutSpec = Motion.exit())) }
                     }
                 }
             }
@@ -168,11 +180,11 @@ fun TemplatesTab(version: Int, onTemplate: (String) -> Unit, onProject: (Scene) 
         )
     }
     confirm?.let { (title, action) ->
-        AlertDialog(
+        AppDialog(
             onDismissRequest = { confirm = null },
             title = { Text(stringResource(title), color = Am.Navy) },
-            dismissButton = { TextButton({ confirm = null }) { Text(stringResource(R.string.cancel), color = Am.Navy) } },
-            confirmButton = { TextButton({ confirm = null; action() }) { Text(stringResource(R.string.delete), color = Am.Navy) } },
+            dismissButton = { DialogPill(stringResource(R.string.cancel), primary = false) { confirm = null } },
+            confirmButton = { DialogPill(stringResource(R.string.delete)) { confirm = null; action() } },
             containerColor = Am.Card,
         )
     }
@@ -186,16 +198,29 @@ private fun EmptyText(text: String) {
 }
 
 @Composable
-private fun SubChip(text: String, selected: Boolean, crisp: Boolean, onClick: () -> Unit) = Chip(text, selected, crisp, onClick)
+private fun SubChip(text: String, selected: Boolean, crisp: Boolean, onClick: () -> Unit) = Chip(text, selected, crisp, onClick = onClick)
 
 @Composable
-internal fun Chip(text: String, selected: Boolean, crisp: Boolean, onClick: () -> Unit) {
+internal fun chipSize(labels: List<String>, most: Float, room: androidx.compose.ui.unit.Dp): Float {
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val style = androidx.compose.material3.LocalTextStyle.current.merge(androidx.compose.ui.text.TextStyle(fontWeight = FontWeight.Medium))
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    return remember(labels, most, room, style, density) {
+        fun wide(label: String, size: Float) = measurer.measure(label, style.copy(fontSize = size.sp), softWrap = false, maxLines = 1).size.width
+        val free = with(density) { room.roundToPx() }
+        if (labels.dropLast(1).sumOf { wide(it, most) } + wide(labels.last(), 11f) <= free) most
+        else generateSequence(most) { it - 0.5f }.first { size -> size <= 8f || labels.sumOf { wide(it, size) } <= free }
+    }
+}
+
+@Composable
+internal fun Chip(text: String, selected: Boolean, crisp: Boolean, most: Float = if (crisp) 15f else 18f, onClick: () -> Unit) {
     val shape = RoundedCornerShape(if (crisp) 8.dp else 14.dp)
     Box(
         Modifier.height(if (crisp) 36.dp else 40.dp).then(if (crisp) Modifier.border(1.dp, Am.NavyLine, shape) else Modifier.shadow(3.dp, shape)).clip(shape)
             .background(animatedColor(if (selected) Am.Navy else Am.Card)).clickable(onClick = onClick).padding(horizontal = 16.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, color = animatedColor(if (selected) Am.OnNavy else Grey), fontWeight = FontWeight.Medium, maxLines = 1, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(11.sp, if (crisp) 15.sp else 18.sp, 0.5.sp)) }
+    ) { Text(text, color = animatedColor(if (selected) Am.OnNavy else Grey), fontWeight = FontWeight.Medium, maxLines = 1, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minOf(11f, most).sp, most.sp, 0.5.sp)) }
 }
 
 @Composable
@@ -210,11 +235,11 @@ private fun Card(modifier: Modifier, onClick: (() -> Unit)?, content: @Composabl
 @Composable
 private fun TemplateCard(
     t: SavedTemplate, menuOpen: Boolean, onMenu: (Boolean) -> Unit, onOpen: () -> Unit,
-    onProject: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit,
+    onProject: () -> Unit, onRename: () -> Unit, onDelete: () -> Unit, modifier: Modifier = Modifier,
 ) {
     val scene = t.scene
     val ratio = aspectName(scene.width, scene.height)
-    Card(Modifier.heightIn(min = 96.dp), onOpen) {
+    Card(modifier.heightIn(min = 96.dp), onOpen) {
         Box(Modifier.padding(8.dp).size(80.dp).clip(RoundedCornerShape(8.dp)).checkerboard(5.dp)) {
             rememberFileBitmap(t.thumbnail, t.modified)?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
             val s = (scene.totalTime + 500) / 1000
@@ -256,7 +281,10 @@ private fun Fact(icon: ImageVector, text: String) {
 @Composable
 private fun Menu(open: Boolean, onOpen: (Boolean) -> Unit, vararg rows: Pair<Pair<String, ImageVector>, () -> Unit>) {
     Box {
-        Box(Modifier.size(48.dp).clickable { onOpen(true) }, contentAlignment = Alignment.Center) { Icon(HomeIcons.More, stringResource(R.string.home_more), Modifier.size(24.dp), tint = Grey) }
+        Box(Modifier.size(48.dp).clickable { onOpen(true) }, contentAlignment = Alignment.Center) {
+            Icon(HomeIcons.More, stringResource(R.string.home_more), Modifier.size(24.dp), tint = Grey)
+            HoldName(stringResource(R.string.home_more))
+        }
         Box(Modifier.align(Alignment.BottomEnd).offset(y = 8.dp)) {
             RefMenu(open, { onOpen(false) }, Am.Card, RoundedCornerShape(14.dp), Modifier.width(246.dp)) {
                 for ((label, action) in rows) {
@@ -271,26 +299,46 @@ private fun Menu(open: Boolean, onOpen: (Boolean) -> Unit, vararg rows: Pair<Pai
 }
 
 @Composable
+internal fun rememberPresetPicture(preset: SavedPreset, engine: (() -> app.absentmotion.engine.EngineThread)?, on: app.absentmotion.model.MediaDeclaration? = null): ImageBitmap? {
+    val context = LocalContext.current
+    val picture by produceState<ImageBitmap?>(null, preset, engine != null, on) {
+        value = engine?.let { make ->
+            try {
+                withContext(Dispatchers.IO) { decodeCommunityThumb(app.absentmotion.library.presetCardPicture(context, preset, make(), on)) }
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
+        }
+    }
+    return picture
+}
+
+@Composable
 internal fun rememberFileBitmap(file: File?, key: Any?): ImageBitmap? {
     val bitmap by produceState<ImageBitmap?>(null, file, key) {
-        value = file?.let { withContext(Dispatchers.IO) { BitmapFactory.decodeFile(it.path)?.asImageBitmap() } }
+        value = file?.let { withContext(Dispatchers.IO) { decodeThumbnail(it) } }
     }
     return bitmap
 }
 
+internal fun decodeThumbnail(file: File, limit: Int = 512): ImageBitmap? = try {
+    val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(file.path, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) null
+    else BitmapFactory.decodeFile(file.path, android.graphics.BitmapFactory.Options().apply { inSampleSize = app.absentmotion.media.pictureSample(maxOf(bounds.outWidth, bounds.outHeight), limit) })?.asImageBitmap()
+} catch (_: Exception) { null } catch (_: OutOfMemoryError) { null }
+
 @Composable
 private fun RenameDialog(title: String, onDone: (String) -> Unit, onDismiss: () -> Unit) {
     var text by remember { mutableStateOf(title) }
-    AlertDialog(
+    AppDialog(
         onDismissRequest = onDismiss, title = { Text(stringResource(R.string.rename), color = Am.Navy) },
         text = {
             BasicTextField(
                 text, { text = it }, Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Am.HomeBg).padding(12.dp),
-                textStyle = TextStyle(color = Am.Navy, fontSize = 16.sp), singleLine = true, cursorBrush = SolidColor(Am.Navy),
+                textStyle = TextStyle(color = Am.Navy, fontSize = 16.sp).withUiFont(), singleLine = true, cursorBrush = SolidColor(Am.Navy),
             )
         },
-        confirmButton = { TextButton({ onDone(text.ifBlank { title }) }) { Text(stringResource(R.string.done), color = Am.Navy) } },
-        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel), color = Am.Navy) } },
+        confirmButton = { DialogPill(stringResource(R.string.done)) { onDone(text.ifBlank { title }) } },
+        dismissButton = { DialogPill(stringResource(R.string.cancel), primary = false, onClick = onDismiss) },
         containerColor = Am.Card,
     )
 }

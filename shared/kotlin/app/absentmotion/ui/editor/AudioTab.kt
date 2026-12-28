@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -38,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -50,8 +52,8 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -68,6 +70,7 @@ import app.absentmotion.audio.SoundSort
 import app.absentmotion.audio.SoundView
 import app.absentmotion.audio.audioDeclaration
 import app.absentmotion.audio.shelves
+import app.absentmotion.audio.showsShelfGrid
 import app.absentmotion.audio.sortedSounds
 import app.absentmotion.editor.EditorState
 import app.absentmotion.editor.addAudio
@@ -86,19 +89,23 @@ import kotlin.math.abs
 import kotlin.math.sin
 import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
+import app.absentmotion.ui.HoldName
 
-private val TilePalettes = listOf(
+internal val TilePalettes = listOf(
     0xFF85A776 to 0xFF8C7968, 0xFFE9B96A to 0xFF895060, 0xFFD26E72 to 0xFF772F54, 0xFFB1BD93 to 0xFF4F8F7A,
 )
 
-private val AudioPermission get() = if (android.os.Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
+object MusicLibrary {
+    var open: (() -> Unit)? = null
+}
+
+internal val AudioPermission get() = if (android.os.Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
 
 @Composable
 internal fun AudioTab(state: EditorState, modifier: Modifier, library: AddLibrary) {
     val context = LocalContext.current
     val activity = LocalActivity.current
     val scope = LocalEditorScope.current
-    var speaking by remember { mutableStateOf(false) }
     var browsing by remember { mutableStateOf(false) }
     var search by remember { mutableStateOf("") }
     var view by remember { mutableStateOf(state.settings.soundView) }
@@ -130,6 +137,7 @@ internal fun AudioTab(state: EditorState, modifier: Modifier, library: AddLibrar
     }
     fun fromFiles() = MediaPicks.openSounds()
     androidx.compose.runtime.LaunchedEffect(Unit) {
+        library.audioRevision++
         if (!allowed && !prefs.getBoolean("askedAudio", false)) {
             prefs.edit().putBoolean("askedAudio", true).apply()
             permission.launch(AudioPermission)
@@ -146,8 +154,9 @@ internal fun AudioTab(state: EditorState, modifier: Modifier, library: AddLibrar
         val cells: androidx.compose.foundation.lazy.grid.LazyGridScope.() -> Unit = {
             item(key = "viewAll") { ActionTile(cell, stringResource(R.string.view_all), { MediaGridIcon(Modifier.size(20.dp)) }) { browsing = true } }
             item(key = "files") { ActionTile(cell, stringResource(R.string.sounds_from_files), { Icon(TextIcons.Import, null, Modifier.size(20.dp), tint = Am.OnDark) }, ::fromFiles) }
+            MusicLibrary.open?.let { open -> item(key = "music") { ActionTile(cell, stringResource(R.string.sounds_tab_songs), { Icon(ChromeIcons.AudioTab, null, Modifier.size(20.dp), tint = Am.OnDark) }) { preview.stop(); open() } } }
             if (app.absentmotion.platform.PlatformFeatures.linkFolders) item(key = "folder") { ActionTile(cell, app.absentmotion.platform.linkFolderLabel(), { Icon(app.absentmotion.ui.home.HomeIcons.Folder, null, Modifier.size(20.dp), tint = Am.OnDark) }) { app.absentmotion.platform.linkMediaFolder() } }
-            item(key = "speech") { ActionTile(cell, stringResource(R.string.text_to_speech), { Icon(ChromeIcons.Captions, null, Modifier.size(20.dp), tint = Am.OnDark) }) { speaking = true } }
+            item(key = "record") { ActionTile(cell, stringResource(R.string.audio_record), { Icon(PanelIcons.Mic, null, Modifier.size(20.dp), tint = Am.OnDark) }) { preview.stop(); state.recordOpen = true } }
             if (!allowed) item(key = "access", span = { GridItemSpan(maxLineSpan) }) {
                 AccessNotice((if (tall) Modifier.fillMaxWidth().height(120.dp) else Modifier.width(168.dp).fillMaxHeight()).padding(6.dp), blocked, ::ask)
             }
@@ -171,7 +180,10 @@ internal fun AudioTab(state: EditorState, modifier: Modifier, library: AddLibrar
                             Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(26.dp).background(Color(0x32000000))
                                 .clickable(enabled = !state.addingMedia) { add(listOf(Uri.parse(file.uri))) },
                             Alignment.Center,
-                        ) { Icon(ChromeIcons.Plus, stringResource(R.string.audiotab_add), Modifier.size(16.dp), tint = Color.White) }
+                        ) {
+                            Icon(ChromeIcons.Plus, stringResource(R.string.audiotab_add), Modifier.size(16.dp), tint = Color.White)
+                            HoldName(stringResource(R.string.audiotab_add))
+                        }
                     }
                 }
             }
@@ -179,7 +191,6 @@ internal fun AudioTab(state: EditorState, modifier: Modifier, library: AddLibrar
         if (tall) androidx.compose.foundation.lazy.grid.LazyVerticalGrid(androidx.compose.foundation.lazy.grid.GridCells.Adaptive(80.dp), Modifier.fillMaxWidth().weight(1f).clipToBounds(), content = cells)
         else LazyHorizontalGrid(AtLeastTwo(84.dp), Modifier.fillMaxWidth().weight(1f).clipToBounds(), content = cells)
     }
-    if (speaking) VoiceSheet(state) { speaking = false }
     if (browsing) SoundLibrary(
         library.audio, view, allowed, blocked, preview, state.addingMedia,
         onView = { view = it; state.settings.soundView = it }, onAsk = ::ask, onFiles = ::fromFiles,
@@ -221,10 +232,12 @@ private fun SoundLibrary(
     var shelfKey by remember { mutableStateOf<String?>(null) }
     var sortOpen by remember { mutableStateOf(false) }
     val query = debounced(search)
-    val found by produceState<Pair<List<DeviceAudio>, List<SoundShelf>>?>(null, all, view, query) {
-        value = withContext(Dispatchers.Default) {
-            val matching = all.filter { matchesSearch(query, it.title, it.artist, it.name, it.album) }
-            if (view.group == SoundGroup.Songs) matching.sortedSounds(view) to emptyList() else emptyList<DeviceAudio>() to matching.shelves(view)
+    val found by key(view.group) {
+        produceState<Pair<List<DeviceAudio>, List<SoundShelf>>?>(null, all, view, query) {
+            value = withContext(Dispatchers.Default) {
+                val matching = all.filter { matchesSearch(query, it.title, it.artist, it.name, it.album) }
+                if (view.group == SoundGroup.Songs) matching.sortedSounds(view) to emptyList() else emptyList<DeviceAudio>() to matching.shelves(view)
+            }
         }
     }
     val shelf = found?.second?.firstOrNull { it.key == shelfKey }
@@ -234,6 +247,7 @@ private fun SoundLibrary(
             Row(Modifier.fillMaxWidth().height(52.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(52.dp).clickable { if (shelfKey != null) shelfKey = null else onClose() }, Alignment.Center) {
                     Icon(ExportIcons.Back, stringResource(R.string.action_close), Modifier.size(24.dp), tint = Am.OnDark)
+                    HoldName(stringResource(R.string.action_close))
                 }
                 Text(shelf?.let { shelfLabel(it, view.group) } ?: stringResource(R.string.sounds_title), Modifier.weight(1f), color = Am.OnDark, fontSize = 18.sp,
                     fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -272,23 +286,28 @@ private fun SoundLibrary(
                     }
                 }
             }
-            LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
-                if (shelfKey == null) {
-                    item(key = "files") { FilesRow(onFiles) }
-                    if (!allowed) item(key = "access") { AccessNotice(Modifier.fillMaxWidth().height(116.dp).padding(horizontal = 10.dp, vertical = 6.dp), blocked, onAsk) }
-                }
-                val result = found
-                when {
-                    result == null -> Unit
-                    shelf != null -> items(shelf.sounds, key = { it.uri }) { SoundRow(it, preview, busy, onAdd) }
-                    view.group == SoundGroup.Songs -> items(result.first, key = { it.uri }) { SoundRow(it, preview, busy, onAdd) }
-                    else -> items(result.second, key = { "shelf:" + it.key }) { ShelfRow(it, view.group) { shelfKey = it.key } }
-                }
-                if (result != null && result.first.isEmpty() && result.second.isEmpty()) item(key = "none") {
-                    if (query.isNotBlank()) NoMatches(query, R.string.search_no_sounds, Modifier.fillMaxWidth().height(96.dp))
-                    else if (allowed) Box(Modifier.fillMaxWidth().height(96.dp), Alignment.Center) {
-                        Text(stringResource(R.string.sounds_empty), Modifier.padding(horizontal = 16.dp), color = Am.OnDarkDim, fontSize = 13.sp, textAlign = TextAlign.Center)
+            val gridState = key(view.group) { rememberLazyGridState() }
+            val access: @Composable () -> Unit = {
+                AccessNotice(Modifier.fillMaxWidth().height(116.dp).padding(horizontal = 10.dp, vertical = 6.dp), blocked, onAsk)
+            }
+            val result = found
+            val empty = result != null && result.first.isEmpty() && result.second.isEmpty() && (query.isNotBlank() || allowed)
+            if (view.group.showsShelfGrid(shelfOpen = shelf != null)) {
+                SoundShelfGrid(result?.second.orEmpty(), view.group, Modifier.fillMaxWidth().weight(1f), gridState, header = {
+                    if (shelfKey == null) {
+                        item(key = "files", span = { GridItemSpan(maxLineSpan) }) { FilesRow(onFiles) }
+                        if (!allowed) item(key = "access", span = { GridItemSpan(maxLineSpan) }) { access() }
                     }
+                    if (empty) item(key = "none", span = { GridItemSpan(maxLineSpan) }) { SoundLibraryEmpty(query) }
+                }) { shelfKey = it.key }
+            } else {
+                LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
+                    if (shelfKey == null) {
+                        item(key = "files") { FilesRow(onFiles) }
+                        if (!allowed) item(key = "access") { access() }
+                    }
+                    items(shelf?.sounds ?: result?.first.orEmpty(), key = { it.uri }) { SoundRow(it, preview, busy, onAdd) }
+                    if (empty) item(key = "none") { SoundLibraryEmpty(query) }
                 }
             }
         }
@@ -322,13 +341,10 @@ private fun FilesRow(onFiles: () -> Unit) {
 }
 
 @Composable
-private fun ShelfRow(shelf: SoundShelf, group: SoundGroup, onOpen: () -> Unit) {
-    Row(Modifier.fillMaxWidth().height(58.dp).clickable(onClick = onOpen).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(shelfLabel(shelf, group), color = Am.OnDark, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(pluralStringResource(R.plurals.sounds_count, shelf.sounds.size, shelf.sounds.size), color = Am.OnDarkDim, fontSize = 12.sp, maxLines = 1)
-        }
-        Icon(ExportIcons.ChevronRight, null, Modifier.size(18.dp), tint = Am.OnDarkDim)
+private fun SoundLibraryEmpty(query: String) {
+    if (query.isNotBlank()) NoMatches(query, R.string.search_no_sounds, Modifier.fillMaxWidth().height(96.dp))
+    else Box(Modifier.fillMaxWidth().height(96.dp), Alignment.Center) {
+        Text(stringResource(R.string.sounds_empty), Modifier.padding(horizontal = 16.dp), color = Am.OnDarkDim, fontSize = 13.sp, textAlign = TextAlign.Center)
     }
 }
 
@@ -346,6 +362,7 @@ private fun SoundRow(file: DeviceAudio, preview: SoundPreview, busy: Boolean, on
         }
         Box(Modifier.size(52.dp).clickable(enabled = !busy) { onAdd(file) }, Alignment.Center) {
             Icon(ChromeIcons.Plus, stringResource(R.string.audiotab_add), Modifier.size(20.dp), tint = Am.OnDark)
+            HoldName(stringResource(R.string.audiotab_add))
         }
     }
 }
@@ -356,16 +373,18 @@ internal fun duration(ms: Long): String {
 }
 
 @Composable
-private fun WaveformArt(seed: Int, modifier: Modifier) {
-    Canvas(modifier) {
-        val gap = 3.dp.toPx()
-        var x = gap
-        var i = 0
-        while (x < size.width - gap) {
-            val h = size.height * (0.15f + 0.85f * abs(sin((i + seed % 7) * 0.45f) * sin(i * 0.17f + 1f)))
-            drawLine(Color.White.copy(alpha = 0.55f), Offset(x, (size.height - h) / 2), Offset(x, (size.height + h) / 2), 1.dp.toPx())
-            x += gap; i++
-        }
+internal fun WaveformArt(seed: Int, modifier: Modifier) {
+    Canvas(modifier) { drawWaveformArt(seed) }
+}
+
+internal fun DrawScope.drawWaveformArt(seed: Int) {
+    val gap = 3.dp.toPx()
+    var x = gap
+    var i = 0
+    while (x < size.width - gap) {
+        val h = size.height * (0.15f + 0.85f * abs(sin((i + seed % 7) * 0.45f) * sin(i * 0.17f + 1f)))
+        drawLine(Color.White.copy(alpha = 0.55f), Offset(x, (size.height - h) / 2), Offset(x, (size.height + h) / 2), 1.dp.toPx())
+        x += gap; i++
     }
 }
 
@@ -383,9 +402,9 @@ internal class SoundPreview(private val context: Context) {
             player = nextPlayer
             nextPlayer.apply {
                 setDataSource(context, Uri.parse(next))
-                setOnPreparedListener { it.start() }
-                setOnCompletionListener { stop() }
-                setOnErrorListener { _, _, _ -> stop(); true }
+                setOnPreparedListener { if (player === it) it.start() }
+                setOnCompletionListener { if (player === it) stop() }
+                setOnErrorListener { mp, _, _ -> if (player === mp) stop(); true }
                 prepareAsync()
             }
             uri = next
@@ -393,8 +412,14 @@ internal class SoundPreview(private val context: Context) {
     }
 
     fun stop() {
-        player?.release()
+        val current = player
         player = null
         uri = null
+        current?.apply {
+            setOnPreparedListener(null)
+            setOnCompletionListener(null)
+            setOnErrorListener(null)
+            release()
+        }
     }
 }

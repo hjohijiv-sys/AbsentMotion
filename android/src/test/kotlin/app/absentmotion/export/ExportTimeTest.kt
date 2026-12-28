@@ -29,6 +29,19 @@ class ExportTimeTest {
         assertEquals(12700L, estimateExportMs(history, probe, Codec.H264, 1080, 1920, 30, 600))
     }
 
+    @Test fun onlyPastExportsCountAsLearnedTime() {
+        val history = listOf(ExportRecord(Codec.H264, 1080, 1920, 30, 300, 6400))
+        assertNull(historyExportMs(emptyList(), probe, Codec.H264, 1080, 1920, 30, 300))
+        assertNull(historyExportMs(listOf(ExportRecord(Codec.H264, 256, 256, 30, 60, 1000)), probe, Codec.H264, 1080, 1920, 30, 300))
+        assertEquals(12700L, historyExportMs(history, probe, Codec.H264, 1080, 1920, 30, 600))
+    }
+
+    @Test fun communitySizeOverTheLimitNeverRoundsDownToTheLimit() {
+        assertEquals("20.1MB", communitySizeText(CommunityLimitBytes + 1))
+        assertEquals("20.3MB", communitySizeText((20.3 * 1048576).toLong()))
+        assertEquals(formatBytes(CommunityLimitBytes), communitySizeText(CommunityLimitBytes))
+    }
+
     @Test fun farAwayHistoryFallsBackToTheProbe() {
         val history = listOf(ExportRecord(Codec.H264, 256, 256, 30, 60, 1000))
         assertEquals(5100L, estimateExportMs(history, probe, Codec.H264, 1080, 1920, 30, 300))
@@ -64,11 +77,9 @@ class ExportTimeTest {
     }
 
     @Test fun smoothedFramesAreSampledWhenTheDrawingTimeIsMeasured() {
-        assertEquals(listOf(0, 0, 100, 200), drawSamples(300, FrameInterpolation.Off))
-        assertEquals(listOf(0, 1, 100, 101, 200, 201), drawSamples(300, FrameInterpolation.Ai))
-        assertEquals(listOf(0, 0, 0, 0), drawSamples(1, FrameInterpolation.Off))
-        assertEquals(listOf(0, 0, 0, 0, 0, 0), drawSamples(1, FrameInterpolation.Flow))
-        assertEquals(63.0, drawingMs(listOf(400.0, 14.0, 63.0, 66.0), FrameInterpolation.Off), 0.0)
+        assertEquals(listOf(0, 1, 100, 101, 200, 201), drawSamples(300))
+        assertEquals(listOf(0, 0, 0, 0, 0, 0), drawSamples(1))
+        assertEquals(63.0, drawingMs(listOf(400.0, 14.0, 300.0, 63.0, 280.0, 66.0), FrameInterpolation.Off), 0.0)
         assertEquals(57.75, drawingMs(listOf(400.0, 40.0, 70.0, 45.0, 66.0, 50.0), FrameInterpolation.Flow), 1e-9)
     }
 
@@ -100,6 +111,13 @@ class ExportTimeTest {
         assertEquals(records, recordsFromJson(JSONArray(recordsToJson(records).toString())))
     }
 
+    @Test fun underAMinuteLeftHasNoClock() {
+        assertEquals(null, leftClock(0))
+        assertEquals(null, leftClock(59))
+        assertEquals("1:00", leftClock(60))
+        assertEquals("12:05", leftClock(725))
+    }
+
     @Test fun labelsRound() {
         assertEquals(txt(R.string.export_time_few_seconds), timeLabel(4_000))
         assertEquals(UiText.plural(R.plurals.export_time_seconds, 45, "45"), timeLabel(44_000))
@@ -115,13 +133,5 @@ class ExportTimeTest {
         } finally {
             java.util.Locale.setDefault(locale)
         }
-    }
-
-    @Test fun timeLeftStartsFromThePlanAndFollowsTheMeasuredPace() {
-        assertEquals(60, exportSecondsLeft(0.0, 0f, 60_000))
-        assertEquals(50, exportSecondsLeft(10.0, 0.005f, 60_000))
-        assertEquals(null, exportSecondsLeft(1.0, 0f, null))
-        assertEquals(30, exportSecondsLeft(30.0, 0.5f, 10_000))
-        assertEquals(0, exportSecondsLeft(5.0, 1f, 60_000))
     }
 }

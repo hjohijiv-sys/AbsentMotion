@@ -410,19 +410,21 @@ void Compressor::reset() noexcept {
 void Compressor::process(float* data, int frames) noexcept {
     if (!data || frames <= 0) return;
     configure(rampSamples_);
+    static constexpr double kLn2ToDb = 6.020599913279624;
+    static constexpr double kDbToLog2 = 0.16609640474436812;
     for (int frame = 0; frame < frames; ++frame) {
         for (auto& control : controls_) control.next();
         const double left = clean(data[2 * frame]), right = clean(data[2 * frame + 1]);
         const double peak = std::max(std::abs(left), std::abs(right));
         const double pole = peak > envelope_ ? controls_[2].value : controls_[3].value;
         envelope_ = clean(peak + pole * (envelope_ - peak));
-        const double level = 20.0 * std::log10(std::max(envelope_, 1.0e-20));
+        const double level = kLn2ToDb * std::log2(std::max(envelope_, 1.0e-20));
         const double over = level - controls_[0].value, knee = controls_[4].value;
         const double slope = 1.0 / controls_[1].value - 1.0;
         double reduction = 0.0;
         if (over >= knee * 0.5) reduction = slope * over;
         else if (knee > 0.0 && over > -knee * 0.5) reduction = slope * (over + knee * 0.5) * (over + knee * 0.5) / (2.0 * knee);
-        const double gain = dbGain(reduction + controls_[5].value);
+        const double gain = std::exp2((reduction + controls_[5].value) * kDbToLog2);
         data[2 * frame] = output(left * gain);
         data[2 * frame + 1] = output(right * gain);
     }
@@ -560,6 +562,216 @@ void PitchShifter::process(float* data, int frames) noexcept {
         }
         data[2 * frame] = output(sum[0]);
         data[2 * frame + 1] = output(sum[1]);
+    }
+}
+
+void Vibrato::prepare(double sampleRate, int) {
+    sampleRate_ = rate(sampleRate);
+    rampSamples_ = rampLength(sampleRate_);
+    buffer_.prepare(static_cast<std::size_t>(std::ceil(sampleRate_ * 0.1)) + 4);
+    prepared_ = true;
+    reset();
+}
+
+void Vibrato::configure(int samples) noexcept {
+    const double hz = bound(params.rateHz, 0.5, 12.0, 5.0);
+    const double semitones = 2.0 * bound(params.depth, 0.0, 1.0, 0.3);
+    const double step = 2.0 * pi * hz / sampleRate_;
+    controls_[0].set(step, samples);
+    controls_[1].set((std::pow(2.0, semitones / 12.0) - 1.0) / step, samples);
+}
+
+void Vibrato::reset() noexcept {
+    buffer_.clear();
+    phase_ = 0.0;
+    configure(0);
+}
+
+void Vibrato::process(float* data, int frames) noexcept {
+    if (!prepared_ || !data || frames <= 0) return;
+    configure(rampSamples_);
+    for (int frame = 0; frame < frames; ++frame) {
+        for (auto& control : controls_) control.next();
+        const double delay = 1.0 + controls_[1].value * (1.0 - std::cos(phase_));
+        const double left = buffer_.read(delay, 0), right = buffer_.read(delay, 1);
+        buffer_.write(data[2 * frame], data[2 * frame + 1]);
+        buffer_.advance();
+        phase_ += controls_[0].value;
+        if (phase_ >= 2.0 * pi) phase_ -= 2.0 * pi;
+        data[2 * frame] = output(left);
+        data[2 * frame + 1] = output(right);
+    }
+}
+
+void RingModulator::prepare(double sampleRate, int) {
+    sampleRate_ = rate(sampleRate);
+    rampSamples_ = rampLength(sampleRate_);
+    prepared_ = true;
+    reset();
+}
+
+void RingModulator::configure(int samples) noexcept {
+    step_.set(2.0 * pi * bound(params.frequencyHz, 5.0, 5000.0, 100.0) / sampleRate_, samples);
+}
+
+void RingModulator::reset() noexcept {
+    phase_ = 0.0;
+    configure(0);
+}
+
+void RingModulator::process(float* data, int frames) noexcept {
+    if (!prepared_ || !data || frames <= 0) return;
+    configure(rampSamples_);
+    for (int frame = 0; frame < frames; ++frame) {
+        const double carrier = std::sin(phase_);
+        phase_ += step_.next();
+        if (phase_ >= 2.0 * pi) phase_ -= 2.0 * pi;
+        data[2 * frame] = output(clean(data[2 * frame]) * carrier);
+        data[2 * frame + 1] = output(clean(data[2 * frame + 1]) * carrier);
+    }
+}
+
+namespace {
+
+double logCosh(double x) noexcept {
+    return std::abs(x) + std::log1p(std::exp(-2.0 * std::abs(x)));
+}
+
+double softClip(double x, double before) noexcept {
+    const double step = x - before;
+    return std::abs(step) < 1.0e-4 ? std::tanh(0.5 * (x + before)) : (logCosh(x) - logCosh(before)) / step;
+}
+
+}
+
+void Distortion::prepare(double sampleRate, int) {
+    sampleRate_ = rate(sampleRate);
+    rampSamples_ = rampLength(sampleRate_);
+    prepared_ = true;
+    reset();
+}
+
+void Distortion::configure(int samples) noexcept {
+    drive_.set(dbGain(bound(params.driveDb, 0.0, 60.0, 24.0)), samples);
+    level_.set(dbGain(bound(params.levelDb, -36.0, 12.0, -6.0)), samples);
+    tone_.set(detail::Shape::LowPass, sampleRate_, bound(params.toneHz, 500.0, 20000.0, 9000.0), 0.0, 0.70710678, samples);
+}
+
+void Distortion::reset() noexcept {
+    last_ = {};
+    tone_.clear();
+    configure(0);
+}
+
+void Distortion::process(float* data, int frames) noexcept {
+    if (!prepared_ || !data || frames <= 0) return;
+    configure(rampSamples_);
+    for (int frame = 0; frame < frames; ++frame) {
+        tone_.tick();
+        const double drive = drive_.next(), level = level_.next();
+        for (int channel = 0; channel < 2; ++channel) {
+            const double pushed = std::clamp(clean(data[2 * frame + channel]), -1.0e6, 1.0e6) * drive;
+            double& before = last_[static_cast<std::size_t>(channel)];
+            data[2 * frame + channel] = output(level * tone_.run(softClip(pushed, before), channel));
+            before = pushed;
+        }
+    }
+}
+
+void Rotate8D::prepare(double sampleRate, int maxBlock) {
+    sampleRate_ = rate(sampleRate);
+    rampSamples_ = rampLength(sampleRate_);
+    buffer_.prepare(static_cast<std::size_t>(std::ceil(sampleRate_ * 0.002)) + 4);
+    room_.prepare(sampleRate_, maxBlock);
+    prepared_ = true;
+    reset();
+}
+
+void Rotate8D::configure(int samples) noexcept {
+    controls_[0].set(2.0 * pi / (bound(params.secondsPerTurn, 1.0, 60.0, 8.0) * sampleRate_), samples);
+    controls_[1].set(bound(params.width, 0.0, 1.0, 1.0), samples);
+    const double room = bound(params.room, 0.0, 1.0, 0.25);
+    room_.params.roomSize = static_cast<float>(0.55 + 0.3 * room);
+    room_.params.damping = 0.6f;
+    room_.params.wet = static_cast<float>(0.4 * room);
+    room_.params.dry = 1.0f;
+    room_.params.width = 1.0f;
+    room_.params.preDelayMs = 12.0f;
+}
+
+void Rotate8D::reset() noexcept {
+    buffer_.clear();
+    low_ = {};
+    phase_ = 0.0;
+    configure(0);
+    room_.reset();
+}
+
+void Rotate8D::process(float* data, int frames) noexcept {
+    if (!prepared_ || !data || frames <= 0) return;
+    configure(rampSamples_);
+    const double open = std::exp(-2.0 * pi * 18000.0 / sampleRate_), closed = std::exp(-2.0 * pi * 2500.0 / sampleRate_);
+    const double spread = 0.00065 * sampleRate_;
+    for (int frame = 0; frame < frames; ++frame) {
+        const double step = controls_[0].next(), width = controls_[1].next();
+        phase_ += step;
+        if (phase_ >= 2.0 * pi) phase_ -= 2.0 * pi;
+        const double pan = width * std::sin(phase_), behind = width * std::max(0.0, -std::cos(phase_));
+        const double angle = (pan + 1.0) * pi * 0.25;
+        const double input = 0.5 * (clean(data[2 * frame]) + clean(data[2 * frame + 1])) * (1.0 - 0.35 * behind) * 1.41421356237;
+        const double pole = open + (closed - open) * behind;
+        low_[0] = clean((1.0 - pole) * input * std::cos(angle) + pole * low_[0]);
+        low_[1] = clean((1.0 - pole) * input * std::sin(angle) + pole * low_[1]);
+        buffer_.write(low_[0], low_[1]);
+        const double left = buffer_.read(1.0 + std::max(pan, 0.0) * spread, 0);
+        const double right = buffer_.read(1.0 + std::max(-pan, 0.0) * spread, 1);
+        buffer_.advance();
+        data[2 * frame] = output(left);
+        data[2 * frame + 1] = output(right);
+    }
+    room_.process(data, frames);
+}
+
+void Harmony::prepare(double sampleRate, int maxBlock) {
+    rampSamples_ = rampLength(rate(sampleRate));
+    maxBlock_ = std::clamp(maxBlock, 1, 4096);
+    for (auto& voice : voices_) voice.prepare(sampleRate, maxBlock_);
+    for (auto& buffer : scratch_) buffer.assign(static_cast<std::size_t>(2 * maxBlock_), 0.0f);
+    prepared_ = true;
+    reset();
+}
+
+void Harmony::configure(int samples) noexcept {
+    for (std::size_t i = 0; i < 2; ++i) {
+        voices_[i].params.semitones = static_cast<float>(bound(params.semitones[i], -12.0, 12.0, 0.0));
+        levels_[i].set(bound(params.level[i], 0.0, 1.0, 0.0), samples);
+    }
+}
+
+void Harmony::reset() noexcept {
+    for (auto& voice : voices_) voice.reset();
+    for (auto& buffer : scratch_) std::fill(buffer.begin(), buffer.end(), 0.0f);
+    configure(0);
+}
+
+void Harmony::process(float* data, int frames) noexcept {
+    if (!prepared_ || !data || frames <= 0) return;
+    configure(rampSamples_);
+    for (int offset = 0; offset < frames; offset += maxBlock_) {
+        const int block = std::min(maxBlock_, frames - offset);
+        float* current = data + 2 * offset;
+        for (std::size_t i = 0; i < 2; ++i) {
+            std::copy_n(current, 2 * block, scratch_[i].data());
+            voices_[i].process(scratch_[i].data(), block);
+        }
+        for (int frame = 0; frame < block; ++frame) {
+            const double first = levels_[0].next(), second = levels_[1].next();
+            const double norm = 1.0 / (1.0 + 0.5 * (first + second));
+            for (std::size_t channel = 0; channel < 2; ++channel) {
+                const std::size_t index = static_cast<std::size_t>(2 * frame) + channel;
+                current[index] = output((clean(current[index]) + first * scratch_[0][index] + second * scratch_[1][index]) * norm);
+            }
+        }
     }
 }
 

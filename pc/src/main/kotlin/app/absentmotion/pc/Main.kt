@@ -27,6 +27,7 @@ import app.absentmotion.desk.DeskInstance
 import app.absentmotion.desk.DeskOpen
 import app.absentmotion.desk.DeskOs
 import app.absentmotion.desk.DeskTaskbar
+import app.absentmotion.desk.DeskTyping
 import app.absentmotion.desk.DeskWindow
 import app.absentmotion.export.DeskExports
 import app.absentmotion.export.ExportRun
@@ -40,9 +41,16 @@ import java.io.File
 import javax.imageio.ImageIO
 import kotlin.math.roundToInt
 
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 fun main(args: Array<String>) {
+    System.getProperty("am.startMarker")?.let { runCatching { File(it).delete() } }
+    if ("--mcp" in args) { app.absentmotion.pc.mcp.runMcp(); System.exit(0); return }
+    if (args.firstOrNull() == app.absentmotion.engine.GpuGuard.PROBE) { app.absentmotion.engine.GpuGuard.probeChild(); return }
+    if (args.firstOrNull() == app.absentmotion.export.EncoderGuard.PROBE) { app.absentmotion.export.EncoderGuard.probeChild(); return }
+    app.absentmotion.desk.DeskMemory.tune()
     System.setProperty("apple.awt.application.appearance", "system")
     app.absentmotion.ui.home.localFeed()?.let { app.absentmotion.ui.home.Updates.source = it }
+    app.absentmotion.ui.home.localCommunity()?.let { app.absentmotion.library.CommunityFeed.source = it }
     when (args.firstOrNull()) {
         "--warmup" -> { warmup(); return }
         "--scene-check" -> { sceneCheck(); return }
@@ -59,13 +67,17 @@ fun main(args: Array<String>) {
             return
         }
     }
+    java.util.Locale.setDefault(app.absentmotion.desk.Strings.locale)
     val files = DeskOpen.fromArguments(args)
     if (!DeskInstance.claim(files)) return
+    runCatching { app.absentmotion.engine.GpuGuard.start() }
+    runCatching { app.absentmotion.export.EncoderGuard.start() }
     DeskOpen.offer(files)
     DeskOpen.listenForFiles()
     DeskInstance.serve { DeskOpen.offer(it); DeskOpen.raise() }
-    Runtime.getRuntime().addShutdownHook(Thread { DeskOs.stopTools() })
+    Runtime.getRuntime().addShutdownHook(Thread { DeskOs.stopTools(); runCatching { app.absentmotion.pc.mcp.McpLocks.hold(null) } })
     app.absentmotion.Tier.hashCode()
+    app.absentmotion.desk.DeskWrap.install()
     application {
         val prefs = remember { Preferences.userNodeForPackage(DesktopPlatform::class.java) }
         val placed = remember {
@@ -79,13 +91,16 @@ fun main(args: Array<String>) {
         )
         val desk = remember { DeskAppState() }
         val scope = rememberCoroutineScope()
-        remember { desk.quitNow = ::exitApplication }
+        remember { desk.quitNow = { app.absentmotion.ui.home.UpdateInstall.rearm(); exitApplication() } }
+        LaunchedEffect(desk.settings.discordStatus) { DiscordPresence.enable(desk.settings.discordStatus) }
+        LaunchedEffect(desk.editor?.projectId) { app.absentmotion.pc.mcp.McpLocks.hold(desk.editor?.projectId) }
+        LaunchedEffect(desk.settings.dragPastEdge) { app.absentmotion.desk.DeskWrap.edges.on = desk.settings.dragPastEdge && app.absentmotion.platform.PlatformFeatures.dragPastEdge }
         LaunchedEffect(DeskOpen.raised.intValue) { if (DeskOpen.raised.intValue > 0) desk.hidden = false }
         DisposableEffect(Unit) {
             val platform = runCatching { java.awt.Desktop.getDesktop().takeIf { java.awt.Desktop.isDesktopSupported() && it.isSupported(java.awt.Desktop.Action.APP_QUIT_HANDLER) } }.getOrNull()
             platform?.setQuitHandler { _, response ->
                 if (ExportRun.running) { response.cancelQuit(); desk.requestQuit() }
-                else scope.launch { if (desk.shutdown()) response.performQuit() else { response.cancelQuit(); desk.afterClose = desk.quitNow } }
+                else scope.launch { if (desk.shutdown()) { app.absentmotion.ui.home.UpdateInstall.rearm(); response.performQuit() } else { response.cancelQuit(); desk.afterClose = desk.quitNow } }
             }
             val reopen = object : java.awt.desktop.AppReopenedListener { override fun appReopened(e: java.awt.desktop.AppReopenedEvent) { desk.hidden = false } }
             val events = runCatching { java.awt.Desktop.getDesktop().takeIf { java.awt.Desktop.isDesktopSupported() && it.isSupported(java.awt.Desktop.Action.APP_EVENT_REOPENED) } }.getOrNull()
@@ -97,11 +112,14 @@ fun main(args: Array<String>) {
             remember(window) { DeskWindow.secondary(window) }
             DeskExportMini(desk)
         }
-        Window(onCloseRequest = desk::requestQuit, visible = !desk.hidden, title = "AbsentMotion", state = state,
-            onPreviewKeyEvent = { it.type == KeyEventType.KeyDown && it.key == Key.Escape && DeskBack.back() || DeskKeys.handle(desk, it) },
-            onKeyEvent = { app.absentmotion.desk.DeskGlobalKeys.handle(desk, it) }) {
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.window.LocalWindowExceptionHandlerFactory provides app.absentmotion.pc.engine.NativeLoad.errors) { Window(onCloseRequest = desk::requestQuit, visible = !desk.hidden, title = "AbsentMotion", state = state,
+            onPreviewKeyEvent = { it.type == KeyEventType.KeyDown && it.key == Key.Escape && DeskTyping.active == 0 && DeskBack.back() || DeskKeys.handle(desk, it) },
+            onKeyEvent = { it.type == KeyEventType.KeyDown && it.key == Key.Escape && DeskTyping.active > 0 && DeskBack.back() || app.absentmotion.desk.DeskGlobalKeys.handle(desk, it) }) {
             DeskFiles.window = window
-            remember(window) { window.minimumSize = java.awt.Dimension(820, 560) }
+            LaunchedEffect(window, app.absentmotion.desk.DeskScale.percent) {
+                val factor = app.absentmotion.desk.DeskScale.percent / 100f
+                window.minimumSize = java.awt.Dimension((820 * factor).roundToInt(), (560 * factor).roundToInt())
+            }
             remember(window) { DeskWindow.attach(window) }
             LaunchedEffect(window) { app.absentmotion.desk.copyDrops(window) }
             if (DeskOs.mac) DeskMenus(desk)
@@ -120,7 +138,7 @@ fun main(args: Array<String>) {
                 window.addWindowStateListener(maximized)
                 onDispose { window.removeComponentListener(listener); window.removeWindowStateListener(maximized) }
             }
-            app.absentmotion.ui.theme.ThemeFadeHost { app.absentmotion.ui.theme.FollowSystemTheme(desk.settings); DeskApp(desk) }
-        }
+            app.absentmotion.ui.theme.ThemeFadeHost { app.absentmotion.ui.theme.FollowSystemTheme(desk.settings); app.absentmotion.ui.theme.UiFontHost(desk.settings) { DeskApp(desk) } }
+        } }
     }
 }

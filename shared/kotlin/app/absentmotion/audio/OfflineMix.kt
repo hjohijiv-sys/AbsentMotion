@@ -4,9 +4,12 @@ import app.absentmotion.platform.Context
 import app.absentmotion.platform.Log
 import app.absentmotion.export.AudioMix
 import app.absentmotion.export.ExportAudio
+import app.absentmotion.export.exportFrom
 import app.absentmotion.export.FloatMix
 import app.absentmotion.model.Scene
 import java.io.Closeable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlin.math.min
 import kotlin.math.roundToInt
 import app.absentmotion.library.openableUri
@@ -16,22 +19,36 @@ internal class OfflineMix(
     makeFx: FxMaker = NativeFx::chain,
     master: ClipFx? = null,
     private val rate: Int = ExportAudio.SAMPLE_RATE,
+    private val bounded: Boolean = false,
+    private val fromUs: Long = 0,
 ) : AudioMix, FloatMix, Closeable {
-    private val limiter: ClipFx = master ?: NativeFx.limiter(rate) ?: SafeLimiter(rate)
+    private val limiter: ClipFx = master ?: FullScale
     private val sources = HashMap<Long, OfflineSource>()
     val unreadable: MutableSet<String> = java.util.Collections.synchronizedSet(LinkedHashSet())
     private val voices = HashMap<Long, Voice>()
+    private val heard = HashMap<Long, Double>()
     private val rack = FxRack(rate, makeFx)
     private val lead = limiter.latency.coerceIn(0, BLOCK)
     private val block = FloatArray(BLOCK * 2)
     private var index = Long.MIN_VALUE
+    private var gain = 1f
+
+    suspend fun evenLoudness(lengthUs: Long) {
+        gain = 1f
+        val meter = Loudness(rate)
+        for (from in 0 until lengthUs step 1_000_000) {
+            currentCoroutineContext().ensureActive()
+            meter.add(floats(from, min(from + 1_000_000, lengthUs)))
+        }
+        gain = meter.gain()
+    }
 
     override fun invoke(startUs: Long, endUs: Long): ShortArray =
         floats(startUs, endUs).let { mixed -> ShortArray(mixed.size) { (mixed[it] * 32767f).roundToInt().coerceIn(-32768, 32767).toShort() } }
 
     override fun floats(startUs: Long, endUs: Long): FloatArray {
-        val first = Math.round(startUs * rate / 1e6)
-        val frames = (Math.round(endUs * rate / 1e6) - first).toInt()
+        val first = Math.round((fromUs + startUs) * rate / 1e6)
+        val frames = (Math.round(endUs * rate / 1e6) - Math.round(startUs * rate / 1e6)).toInt()
         val out = FloatArray(frames * 2)
         var f = first
         while (f < first + frames) {
@@ -42,6 +59,7 @@ internal class OfflineMix(
             System.arraycopy(mixed, 2 * offset, out, (2 * (f - first)).toInt(), 2 * take)
             f += take
         }
+        if (gain != 1f) for (n in out.indices) out[n] *= gain
         return out
     }
 
@@ -68,7 +86,7 @@ internal class OfflineMix(
         val dt = 1000.0 / rate
         val t0 = first * dt
         for (clip in clips) {
-            if (clip.loop && clip.outMs.isInfinite() && t0 + frames * dt > clip.startMs && t0 <= clip.endMs) {
+            if (clip.loop && clip.outMs.isInfinite() && clip.overlapsAudio(t0, t0 + frames * dt)) {
                 clip.resolveDuration(source(clip).durationUs)
             }
             val dst = rack.target(clip, block, frames)
@@ -78,6 +96,7 @@ internal class OfflineMix(
                 val span = clip.span(t0, frames, dt, next) ?: break
                 next = span.to
                 if (!span.inMedia) { voices[clip.id]?.ready = false; continue }
+                if (bounded) require(span.pos in 0.0..1e10)
                 val source = source(clip)
                 val rate = source.open(span.pos)
                 if (rate == 0) break
@@ -85,20 +104,28 @@ internal class OfflineMix(
                 val count = span.to - span.from
                 val pos0 = span.pos * rate / 1000.0
                 val step = span.step * rate / 1000.0
-                voice.begin(pos0, step, count)
+                if (bounded) require(step in 0.0..256.0 && step * count <= 262144)
+                voice.begin(pos0, step, count, if (clip.keepPitch) dt * rate / 1000.0 else 0.0, clip.shiftAt(t0))
                 if (voice.jump) { source.window(voice.ghostBase, voice.ghostSize, voice.ghostWindow()); voice.ghostOk = true }
                 source.window(voice.base, voice.size, voice.win)
-                voice.render(dst, span.from, count, pos0, step, span.g0, span.g1, quality, span.clipMs0, dt, span.lengthMs)
+                voice.render(dst, span.from, count, pos0, step, span.g0, span.g1, quality, span.clipMs0, dt, span.lengthMs, span.gains)
                 rendered = true
             }
-            rack.finish(clip, block, frames, rendered)
+            if (rendered) heard[clip.id] = t0 + frames * dt
+            rack.finish(clip, block, frames, rendered, t0)
         }
         rack.sweep()
-        for (clip in clips) if (t0 > clip.endMs + 300) sources.remove(clip.id)?.close()
+        for (clip in clips) {
+            if (t0 <= minOf(clip.audioEnd, heard[clip.id] ?: Double.MAX_VALUE) + 300) continue
+            sources.remove(clip.id)?.close()
+            voices.remove(clip.id)
+            heard.remove(clip.id)
+        }
     }
 
     private fun source(clip: AudioClip) = sources.getOrPut(clip.id) {
-        OfflineSource(clip.uri, open).also { if (!it.readable) unreadable += clip.uri }
+        if (bounded) require(sources.size < 32)
+        OfflineSource(clip.uri, open, bounded) { unreadable += clip.uri }.also { if (!it.readable) unreadable += clip.uri }
     }
 
     override fun close() {
@@ -114,7 +141,7 @@ internal class OfflineMix(
         fun of(context: Context, scene: Scene, quality: Int, rate: Int = ExportAudio.SAMPLE_RATE): AudioMix? =
             audible(context, scene).takeIf { it.isNotEmpty() }?.let { clips ->
                 val app = context.applicationContext
-                OfflineMix({ uri -> PcmDecoder(app, uri) }, clips, quality, rate = rate)
+                OfflineMix({ uri -> PcmDecoder(app, uri) }, clips, quality, rate = rate, fromUs = scene.exportFrom * 1000L)
             }
 
         private val soundTracks = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
@@ -124,19 +151,24 @@ internal class OfflineMix(
         fun hasSoundTrack(context: Context, uri: String): Boolean {
             val openable = runCatching { openableUri(uri) }.getOrNull() ?: return false
             val parsed = android.net.Uri.parse(uri)
+            if (soundTracks.size > 128) soundTracks.clear()
             return soundTracks.getOrPut(uri + "\n" + app.absentmotion.media.fileVersion(context.contentResolver, parsed)) {
+                val file = android.net.Uri.parse(openable)
                 val extractor = android.media.MediaExtractor()
-                try {
-                    extractor.setDataSource(context.applicationContext, android.net.Uri.parse(openable), null)
+                val listed = try {
+                    extractor.setDataSource(context.applicationContext, file, null)
                     (0 until extractor.trackCount).any { extractor.getTrackFormat(it).getString(android.media.MediaFormat.KEY_MIME)?.startsWith("audio/") == true }
-                } catch (e: Exception) { true } finally { extractor.release() }
+                } catch (e: Exception) { null } finally { extractor.release() }
+                app.absentmotion.media.soundFound(listed, { app.absentmotion.media.MediaBackend.ffamp(context, file, "audio/")?.reads(context, file, "audio/") == true }) {
+                    app.absentmotion.media.ffampHasTrack(context, file, "audio/")
+                }
             }
         }
     }
 }
 
-internal class OfflineSource(private val uri: String, open: (String) -> PcmSource) : Closeable {
-    private val decoder: PcmSource? = try { open(uri) } catch (e: Exception) { Log.w("AMAudio", "Cannot decode $uri for export", e); null }
+internal class OfflineSource(private val uri: String, open: (String) -> PcmSource, private val bounded: Boolean = false, private val lost: () -> Unit = {}) : Closeable {
+    private var decoder: PcmSource? = try { open(uri) } catch (e: Exception) { Log.w("AMAudio", "Cannot decode $uri for export", e); null }
     val readable: Boolean get() = decoder != null
     val durationUs: Long get() = decoder?.durationUs ?: -1
     private var rate = 0
@@ -145,23 +177,45 @@ internal class OfflineSource(private val uri: String, open: (String) -> PcmSourc
     private var end = 0L
     private var eof = false
     private var positioned = false
+    private var emptyFrom = Double.POSITIVE_INFINITY
+
+    private inline fun <T> decoding(fallback: T, block: (PcmSource) -> T): T {
+        val d = decoder ?: return fallback
+        return try {
+            block(d)
+        } catch (e: java.util.concurrent.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AMAudio", "Cannot decode $uri for export", e)
+            decoder = null
+            runCatching { d.close() }
+            lost()
+            fallback
+        }
+    }
 
     fun open(posMs: Double): Int {
-        val d = decoder ?: return 0
         if (positioned) return rate
-        positioned = true
-        d.seek(((posMs - LayerStream.LEAD_MS).coerceAtLeast(0.0) * 1000).toLong())
-        val first = d.next() ?: return 0.also { eof = true }
-        rate = first.rate
-        start = Math.round((posMs - LayerStream.LEAD_MS).coerceAtLeast(0.0) * rate / 1000.0)
-        end = start
-        append(first)
-        return rate
+        if (posMs >= emptyFrom) return 0
+        return decoding(0) { d ->
+            val fromMs = (posMs - LayerStream.LEAD_MS).coerceAtLeast(0.0)
+            d.seek((fromMs * 1000).toLong())
+            val first = d.next()
+            if (first == null) {
+                emptyFrom = posMs
+                return@decoding 0
+            }
+            positioned = true
+            rate = first.rate
+            start = Math.round(fromMs * rate / 1000.0)
+            end = start
+            append(first)
+            rate
+        }
     }
 
     fun window(base: Long, frames: Int, out: FloatArray) {
-        val d = decoder
-        if (d != null && rate > 0) {
+        if (rate > 0) decoding(Unit) { d ->
             val from = maxOf(base, 0L)
             if (from < start || from > end + 2L * rate) {
                 start = maxOf(from - 256, 0L); end = start; eof = false
@@ -184,6 +238,7 @@ internal class OfflineSource(private val uri: String, open: (String) -> PcmSourc
     }
 
     private fun append(c: PcmChunk) {
+        if (bounded) require(c.rate in 8000..192000 && c.frames in 1..min(131072, c.pcm.size / 2) && c.ptsUs in -60_000_000L..10_000_000_000_000L)
         val a = (c.ptsUs * c.rate + 500_000L) / 1_000_000L
         var off = 0
         var n = c.frames
@@ -194,6 +249,7 @@ internal class OfflineSource(private val uri: String, open: (String) -> PcmSourc
     }
 
     private fun add(src: ShortArray?, off: Int, count: Int) {
+        if (bounded) require(end - start + count <= 524288)
         val needed = (2 * (end - start + count)).toInt()
         if (buf.size < needed) buf = buf.copyOf(maxOf(needed, buf.size * 2))
         val at = (2 * (end - start)).toInt()

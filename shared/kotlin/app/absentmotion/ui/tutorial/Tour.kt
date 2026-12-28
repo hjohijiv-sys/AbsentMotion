@@ -1,6 +1,7 @@
 package app.absentmotion.ui.tutorial
 
 import androidx.annotation.StringRes
+import app.absentmotion.ui.adaptive.deskLayout
 import app.absentmotion.R
 import kotlin.math.abs
 
@@ -21,6 +22,7 @@ data class TourFacts(
     val effects: Int = 0,
     val tune: Int = 0,
     val motions: Int = 0,
+    val shakes: Int = 0,
     val undoMark: Long = 0,
     val exporting: Boolean = false,
     val browsing: Boolean = false,
@@ -28,6 +30,9 @@ data class TourFacts(
     val between: Boolean = false,
     val keypad: Boolean = false,
     val held: Boolean = false,
+    val canSplit: Boolean = false,
+    val animating: Boolean = false,
+    val effectExpanded: Boolean = false,
 ) {
     val visual: Int get() = media + texts
     val visualSelected: Boolean get() = selected != null && selected != AUDIO
@@ -45,7 +50,7 @@ data class TourFacts(
     }
 }
 
-enum class TourAction { Pause, Unselect, SamplePicture, SampleText, SampleSound, Move, Scrub, Split, Keyframes, Ease, Effect, Animation, Export }
+enum class TourAction { Pause, Unselect, SamplePicture, SampleText, SampleSound, Move, Scrub, Split, Keyframes, Ease, Effect, Animation, Shake, Rewind, Play, Export }
 
 class TourStep(
     val id: String,
@@ -69,6 +74,7 @@ class TourStep(
     val deny: List<String> = emptyList(),
     val free: (start: TourFacts, now: TourFacts) -> Boolean = { _, _ -> false },
     val gesture: Boolean = false,
+    val completeWithHelp: Boolean = true,
 )
 
 class Tour(val steps: List<TourStep> = TourSteps.current, startAt: String? = null) {
@@ -89,7 +95,7 @@ class Tour(val steps: List<TourStep> = TourSteps.current, startAt: String? = nul
     val step: TourStep get() = steps[index]
     val start: TourFacts get() = begun ?: last ?: TourFacts()
     val now: TourFacts get() = last ?: TourFacts()
-    val canDoIt: Boolean get() = step.doIt.isNotEmpty()
+    val canDoIt: Boolean get() = step.doIt.isNotEmpty() && (step.completeWithHelp || staged == null)
 
     fun targets(): List<String> = step.targets(start, now)
 
@@ -129,7 +135,7 @@ class Tour(val steps: List<TourStep> = TourSteps.current, startAt: String? = nul
         val reached = when {
             stage == null -> step.done?.invoke(start, facts) == true
             middle == null -> false
-            else -> helped || step.done?.invoke(middle, facts) == true
+            else -> (helped && step.completeWithHelp) || step.done?.invoke(middle, facts) == true
         }
         if (reached && !waitsForRelease(facts)) {
             advance(if (assisted) note else R.string.tutorial_note_nice)
@@ -185,7 +191,41 @@ class Tour(val steps: List<TourStep> = TourSteps.current, startAt: String? = nul
 }
 
 object TourSteps {
-    val current: List<TourStep> get() = if (app.absentmotion.platform.PlatformFeatures.desktop) DeskTourSteps.all else all
+    val current: List<TourStep> get() = if (deskLayout) DeskTourSteps.all else all
+
+    fun of(course: String?): List<TourStep> {
+        val base = current
+        fun pick(vararg ids: String) = ids.map { id -> base.first { it.id == id } }
+        val shaking = if (deskLayout) DeskTourSteps.shake else shake
+        return when (course) {
+            Tutorial.KEYFRAMES -> listOf(keyframesWelcome) + pick("picture", "keyframes", "easing") + listOf(play, keyframesFinish)
+            Tutorial.SHAKES -> listOf(shakesWelcome) + pick("picture") + listOf(shaking, play, shakesFinish)
+            else -> base
+        }
+    }
+
+    private val keyframesWelcome = TourStep("keyframes_welcome", R.string.tutorial_kf_welcome_title, R.string.tutorial_kf_welcome_body, 10, centred = true)
+    private val keyframesFinish = TourStep("keyframes_finish", R.string.tutorial_kf_finish_title, R.string.tutorial_kf_finish_body, 8, centred = true, moving = true)
+    private val shakesWelcome = TourStep("shakes_welcome", R.string.tutorial_shakes_welcome_title, R.string.tutorial_shakes_welcome_body, 10, centred = true)
+    private val shakesFinish = TourStep("shakes_finish", R.string.tutorial_shakes_finish_title, R.string.tutorial_shakes_finish_body, 8, centred = true, moving = true)
+
+    private val play = TourStep(
+        "play", R.string.tutorial_play_title, R.string.tutorial_play_body, 10,
+        targets = { _, _ -> listOf("play") },
+        moving = true,
+        done = { _, n -> n.frame >= WATCH_FRAMES || (n.frame > 0 && !n.playing) },
+        doIt = listOf(TourAction.Play),
+        prepare = listOf(TourAction.Rewind),
+    )
+
+    private val shake = TourStep(
+        "shake", R.string.tutorial_shake_title, R.string.tutorial_shake_body, 20,
+        targets = { _, n -> if (n.visualSelected && n.panel == TourFacts.TOOLS) listOf("animate") else if (n.visualSelected) listOf("back") else listOf("clip") },
+        hint = { _, n -> selectHint(n) },
+        done = { s, n -> n.shakes > s.shakes },
+        doIt = listOf(TourAction.Shake),
+        needs = { if (it.visual == 0) listOf(TourAction.SamplePicture) else emptyList() },
+    )
 
     private fun pick(now: TourFacts, adding: List<String>): List<String> = when {
         now.adding -> adding
@@ -392,7 +432,7 @@ data class Area(val left: Float, val top: Float, val right: Float, val bottom: F
 enum class CardSide { Above, Below, Start, End, Free }
 
 object CardPlacement {
-    fun region(area: Area, hole: Area?, gap: Float, minWidth: Float, minHeight: Float): Pair<Area, CardSide> {
+    fun region(area: Area, hole: Area?, gap: Float, minWidth: Float, minHeight: Float, preferBeside: Boolean = false): Pair<Area, CardSide> {
         if (hole == null) return area to CardSide.Free
         val candidates = listOf(
             Area(area.left, area.top, area.right, hole.top - gap) to CardSide.Above,
@@ -402,8 +442,8 @@ object CardPlacement {
         ).filter { it.first.width > 0 && it.first.height > 0 }
         if (candidates.isEmpty()) return area to CardSide.Free
         val roomy = candidates.filter { it.first.width >= minWidth && it.first.height >= minHeight }
-        val vertical = roomy.filter { it.second == CardSide.Above || it.second == CardSide.Below }
-        val pool = vertical.ifEmpty { roomy }.ifEmpty { return area to CardSide.Free }
+        val preferred = roomy.filter { (_, side) -> (side == CardSide.Start || side == CardSide.End) == preferBeside }
+        val pool = preferred.ifEmpty { roomy }.ifEmpty { return area to CardSide.Free }
         return pool.maxBy { it.first.width.coerceAtMost(minWidth * 2) * it.first.height }
     }
 
@@ -420,3 +460,5 @@ object CardPlacement {
         }
     }
 }
+
+private const val WATCH_FRAMES = 60

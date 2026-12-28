@@ -1,6 +1,7 @@
 package app.absentmotion.ui.home
 
 import androidx.compose.foundation.background
+import app.absentmotion.globalState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,12 +53,12 @@ internal sealed interface DeskStep {
 }
 
 internal object Updater {
-    var step by mutableStateOf<DeskStep>(DeskStep.Idle)
+    var step by globalState { mutableStateOf<DeskStep>(DeskStep.Idle) }
         private set
-    var hidden by mutableStateOf(false)
-    var preparing by mutableStateOf(false)
+    var hidden by globalState { mutableStateOf(false) }
+    var preparing by globalState { mutableStateOf(false) }
         private set
-    var report by mutableStateOf<String?>(null)
+    var report by globalState { mutableStateOf<String?>(null) }
     private val scope = MainScope()
     private var job: Job? = null
     private var http: TrustedHttp? = null
@@ -133,6 +134,7 @@ internal object Updater {
     }
 
     fun notNow() {
+        if (quitting?.isActive == true) return
         UpdateInstall.cancel()
         pendingFile?.delete()
         pendingFile = null
@@ -161,7 +163,7 @@ internal object Updater {
                     }.getOrNull()
             }
             when {
-                pending == null -> { preparing = false; blocked?.let { report = it } ?: failed() }
+                pending == null -> { preparing = false; blocked?.let { step = DeskStep.Idle; report = it } ?: failed() }
                 step != ready -> { preparing = false; pending.discard() }
                 else -> {
                     val marker = File(context.filesDir, PENDING_FILE)
@@ -170,18 +172,33 @@ internal object Updater {
                         UpdateInstall.arm(pending)
                     }
                     preparing = false
-                    if (failure != null) {
-                        UpdateInstall.cancel()
-                        marker.delete()
-                        step = DeskStep.Idle
-                        report = failure
-                    } else {
-                        pendingFile = marker
-                        step = DeskStep.Opened(ready.release, ready.file)
-                        quit()
+                    when {
+                        failure != null -> {
+                            UpdateInstall.cancel()
+                            marker.delete()
+                            step = DeskStep.Idle
+                            report = failure
+                        }
+                        step != ready -> { UpdateInstall.cancel(); marker.delete() }
+                        else -> {
+                            pendingFile = marker
+                            step = DeskStep.Opened(ready.release, ready.file)
+                            quit()
+                        }
                     }
                 }
             }
+        }
+    }
+
+    private var quitting: Job? = null
+
+    fun quit(onQuit: () -> Unit) {
+        if (quitting?.isActive == true) return
+        quitting = scope.launch {
+            withContext(Dispatchers.IO) { UpdateInstall.rearm() }
+            later()
+            onQuit()
         }
     }
 
@@ -225,10 +242,12 @@ internal fun failureReason(context: Context, text: String): String = when {
     text == "the helper did not start" -> context.getString(R.string.desk_update_reason_helper)
     text == "the updater was stopped" || text == "the update helper was blocked" -> context.getString(R.string.desk_update_reason_blocked)
     text == "files were in use" -> context.getString(R.string.desk_update_reason_locked)
+    text.startsWith("files were in use (") -> context.getString(R.string.desk_update_reason_locked_by, text.removePrefix("files were in use (").removeSuffix(")"))
     text == "the system did not allow the app to be replaced" -> context.getString(R.string.desk_update_reason_system)
     text == "not enough disk space" -> context.getString(R.string.desk_update_reason_space)
     text == "the update file was missing or damaged" -> context.getString(R.string.desk_update_reason_payload)
     text == "the old version could not be removed" -> context.getString(R.string.desk_update_reason_old)
+    text == "security software blocked or removed a file" -> context.getString(R.string.desk_update_reason_security)
     text.startsWith("installer code ") -> context.getString(R.string.desk_update_reason_installer, text.removePrefix("installer code "))
     else -> context.getString(R.string.desk_update_reason_unknown)
 }
@@ -309,7 +328,7 @@ private fun UpdateFlow(step: DeskStep, onQuit: () -> Unit) {
     val toast = { app.absentmotion.platform.Toast.makeText(context, context.getString(R.string.desk_update_prepare_failed), app.absentmotion.platform.Toast.LENGTH_LONG).show() }
     val install = { ready: DeskStep.Ready -> Updater.install(context, ready, onQuit, toast) }
     val open = { ready: DeskStep.Ready -> if (!Updater.open(ready)) app.absentmotion.platform.Toast.makeText(context, context.getString(R.string.desk_update_open_failed, ready.file.path), app.absentmotion.platform.Toast.LENGTH_LONG).show() }
-    val quit = { UpdateInstall.rearm(); Updater.later(); onQuit() }
+    val quit = { Updater.quit(onQuit) }
     LaunchedEffect(step) {
         if (step is DeskStep.Ready && Updater.installs(step) && !Updater.preparing && !app.absentmotion.export.ExportRun.running) install(step)
     }

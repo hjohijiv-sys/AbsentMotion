@@ -2,7 +2,7 @@ package app.absentmotion.pc
 
 import app.absentmotion.desk.DeskMedia
 import app.absentmotion.pc.engine.DesktopNative
-import app.absentmotion.pc.engine.FfmpegVideoSource
+import app.absentmotion.FfmpegVideoSource
 import app.absentmotion.pc.engine.NativeVideoSource
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -17,7 +17,204 @@ import org.junit.Assert.assertTrue
 class VideoDecodeTest {
     private val out = File("build/video-check").also { it.mkdirs() }
 
-    internal fun sceneXml(file: File, w: Int, h: Int) = """<?xml version='1.0' encoding='UTF-8' ?>
+    @Test fun reusingADecoderLaneDoesNotShowAnotherLayersFrame() {
+        val file = File("../testdata/media/test-video.mp4").canonicalFile
+        val uri = file.absolutePath
+        val handle = DesktopNative.create()
+        try {
+            assertEquals(null, DesktopNative.setScene(handle, sceneXml(file, 1280, 720).replace("id=\"1\"", "id=\"4\"")))
+            fun still() = checkNotNull(DesktopNative.still(handle, 0.0, 64, 36, true))
+            val blank = still()
+            val stale = listOf("FFamp").mapNotNull { decoder ->
+                var pending: ByteArray? = null
+                for (attempt in 1..4) {
+                    NativeVideoSource(file).use { source ->
+                        for ((index, time) in listOf(4_500_000L, 3_000_000L, 1_500_000L).withIndex()) {
+                            assertEquals(1, source.showLayer(handle, uri, index + 1L, time, true))
+                        }
+                        DesktopNative.clearLayerFrames(handle)
+                        if (source.showLayer(handle, uri, 4, 0, false, 0) == 0) {
+                            pending = still()
+                            assertEquals(1, source.showLayer(handle, uri, 4, 0, true))
+                            assertTrue(!blank.contentEquals(still()))
+                        }
+                    }
+                    if (pending != null) break
+                }
+                if (blank.contentEquals(checkNotNull(pending) { "$decoder decoded before the zero-wait call returned" })) null else decoder
+            }
+            assertEquals("Decoders that showed the old segment", emptyList<String>(), stale)
+        } finally {
+            DesktopNative.destroy(handle)
+        }
+    }
+
+    @Test fun aLiveFrameThatIsNotDecodedYetShowsTheNewestDecodedFrameInsteadOfFreezing() {
+        val file = File("../testdata/media/test-video.mp4").canonicalFile
+        val uri = file.absolutePath
+        val handle = DesktopNative.create()
+        try {
+            assertEquals(null, DesktopNative.setScene(handle, sceneXml(file, 1280, 720)))
+            fun still() = checkNotNull(DesktopNative.still(handle, 0.0, 64, 36, true))
+            NativeVideoSource(file).use { source ->
+                assertEquals(1, source.showLayer(handle, uri, 1, frameUs(0), true))
+                val first = still()
+                source.showLayer(handle, uri, 1, frameUs(45), false, 0)
+                Thread.sleep(800)
+                source.showLayer(handle, uri, 1, frameUs(100), false, 0)
+                assertTrue("the preview stayed on frame 0 while later frames were decoded", !first.contentEquals(still()))
+                assertEquals(1, source.showLayer(handle, uri, 1, frameUs(140), true))
+                val late = still()
+                source.showLayer(handle, uri, 1, frameUs(10), false, 0)
+                Thread.sleep(800)
+                source.showLayer(handle, uri, 1, frameUs(40), false, 0)
+                assertTrue("after jumping back the preview stayed on the later frame", !late.contentEquals(still()))
+            }
+            DesktopNative.clearLayerFrames(handle)
+            val blank = still()
+            NativeVideoSource(file).use { source ->
+                source.showLayer(handle, uri, 1, frameUs(45), false, 0)
+                Thread.sleep(800)
+                source.showLayer(handle, uri, 1, frameUs(100), false, 0)
+                assertTrue("a reader that had shown nothing yet stayed empty while frames were decoded", !blank.contentEquals(still()))
+            }
+        } finally {
+            DesktopNative.destroy(handle)
+        }
+    }
+
+    @Test fun aClipPlayedFasterThanNormalKeepsMoving() {
+        val clip = out.resolve("one-key.mp4")
+        if (!clip.isFile) check(ProcessBuilder(app.absentmotion.Judge.ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=60:duration=12",
+            "-c:v", "libx264", "-g", "720", "-keyint_min", "720", "-sc_threshold", "0", "-pix_fmt", "yuv420p", clip.path).start().waitFor() == 0)
+        val uri = clip.absolutePath
+        val handle = DesktopNative.create()
+        try {
+            assertEquals(null, DesktopNative.setScene(handle, sceneXml(clip, 1280, 720)))
+            fun still() = checkNotNull(DesktopNative.still(handle, 0.0, 64, 36, true))
+            NativeVideoSource(clip).use { source ->
+                assertEquals(1, source.showLayer(handle, uri, 1, 0, true))
+                DesktopNative.setPlaying(handle, true)
+                val start = System.nanoTime()
+                var last = still()
+                var moved = start
+                var longest = 0L
+                var pictures = 0
+                var onTime = 0
+                val ticks = 180
+                for (tick in 1..ticks) {
+                    while (System.nanoTime() < start + tick * 1_000_000_000L / 60) Thread.sleep(0, 200_000)
+                    if (source.showLayer(handle, uri, 1, ((System.nanoTime() - start) / 1000 * 3.4).toLong(), false, 12) == 1) onTime++
+                    val seen = still()
+                    val now = System.nanoTime()
+                    longest = maxOf(longest, now - moved)
+                    if (!seen.contentEquals(last)) { pictures++; moved = now }
+                    last = seen
+                }
+                println("3.4 times as fast: $pictures pictures in $ticks ticks, $onTime on time, longest standstill ${longest / 1_000_000} ms")
+                assertTrue("the picture stood still for ${longest / 1_000_000} ms", longest < 250_000_000)
+                assertTrue("$pictures pictures in $ticks ticks", pictures > ticks / 2)
+                assertTrue("$onTime of $ticks pictures on time", onTime > ticks * 3 / 4)
+                DesktopNative.setPlaying(handle, false)
+                val at = frameUs(200)
+                while (source.showLayer(handle, uri, 1, at, false, 0) != 1) Thread.sleep(5)
+                val paused = still()
+                assertEquals(1, source.showLayer(handle, uri, 1, at, true))
+                assertTrue("a paused clip shows its own picture", paused.contentEquals(still()))
+            }
+        } finally {
+            DesktopNative.destroy(handle)
+        }
+    }
+
+    @Test fun liveCutsBetweenSegmentsOfOneVideoNeverShowBlack() {
+        val clip = out.resolve("long-gop.mp4")
+        if (!clip.isFile) check(ProcessBuilder(app.absentmotion.Judge.ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=30:duration=8",
+            "-c:v", "libx264", "-g", "240", "-pix_fmt", "yuv420p", clip.path).start().waitFor() == 0)
+        val starts = listOf(6000, 500, 4500, 1500, 7000, 2500, 5500, 3500)
+        val layers = starts.withIndex().joinToString("\n") { (k, at) ->
+            """<shape id="${k + 1}" startTime="${k * 300}" endTime="${k * 300 + 299}" fillType="media" fillVideo="${clip.absolutePath}" inTime="$at" outTime="${at + 300}" mediaFillMode="fill" s=".rect">
+    <transform><location value="640,360,0" /></transform><property name="size" type="vec2" value="640,360" /></shape>"""
+        }
+        val xml = """<scene title="Cuts" width="1280" height="720" bgcolor="#ff000000" totalTime="${starts.size * 300 - 1}" fps="30">
+  <media uri="${clip.absolutePath}" type="video/mp4" orientation="0" duration="8000000" width="1280" height="720" />
+$layers
+</scene>"""
+        val black = listOf(true).associateWith { _ ->
+            val engine = app.absentmotion.engine.EngineThread(0xff000000.toInt())
+            try {
+                engine.setScene(app.absentmotion.model.Scene.parse(xml))
+                engine.attachDesktop(this, androidx.compose.ui.unit.IntSize(640, 360))
+                kotlinx.coroutines.runBlocking { engine.awaitMedia() }
+                @Suppress("UNCHECKED_CAST")
+                val videos = app.absentmotion.engine.EngineThread::class.java.getDeclaredField("videos").apply { isAccessible = true }.get(engine) as HashMap<String, AutoCloseable>
+                videos.put(clip.absolutePath, NativeVideoSource(clip))?.close()
+                fun view(k: Int) = engine.setView(app.absentmotion.engine.PreviewView(k * 1000 / 30, 0.5f, 0f, 0f, handles = 0))
+                val first = view(0)
+                while (engine.rendered.value.serial < first || engine.pixelAt(0.5f, 0.5f)?.and(0xffffff) == 0) Thread.sleep(1)
+                engine.setPlaying(true)
+                val start = System.nanoTime()
+                (0 until starts.size * 9).count { k ->
+                    view(k)
+                    val next = start + (k + 1) * 1_000_000_000L / 30
+                    while (System.nanoTime() < next) Thread.sleep(0, 200_000)
+                    engine.pixelAt(0.5f, 0.5f)?.and(0xffffff) == 0
+                }
+            } finally {
+                engine.close()
+            }
+        }
+        assertEquals(mapOf(true to 0), black)
+    }
+
+    @Test fun aClipWhoseFirstFrameTakesLongIsHeldInsteadOfShowingTheBackgroundWhilePlaying() {
+        val slow = out.resolve("slow-first-frame.mp4")
+        if (!slow.isFile) check(ProcessBuilder(app.absentmotion.Judge.ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=7680x4320:rate=30:duration=4",
+            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "40", "-g", "120", "-pix_fmt", "yuv420p", slow.path).start().waitFor() == 0)
+        val quick = File("../testdata/media/test-video.mp4").canonicalFile
+        fun layer(id: Int, file: File, start: Int, end: Int, inMs: Int) =
+            """<shape id="$id" startTime="$start" endTime="$end" fillType="media" fillVideo="${file.absolutePath}" inTime="$inMs" outTime="${inMs + end - start + 1}" mediaFillMode="fill" s=".rect">
+    <transform><location value="640,360,0" /></transform><property name="size" type="vec2" value="1280,720" /></shape>"""
+        val xml = """<scene title="Slow" width="1280" height="720" bgcolor="#ffffffff" totalTime="1099" fps="120">
+  <media uri="${quick.absolutePath}" type="video/mp4" orientation="0" duration="5000000" width="1280" height="720" />
+  <media uri="${slow.absolutePath}" type="video/mp4" orientation="0" duration="4000000" width="7680" height="4320" />
+${layer(1, quick, 0, 999, 0)}
+${layer(2, slow, 1000, 1099, 3850)}
+</scene>"""
+        val engine = app.absentmotion.engine.EngineThread(0xff000000.toInt())
+        try {
+            engine.setScene(app.absentmotion.model.Scene.parse(xml))
+            engine.attachDesktop(this, androidx.compose.ui.unit.IntSize(320, 180))
+            kotlinx.coroutines.runBlocking { engine.awaitMedia() }
+            @Suppress("UNCHECKED_CAST")
+            val videos = app.absentmotion.engine.EngineThread::class.java.getDeclaredField("videos").apply { isAccessible = true }.get(engine) as HashMap<String, AutoCloseable>
+            for (f in listOf(quick, slow)) if (videos[f.absolutePath] !is NativeVideoSource) videos.put(f.absolutePath, NativeVideoSource(f))?.close()
+            fun view(t: Int) = engine.setView(app.absentmotion.engine.PreviewView(t, 0.25f, 0f, 0f, handles = 0))
+            fun white() = listOf(0.25f, 0.5f, 0.75f).all { engine.pixelAt(it, it)?.and(0xffffff) == 0xffffff }
+            val first = view(990)
+            while (engine.rendered.value.serial < first || white()) Thread.sleep(1)
+            engine.setPlaying(true)
+            val start = System.nanoTime()
+            var renders = engine.renders
+            var blank = 0
+            var slowShown = false
+            while (!slowShown && System.nanoTime() - start < 20_000_000_000L) {
+                view(1000 + ((System.nanoTime() - start) / 1_000_000).toInt().coerceAtMost(99))
+                Thread.sleep(4)
+                if (engine.renders == renders) continue
+                renders = engine.renders
+                if (white()) blank++
+                slowShown = engine.rendered.value.timeMs >= 1000
+            }
+            println("[slow-first-frame] shown after ${(System.nanoTime() - start) / 1_000_000} ms, background frames $blank")
+            assertTrue("the slow clip never showed", slowShown)
+            assertEquals(0, blank)
+        } finally {
+            engine.close()
+        }
+    }
+
+    internal fun sceneXml(file: File, w: Int, h: Int) ="""<?xml version='1.0' encoding='UTF-8' ?>
 <scene title="Video" width="$w" height="$h" bgcolor="#ff000000" totalTime="4999" fps="30">
   <media uri="${file.absolutePath}" type="video/mp4" orientation="0" duration="5000000" width="$w" height="$h" />
   <shape id="1" startTime="0" endTime="4999" fillType="media" fillVideo="${file.absolutePath}" outTime="5000" mediaFillMode="fill" s=".rect">
@@ -52,7 +249,7 @@ class VideoDecodeTest {
         val ours = BufferedImage(w, h, BufferedImage.TYPE_INT_RGB)
         ours.setRGB(0, 0, w, h, IntArray(w * h) { i -> ((rgba[i * 4].toInt() and 255) shl 16) or ((rgba[i * 4 + 1].toInt() and 255) shl 8) or (rgba[i * 4 + 2].toInt() and 255) }, 0, w)
         ImageIO.write(ours, "png", out.resolve(png))
-        val ref = ProcessBuilder(DeskMedia.ffmpeg, "-v", "error", "-i", file.absolutePath, "-vf", "select=eq(n\\,$k),scale=in_color_matrix=bt709:in_range=tv:flags=accurate_rnd+full_chroma_int+bicubic",
+        val ref = ProcessBuilder(app.absentmotion.Judge.ffmpeg, "-v", "error", "-i", file.absolutePath, "-vf", "select=eq(n\\,$k),scale=in_color_matrix=bt709:in_range=tv:flags=accurate_rnd+full_chroma_int+bicubic",
             "-frames:v", "1", "-pix_fmt", "rgb24", "-f", "rawvideo", "-").start().inputStream.readBytes()
         assertEquals(w * h * 3, ref.size)
         var sum = 0.0
@@ -63,7 +260,7 @@ class VideoDecodeTest {
     @Test fun editListStartsAtCut() {
         val original = File("../testdata/media/test-video.mp4")
         val cut = out.resolve("cut.mp4")
-        check(ProcessBuilder(DeskMedia.ffmpeg, "-v", "error", "-y", "-ss", "0.5", "-i", original.path, "-c", "copy", cut.path).start().waitFor() == 0)
+        check(ProcessBuilder(app.absentmotion.Judge.ffmpeg, "-v", "error", "-y", "-ss", "0.5", "-i", original.path, "-c", "copy", cut.path).start().waitFor() == 0)
         val source = NativeVideoSource(cut)
         val handle = DesktopNative.create()
         try {
@@ -129,7 +326,7 @@ class VideoDecodeTest {
             native.close()
 
             t = System.nanoTime()
-            val old = FfmpegVideoSource(file, DeskMedia.ffmpeg, DeskMedia.ffprobe)
+            val old = FfmpegVideoSource(file, app.absentmotion.Judge.ffmpeg, app.absentmotion.Judge.ffprobe)
             fun oldShow(us: Long) = old.frame(us / 1000)!!.let { DesktopNative.setFrame(handle, uri, it.width, it.height, it.rgba) }
             oldShow(0)
             val oldFirst = ms(t)
@@ -152,7 +349,7 @@ class VideoDecodeTest {
         val engine = app.absentmotion.engine.EngineThread(0xff000000.toInt())
         try {
             engine.setScene(app.absentmotion.model.Scene.parse(sceneXml(file, w, h)))
-            engine.attachDesktop(this, 1, androidx.compose.ui.unit.IntSize(1280, 1280 * h / w))
+            engine.attachDesktop(this, androidx.compose.ui.unit.IntSize(1280, 1280 * h / w))
             kotlinx.coroutines.runBlocking { engine.awaitMedia() }
             fun showAt(timeMs: Int): Double {
                 val s = System.nanoTime()
@@ -181,12 +378,39 @@ class VideoDecodeTest {
 
     @Test fun rotationMatchesPhone() {
         val rotated = out.resolve("rotated.mp4")
-        check(ProcessBuilder(DeskMedia.ffmpeg, "-v", "error", "-y", "-display_rotation:v", "90", "-i", "../testdata/media/test-video.mp4", "-c", "copy", rotated.path).start().waitFor() == 0)
+        check(ProcessBuilder(app.absentmotion.Judge.ffmpeg, "-v", "error", "-y", "-display_rotation:v", "90", "-i", "../testdata/media/test-video.mp4", "-c", "copy", rotated.path).start().waitFor() == 0)
         val source = NativeVideoSource(rotated)
         assertEquals(270, source.orientation)
         assertEquals(1280, source.info.width)
         source.close()
         assertEquals("270", DeskMedia.probe(rotated)["rotation"])
+    }
+
+    @Test fun hdrLooksTheSameFromTheGraphicsChipAndTheProcessor() {
+        for ((name, transfer) in listOf("hlg" to "arib-std-b67", "pq" to "smpte2084")) {
+            val clip = out.resolve("tone-$name.mp4")
+            if (!clip.isFile) check(ProcessBuilder(app.absentmotion.Judge.ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=30:duration=1",
+                "-vf", "format=yuv420p10le,setparams=color_trc=$transfer:color_primaries=bt2020:colorspace=bt2020nc:range=tv", "-c:v", "libx265", "-crf", "8", "-tag:v", "hvc1", "-x265-params",
+                "log-level=error:colorprim=bt2020:transfer=$transfer:colormatrix=bt2020nc", clip.path).start().waitFor() == 0)
+            val source = NativeVideoSource(clip)
+            val handle = DesktopNative.create()
+            try {
+                DesktopNative.setScene(handle, sceneXml(clip, 1280, 720))
+                assertEquals(1, source.show(handle, clip.absolutePath, frameUs(10), true))
+                val ours = DesktopNative.still(handle, 10 * 1000.0 / 30, 1280, 720, true)!!
+                val exact = app.absentmotion.media.MediaEngine.current.videoSource(clip, 1280).use { it.frameExact(10 * 1_000_000L / 30)!!.rgba.copyOf() }
+                var sum = 0.0
+                var shift = 0L
+                for (i in ours.indices) if (i % 4 != 3) { val d = (ours[i].toInt() and 255) - (exact[i].toInt() and 255); sum += d * d; shift += d }
+                val psnr = 10 * log10(255.0 * 255 / (sum / (1280 * 720 * 3)))
+                val mean = shift / (1280.0 * 720 * 3)
+                println("[tone] $name gpu=${DesktopNative.gpuName()} PSNR %.1f dB, mean difference %.3f".format(psnr, mean))
+                assertTrue("$name differs from the processor's picture (PSNR $psnr, mean $mean)", psnr > 42 && kotlin.math.abs(mean) < 0.4)
+            } finally {
+                source.close()
+                DesktopNative.destroy(handle)
+            }
+        }
     }
 
     @Test fun hd() = bench(File("../testdata/media/test-video.mp4"), "720p-h264")
@@ -203,7 +427,7 @@ class VideoDecodeTest {
         val file = av1Dir.resolve("$name.mp4")
         if (!file.isFile) {
             av1Dir.mkdirs()
-            val args = listOf(DeskMedia.ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=$size:rate=30:duration=4", "-pix_fmt", format, "-c:v", "libsvtav1", "-preset", "10", "-g", "30", file.path)
+            val args = listOf(app.absentmotion.Judge.ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=$size:rate=30:duration=4", "-pix_fmt", format, "-c:v", "libsvtav1", "-preset", "10", "-g", "30", file.path)
             check(ProcessBuilder(args).redirectErrorStream(true).start().also { it.inputStream.readBytes() }.waitFor() == 0)
         }
         return file
@@ -241,7 +465,7 @@ class VideoDecodeTest {
 
     private fun av1Child(mode: String, file: File, env: Map<String, String>): String {
         val java = File(System.getProperty("java.home"), "bin/java").path
-        val builder = ProcessBuilder(java, "-cp", System.getProperty("java.class.path"), "-Dam.native=${System.getProperty("am.native")}", "-Dam.ffmpeg=${DeskMedia.ffmpeg}", "-Dam.ffprobe=${DeskMedia.ffprobe}",
+        val builder = ProcessBuilder(java, "-cp", System.getProperty("java.class.path"), "-Dam.native=${System.getProperty("am.native")}", "-Dam.ffmpeg=${app.absentmotion.Judge.ffmpeg}", "-Dam.ffprobe=${app.absentmotion.Judge.ffprobe}",
             "-Djava.awt.headless=true", "-Dskiko.renderApi=SOFTWARE", "-Dskiko.data.path=${System.getProperty("skiko.data.path")}", "-Dam.assets=${System.getProperty("am.assets")}", "app.absentmotion.pc.Av1Child", mode, file.absolutePath)
         builder.environment().putAll(env)
         val process = builder.redirectErrorStream(true).start()

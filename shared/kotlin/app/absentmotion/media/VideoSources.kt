@@ -10,29 +10,30 @@ import app.absentmotion.i18n.AppText
 import app.absentmotion.library.openableUri
 
 internal object VideoSources {
-    private class Index(val timestamps: LongArray, val syncGapUs: Long)
+    private class Index(val timestamps: LongArray, val syncs: LongArray) { val syncGapUs = longestSyncGap(syncs, timestamps.last(), timestamps.first()) }
 
     private val indices = object : LruCache<String, Index>(INDEX_BYTES) {
-        override fun sizeOf(key: String, value: Index) = value.timestamps.size * 8 + 64
+        override fun sizeOf(key: String, value: Index) = (value.timestamps.size + value.syncs.size) * 8 + 64
     }
 
     fun timestamps(context: Context, uri: String): LongArray = index(context, uri).timestamps
 
     fun syncGapUs(context: Context, uri: String): Long = index(context, uri).syncGapUs
 
+    fun syncs(context: Context, uri: String): LongArray = index(context, uri).syncs
+
     private val locks = java.util.concurrent.ConcurrentHashMap<String, Any>()
 
     private fun index(context: Context, uri: String): Index = synchronized(locks.getOrPut(uri) { Any() }) {
-        val key = uri + "\n" + fileVersion(context.contentResolver, Uri.parse(uri))
+        val key = uri + "\n" + mediaVersion(context, uri)
         indices.get(key)?.let { return it }
-        val extractor = MediaExtractor()
+        val extractor = openDemuxer(context, Uri.parse(openableUri(uri)), "video/")
         try {
-            extractor.setDataSource(context, Uri.parse(openableUri(uri)), null)
             val track = (0 until extractor.trackCount).first { extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("video/") == true }
             extractor.selectTrack(track)
             val samples = Stamps()
             val syncs = Stamps()
-            while (if (android.os.Build.VERSION.SDK_INT >= 28) extractor.sampleSize >= 0 else extractor.sampleTime >= 0) {
+            while (extractor.hasSample) {
                 val time = extractor.sampleTime
                 if (time >= 0) {
                     if (samples.count >= MAX_SAMPLES) throw IllegalStateException(AppText.get(R.string.media_error_too_many_frames))
@@ -43,7 +44,7 @@ internal object VideoSources {
             }
             val stamps = samples.sortedDistinct()
             check(stamps.isNotEmpty())
-            return Index(stamps, longestSyncGap(syncs.sortedDistinct(), stamps.last(), stamps.first())).also { indices.put(key, it) }
+            return Index(stamps, syncs.sortedDistinct()).also { indices.put(key, it) }
         } finally { extractor.release() }
     }
 

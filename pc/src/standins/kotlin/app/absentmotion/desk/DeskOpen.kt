@@ -1,6 +1,7 @@
 package app.absentmotion.desk
 
 import androidx.compose.runtime.mutableIntStateOf
+import app.absentmotion.globalState
 import java.io.File
 import java.net.InetAddress
 import java.net.ServerSocket
@@ -8,9 +9,10 @@ import java.net.Socket
 import java.util.concurrent.ConcurrentLinkedQueue
 
 object DeskOpen {
-    val projectExtensions = setOf("absproj", "amproj", "xml", "fla", "xfl")
-    val arrived = mutableIntStateOf(0)
-    val raised = mutableIntStateOf(0)
+    val layerImportExtensions = setOf("psd", "psb", "lottie", "json")
+    val projectExtensions = setOf("absproj", "amproj", "xml", "fla", "xfl", "fcpxml", "edl", "otio", "drp", "drt") + layerImportExtensions
+    val arrived = globalState { mutableIntStateOf(0) }
+    val raised = globalState { mutableIntStateOf(0) }
     private val queue = ConcurrentLinkedQueue<File>()
 
     fun offer(files: List<File>) {
@@ -29,6 +31,8 @@ object DeskOpen {
 
     fun isProject(file: File) = file.extension.lowercase() in projectExtensions
 
+    fun isLayerImport(file: File) = file.extension.lowercase() in layerImportExtensions
+
     fun xflZip(uri: android.net.Uri): File? {
         val file = uri.toFile()?.takeIf { it.extension.equals("xfl", ignoreCase = true) && it.isFile } ?: return null
         val folder = file.absoluteFile.parentFile?.toPath() ?: return null
@@ -37,7 +41,7 @@ object DeskOpen {
         try {
             java.util.zip.ZipOutputStream(zip.outputStream().buffered()).use { out ->
                 java.nio.file.Files.walk(folder).use { paths ->
-                    paths.filter { java.nio.file.Files.isRegularFile(it, java.nio.file.LinkOption.NOFOLLOW_LINKS) }.limit(4000).forEach { path ->
+                    paths.filter { java.nio.file.Files.isRegularFile(it, java.nio.file.LinkOption.NOFOLLOW_LINKS) }.forEach { path ->
                         out.putNextEntry(java.util.zip.ZipEntry(folder.relativize(path).joinToString("/")))
                         java.nio.file.Files.copy(path, out)
                         out.closeEntry()
@@ -51,7 +55,8 @@ object DeskOpen {
         return zip
     }
 
-    fun fromArguments(args: Array<String>): List<File> = args.filter { !it.startsWith("--") && it.isNotBlank() }.map(::File)
+    fun fromArguments(args: Array<String>): List<File> = args.mapIndexed { i, a -> System.getProperty("am.arg$i")?.let { hex -> runCatching { String(hex.chunked(2).map { it.toInt(16).toByte() }.toByteArray(), Charsets.UTF_8) }.getOrNull() } ?: a }
+        .filter { !it.startsWith("--") && it.isNotBlank() }.map(::File)
 
     fun listenForFiles() {
         val desktop = runCatching { java.awt.Desktop.getDesktop().takeIf { java.awt.Desktop.isDesktopSupported() && it.isSupported(java.awt.Desktop.Action.APP_OPEN_FILE) } }.getOrNull()
@@ -78,9 +83,19 @@ object DeskInstance {
         runCatching { channel.close() }
         repeat(20) {
             if (forward(files)) return false
+            runCatching {
+                java.nio.channels.FileChannel.open(file.resolveSibling("instance.lock").toPath(), java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.WRITE)
+            }.getOrNull()?.let { retryChannel ->
+                val retryLock = runCatching { retryChannel.tryLock() }.getOrNull()
+                if (retryLock != null) {
+                    held = retryLock
+                    return true
+                }
+                runCatching { retryChannel.close() }
+            }
             Thread.sleep(100)
         }
-        return true
+        return false
     }
 
     fun forward(files: List<File>): Boolean {

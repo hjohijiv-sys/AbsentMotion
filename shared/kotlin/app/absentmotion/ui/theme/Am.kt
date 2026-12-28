@@ -1,6 +1,7 @@
 package app.absentmotion.ui.theme
 
 import androidx.compose.runtime.getValue
+import app.absentmotion.globalState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
@@ -38,6 +39,7 @@ data class Palette(
     val Cool: Color,
     val CoolDeep: Color,
     val Gold: Color,
+    val Favorite: Color,
     val Warning: Color,
     val Bookmark: Color,
     val LayerBar: Color,
@@ -68,6 +70,9 @@ data class Palette(
     val Thumb: Color,
     val MenuScrim: Color,
     val PressHome: Color,
+    val SelectionBorder: Color? = null,
+    val SelectionHandle: Color? = null,
+    val KeyDiamond: Color? = null,
 ) {
     fun toMap(): Map<String, Color> = linkedMapOf(
         "TopBar" to TopBar,
@@ -101,6 +106,7 @@ data class Palette(
         "Cool" to Cool,
         "CoolDeep" to CoolDeep,
         "Gold" to Gold,
+        "Favorite" to Favorite,
         "Warning" to Warning,
         "Bookmark" to Bookmark,
         "LayerBar" to LayerBar,
@@ -131,6 +137,9 @@ data class Palette(
         "Thumb" to Thumb,
         "MenuScrim" to MenuScrim,
         "PressHome" to PressHome,
+        "SelectionBorder" to (SelectionBorder ?: Accent),
+        "SelectionHandle" to (SelectionHandle ?: OnDark),
+        "KeyDiamond" to (KeyDiamond ?: Color.White),
     )
 
     companion object {
@@ -166,6 +175,7 @@ data class Palette(
             "Cool",
             "CoolDeep",
             "Gold",
+            "Favorite",
             "Warning",
             "Bookmark",
             "LayerBar",
@@ -196,6 +206,9 @@ data class Palette(
             "Thumb",
             "MenuScrim",
             "PressHome",
+            "SelectionBorder",
+            "SelectionHandle",
+            "KeyDiamond",
         )
 
         fun from(colours: Map<String, Color>, base: Palette = AbsentMotion): Palette = Palette(
@@ -230,6 +243,7 @@ data class Palette(
             Cool = colours["Cool"] ?: base.Cool,
             CoolDeep = colours["CoolDeep"] ?: base.CoolDeep,
             Gold = colours["Gold"] ?: base.Gold,
+            Favorite = colours["Favorite"] ?: colours["Gold"] ?: base.Favorite,
             Warning = colours["Warning"] ?: base.Warning,
             Bookmark = colours["Bookmark"] ?: base.Bookmark,
             LayerBar = colours["LayerBar"] ?: base.LayerBar,
@@ -260,6 +274,9 @@ data class Palette(
             Thumb = colours["Thumb"] ?: base.Thumb,
             MenuScrim = colours["MenuScrim"] ?: base.MenuScrim,
             PressHome = colours["PressHome"] ?: base.PressHome,
+            SelectionBorder = colours["SelectionBorder"]?.takeIf { it != (colours["Accent"] ?: base.Accent) },
+            SelectionHandle = colours["SelectionHandle"]?.takeIf { it != (colours["OnDark"] ?: base.OnDark) },
+            KeyDiamond = colours["KeyDiamond"]?.takeIf { it != Color.White },
         )
 
         val AbsentMotion = Palette(
@@ -294,6 +311,7 @@ data class Palette(
             Cool = Color(0xFF6DB8FF),
             CoolDeep = Color(0xFF24466F),
             Gold = Color(0xFFFFD65C),
+            Favorite = Color(0xFFFFD83D),
             Warning = Color(0xFFFF8A94),
             Bookmark = Color(0xFFF26AA8),
             LayerBar = Color(0xFF5BB4A0),
@@ -381,6 +399,7 @@ data class Palette(
             Cool = Color(0xFF1A5BA8),
             CoolDeep = Color(0xFFBCD6F4),
             Gold = Color(0xFFA56A00),
+            Favorite = Color(0xFFAE7200),
             Warning = Color(0xFFB91F28),
             Bookmark = Color(0xFFD0357F),
             LayerBar = Color(0xFF5BB4A0),
@@ -413,12 +432,69 @@ data class Palette(
             PressHome = Color(0x12000000),
         )
 
-        val BuiltIn: List<Pair<String, Palette>> = listOf("AbsentMotion" to AbsentMotion, "Dark" to Dark, "Daylight" to Daylight)
+        val LightGreen = AbsentMotion.copy(
+            TopBar = Color(0xFF202332),
+            PreviewBg = Color(0xFF141620),
+            TimelineBg = Color(0xFF191B27),
+            Panel = Color(0xFF333750),
+            PanelInset = Color(0xFF292D40),
+            Button = Color(0xFF292D40),
+            Field = Color(0xFF141620),
+            FieldHi = Color(0xFF3B3F54),
+            Chosen = Color(0xFF141620),
+            Well = Color(0xFF191B27),
+            Deepest = Color(0xFF0C0D13),
+            Line = Color(0xFF222535),
+            MenuLine = Color(0xFF222535),
+            KeyDigit = Color(0xFF626575),
+            KeySymbol = Color(0xFF252944),
+            Scrim = Color(0xF2050508),
+            PressEditor = Color(0x1CFFFFFF),
+            OnDark = Color(0xFFFFFFFF),
+            OnDarkDim = Color(0xFFA9ABB4),
+            Caption = Color(0xFFB8B9C2),
+            Faint = Color(0xFF7F8290),
+            Inactive = Color(0xFF626575),
+            OnScrim = Color(0xFFFFFFFF),
+            Accent = Color(0xFF00FFA8),
+            AccentLit = Color(0xFF69FC97),
+            AccentGlow = Color(0xFF9CFFD6),
+            AccentDeep = Color(0xFF316463),
+            OnAccent = Color(0xFF000000),
+            Gold = Color(0xFFFFCD4B),
+            Favorite = Color(0xFFFFCD4B),
+            HomeBg = Color(0xFFF6F6F6),
+            Card = Color(0xFFFFFFFF),
+            SheetBg = Color(0xFFEAEAEC),
+            Navy = Color(0xFF1E2239),
+            HomeAccent = Color(0xFF009965),
+            OnNavy = Color(0xFFFFFFFF),
+            OnNavyAccent = Color(0xFF00FFA8),
+            NavyHi = Color(0xFF333750),
+            NavyLine = Color(0xFF43486B),
+            HomeInk = Color(0xFF000000),
+            HomeMid = Color(0xFF494C5A),
+            HomeDim = Color(0xFF5D606F),
+            HomeFaint = Color(0xFFBBBBBB),
+            HomeLine = Color(0xFFD9D9DD),
+            HomePanel = Color(0xFFEAEAEC),
+            HomeDrawer = Color(0xFFFFFFFF),
+            SwitchOff = Color(0xFFA3A3A5),
+            Thumb = Color(0xFFECECEC),
+            MenuScrim = Color(0xB30F1010),
+            PressHome = Color(0x12000000),
+        )
+
+        val BuiltIn: List<Pair<String, Palette>> = listOf("AbsentMotion" to AbsentMotion, "Dark" to Dark, "Daylight" to Daylight, "LightGreen" to LightGreen)
+
+        val BuiltInDevices: Map<String, Map<String, Map<String, Color>>> = mapOf(
+            "LightGreen" to mapOf("tablet" to mapOf("Panel" to Color(0xFF202332), "PanelInset" to Color(0xFF262A3C))),
+        )
     }
 }
 
 object Am {
-    var palette: Palette by mutableStateOf(Palette.AbsentMotion)
+    var palette: Palette by globalState { mutableStateOf(Palette.AbsentMotion) }
 
     val editorIsLight: Boolean get() = palette.TopBar.luminance() > 0.5f
     val homeIsLight: Boolean get() = palette.HomeBg.luminance() > 0.5f
@@ -464,6 +540,7 @@ object Am {
     val Cool: Color get() = palette.Cool
     val CoolDeep: Color get() = palette.CoolDeep
     val Gold: Color get() = palette.Gold
+    val Favorite: Color get() = palette.Favorite
     val Warning: Color get() = palette.Warning
     val Bookmark: Color get() = palette.Bookmark
     val LayerBar: Color get() = palette.LayerBar
@@ -495,4 +572,7 @@ object Am {
     val Thumb: Color get() = palette.Thumb
     val MenuScrim: Color get() = palette.MenuScrim
     val PressHome: Color get() = palette.PressHome
+    val SelectionBorder: Color get() = palette.SelectionBorder ?: palette.Accent
+    val SelectionHandle: Color get() = palette.SelectionHandle ?: palette.OnDark
+    val KeyDiamond: Color get() = palette.KeyDiamond ?: Color.White
 }

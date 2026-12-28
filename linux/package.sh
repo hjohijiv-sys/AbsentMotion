@@ -8,7 +8,7 @@ case "$(uname -m)" in
     *) echo "linux/package.sh: unsupported machine $(uname -m)" >&2; exit 1 ;;
 esac
 DEPENDS="libc6 (>= 2.35), libstdc++6, libgcc-s1, libasound2, libfontconfig1, libfreetype6, libgl1, libx11-6, libxext6, libxi6, libxrender1, libxtst6, zlib1g, xdg-utils"
-RECOMMENDS="libvulkan1, libva2, libva-drm2, libva-x11-2, libdrm2, xdg-user-dirs, fonts-noto-cjk, x11-xserver-utils, zenity | kdialog | xdg-desktop-portal"
+RECOMMENDS="libasound2-plugins | pipewire-alsa, libvulkan1, libva2, libva-drm2, libva-x11-2, libdrm2, xdg-user-dirs, fonts-noto-cjk, fonts-noto-core, x11-xserver-utils, zenity | kdialog | xdg-desktop-portal"
 BINARIES="$ROOT/pc/build/compose/binaries/main"
 OUT="$ROOT/pc/build/linux-release"
 WORK="$ROOT/pc/build/linux-package"
@@ -17,7 +17,6 @@ mkdir -p "$OUT" "$WORK"
 APP="$WORK/AbsentMotion"
 cp -a "$BINARIES/app/AbsentMotion" "$APP"
 install -m 755 "$ROOT/linux/start.sh" "$APP/bin/absentmotion.sh"
-chmod 755 "$APP/lib/app/resources/ffmpeg" "$APP/lib/app/resources/ffprobe"
 
 DEB="$(ls "$BINARIES"/deb/*.deb)"
 dpkg-deb -R "$DEB" "$WORK/deb"
@@ -30,7 +29,6 @@ sed -i -e "/^xdg-desktop-menu install /a [ -e $MENU ] || { install -D -m 644 /op
 sed -i -e "/^xdg-desktop-menu uninstall /a rm -f $MENU" "$WORK/deb/DEBIAN/prerm"
 sed -i -e 's|^Exec=.*|Exec=/opt/absentmotion/bin/absentmotion.sh %F|' -e 's|^MimeType=.*|MimeType=application/x-absentmotion-project;\nStartupWMClass=app-absentmotion-pc-MainKt|' "$WORK"/deb/opt/absentmotion/lib/*.desktop
 sed -i -e '/<mime-type type="text\/xml">/,/<\/mime-type>/d' "$WORK"/deb/opt/absentmotion/lib/*-MimeInfo.xml
-chmod 755 "$WORK/deb/opt/absentmotion/lib/app/resources/ffmpeg" "$WORK/deb/opt/absentmotion/lib/app/resources/ffprobe"
 dpkg-deb --root-owner-group -Zxz -b "$WORK/deb" "$OUT/AbsentMotion-$VERSION-linux-$ARCH.deb"
 
 APPDIR="$WORK/AbsentMotion.AppDir"

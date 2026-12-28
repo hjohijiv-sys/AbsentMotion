@@ -1,6 +1,8 @@
 package app.absentmotion.ui.editor
 
+import androidx.compose.ui.graphics.Paint
 import app.absentmotion.model.finiteDouble
+import app.absentmotion.model.loopStart
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.geometry.CornerRadius
@@ -33,13 +35,13 @@ internal fun LoadWaveforms(scene: Scene) {
     LaunchedEffect(uris) { uris.forEach { Waveforms.request(context, it) } }
 }
 
-private val timings = HashMap<Long, Pair<XmlNode, VideoTiming>>()
+private val timings = HashMap<Long, Pair<java.lang.ref.WeakReference<XmlNode>, VideoTiming>>()
 
 internal fun timingOf(layer: Layer): VideoTiming {
     val cached = timings[layer.id]
-    if (cached != null && cached.first === layer.node) return cached.second
+    if (cached != null && cached.first.get() === layer.node) return cached.second
     if (timings.size > 512) timings.clear()
-    return VideoTiming(layer).also { timings[layer.id] = layer.node to it }
+    return VideoTiming(layer).also { timings[layer.id] = java.lang.ref.WeakReference(layer.node) to it }
 }
 
 internal fun DrawScope.drawAudioBar(outline: Path, layer: Layer, left: Float, right: Float, top: Float, bottom: Float, pxPerMs: Float) {
@@ -56,18 +58,25 @@ internal fun DrawScope.drawAudioBar(outline: Path, layer: Layer, left: Float, ri
         drawLine(AudioWave.copy(alpha = 0.6f), Offset(from, centre), Offset(to, centre), 1.dp.toPx())
         val peaks = layer.node["src"]?.let { Waveforms.peaks(it) } ?: return@clipPath
         val timing = timingOf(layer)
-        val inMs = layer.node["inTime"]?.finiteDouble() ?: 0.0
+        val loopFrom = layer.loopStart?.toDouble()
+        val inMs = loopFrom ?: layer.node["inTime"]?.finiteDouble() ?: 0.0
         val outMs = layer.node["outTime"]?.finiteDouble() ?: Double.MAX_VALUE
+        val span = (outMs - inMs).coerceAtLeast(1.0).takeIf { loopFrom != null && outMs != Double.MAX_VALUE }
         val column = 2.dp.toPx()
         val room = (bottom - top) / 2 - 3.dp.toPx()
         var x = left + column * kotlin.math.floor((from - left) / column)
+        var raw = timing.mediaMs((x - left) / pxPerMs.toDouble())
+        val least = 0.5.dp.toPx()
+        val paint = Paint().apply { color = AudioWave }
+        val canvas = drawContext.canvas
         while (x < to) {
-            val a = timing.mediaMs((x - left) / pxPerMs.toDouble())
-            val b = timing.mediaMs((x + column - left) / pxPerMs.toDouble())
+            val next = timing.mediaMs((x + column - left) / pxPerMs.toDouble())
+            val a = span?.let { inMs + ((raw - inMs) % it + it) % it } ?: raw
             if (a >= inMs && a < outMs) {
-                val half = max(0.5.dp.toPx(), peaks.peak(a, max(a, b)) * room)
-                drawLine(AudioWave, Offset(x + column / 2, centre - half), Offset(x + column / 2, centre + half), column * 0.6f)
+                val half = max(least, peaks.peak(a, max(a, a + next - raw)) * room)
+                canvas.drawRect(x + column * 0.2f, centre - half, x + column * 0.8f, centre + half, paint)
             }
+            raw = next
             x += column
         }
     }

@@ -19,6 +19,7 @@ import app.absentmotion.export.ImageKind
 import app.absentmotion.export.MediaStoreExport
 import app.absentmotion.export.StorageFullException
 import app.absentmotion.export.Support
+import app.absentmotion.export.audioFormatChoices
 import app.absentmotion.export.exportSize
 import app.absentmotion.export.frameCount
 import app.absentmotion.export.frameTimeMs
@@ -54,14 +55,14 @@ class DeskExportTest {
         return process.inputStream.bufferedReader().readText().also { process.waitFor() }
     }
 
-    private fun probe(file: File): JSONObject = JSONObject(run(app.absentmotion.desk.DeskMedia.ffprobe, "-v", "error", "-count_frames", "-show_streams", "-show_format", "-of", "json", file.path))
+    private fun probe(file: File): JSONObject = JSONObject(run(app.absentmotion.Judge.ffprobe, "-v", "error", "-count_frames", "-show_streams", "-show_format", "-of", "json", file.path))
 
     private fun streams(file: File) = probe(file).getJSONArray("streams").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
 
     private fun ExportResult.file() = uris.first().toFile()!!
 
     private fun frames(file: File, name: String, vararg at: Double) = at.forEachIndexed { i, t ->
-        run(app.absentmotion.desk.DeskMedia.ffmpeg, "-v", "error", "-ss", "$t", "-i", file.path, "-frames:v", "1", "-y", out.resolve("$name-$i.png").path)
+        run(app.absentmotion.Judge.ffmpeg, "-v", "error", "-ss", "$t", "-i", file.path, "-frames:v", "1", "-y", out.resolve("$name-$i.png").path)
     }
 
     @Test fun exportsEveryKind() = runBlocking {
@@ -82,7 +83,7 @@ class DeskExportTest {
         try {
             val styles = scene("styles.xml")
             val sound = AudioSettings(AudioCodec.Aac, 128, 48000, 2)
-            for ((codec, container) in listOf(Codec.H264 to Container.Mp4, Codec.Hevc to Container.Mov, Codec.Av1 to Container.Mkv, Codec.Vp9 to Container.WebM)) {
+            for ((codec, container) in listOf(Codec.H264 to Container.Mp4, Codec.Hevc to Container.Mov, Codec.Av1 to Container.Mkv, Codec.Vp9 to Container.WebM).filter { (c, _) -> c != Codec.Hevc || DeskEncoders.video(c).any { DeskEncoders.works(it, ExportSettings(540, 30, c), 540, 960) } }) {
                 val r = export(ExportKind.Video, styles, ExportSettings(if (codec == Codec.H264) 1080 else 540, 30, codec, container = container), "styles-${codec.name}")
                 val v = streams(r.file()).first { it.getString("codec_type") == "video" }
                 report.append("  ${v.getString("codec_name")} ${v.getInt("width")}x${v.getInt("height")} frames=${v.optString("nb_read_frames")} duration=${probe(r.file()).getJSONObject("format").getString("duration")}\n")
@@ -127,6 +128,47 @@ class DeskExportTest {
             java.util.zip.ZipFile(pack.file()).use { zip -> report.append("  package entries: ${zip.entries().toList().map { it.name }}\n"); assertNotNull(zip.getEntry("project.xml")) }
         } finally {
             out.resolve("report.txt").writeText(report.toString())
+            engine.close()
+        }
+    }
+
+    @Test fun anExportedXmlDoesNotTellTheAccountName() = runBlocking {
+        val before = System.getProperty("user.home")
+        val folder = File("build/xml-export").canonicalFile.also { it.deleteRecursively() }
+        System.setProperty("user.home", folder.resolve("Max Muster").path)
+        System.setProperty("am.exports", folder.resolve("out").path)
+        val engine = EngineThread(0xff000000.toInt(), Desk.context)
+        try {
+            val clip = android.net.Uri.fromFile(folder.resolve("Max Muster/Videos/my clip.mp4")).toString()
+            val scene = Scene.parse("""<scene width="640" height="360" fps="30" totalTime="999"><media uri="$clip" filename="my clip.mp4" type="video/mp4" size="5"/><shape id="1" startTime="0" endTime="999" fillType="media" fillVideo="$clip" s=".rect"/></scene>""")
+            val exporter = Exporter(Desk.context, engine, MediaStoreExport(Desk.context))
+            val file = exporter.export(ExportKind.Xml, scene, ExportSettings(360, 30), 0, "shared") {}.file()
+            val text = file.readText()
+            assertTrue(text, "Muster" !in text)
+            val uri = Scene.parse(text).layers.single().node["fillVideo"]!!
+            assertEquals("file:///~/Videos/my%20clip.mp4", uri)
+            assertEquals("my clip.mp4", Scene.parse(text).media(uri)?.filename)
+            assertEquals(file.length(), exporter.measureBytes(ExportKind.Xml, scene, ExportSettings(360, 30), 0))
+        } finally {
+            System.setProperty("user.home", before)
+            engine.close()
+            folder.deleteRecursively()
+        }
+    }
+
+    @Test fun movKeepsPcmSoundUncompressed() = runBlocking {
+        val dir = File("build/desk-export-pcm").canonicalFile.also { it.deleteRecursively(); it.mkdirs() }
+        System.setProperty("am.exports", dir.resolve("home").path)
+        System.setProperty("am.data", dir.resolve("data").path)
+        val engine = EngineThread(0xff000000.toInt(), Desk.context)
+        try {
+            val s = ExportSettings(360, 30, container = Container.Mov, audio = AudioSettings(AudioCodec.Pcm, 128, 48000, 2))
+            val file = Exporter(Desk.context, engine, MediaStoreExport(Desk.context)).export(ExportKind.Video, scene("media.xml"), s, 15, "pcm") {}.file()
+            val sound = streams(file).first { it.getString("codec_type") == "audio" }
+            assertEquals("pcm_s16le", sound.getString("codec_name"))
+            assertEquals("sowt", sound.getString("codec_tag_string"))
+            assertEquals(2.0, sound.getString("duration").toDouble(), 0.001)
+        } finally {
             engine.close()
         }
     }
@@ -210,6 +252,10 @@ class DeskExportTest {
         assertNotNull(report.checkAudioOnly(ogg))
         assertNull(report.checkAudioOnly(ogg.copy(audio = mono.copy(channels = 2))))
         assertNull(report.checkAudioOnly(ogg.copy(audio = mono.copy(bitrateKbps = 256))))
+        for (format in listOf(AudioFormat.Flac, AudioFormat.Flac24)) {
+            assertNull(report.checkAudioOnly(ogg.copy(audioFormat = format, audio = mono.copy(channels = 2))))
+            assertTrue(audioFormatChoices { report.encodersFor(it).isNotEmpty() }.first { it.value == format }.enabled)
+        }
         val webm = ExportSettings(360, 30, Codec.Vp9, container = Container.WebM, audio = mono)
         val support = report.check(webm, 640, 360) as Support.Unsupported
         assertEquals(mono.copy(bitrateKbps = 256), support.suggestion?.audio)

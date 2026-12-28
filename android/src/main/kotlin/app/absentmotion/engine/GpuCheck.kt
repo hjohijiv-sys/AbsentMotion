@@ -40,11 +40,11 @@ internal class GpuCheck(private val context: Context) {
 
     fun knownBad(gl: Boolean): Boolean = bad(state(gl))
 
-    fun recover() {
+    fun recover(riskyVulkan: () -> Boolean = { false }) {
         val record = prefs.getString(TRYING, null) ?: return
         val pid = record.substringBefore(':').toIntOrNull()
         if (pid == Process.myPid()) return
-        val (badGl, strike) = judge(record, pid?.let(::exitReason), prefs.getString(STRIKE, null))
+        val (badGl, strike) = judge(record, pid?.let(::exitReason), prefs.getString(STRIKE, null), riskyVulkan)
         val edit = prefs.edit().remove(TRYING)
         if (strike == null) edit.remove(STRIKE) else edit.putString(STRIKE, strike)
         badGl?.let { gl ->
@@ -57,6 +57,17 @@ internal class GpuCheck(private val context: Context) {
     @Synchronized fun trying(gl: Boolean) {
         backend = name(gl)
         write()
+    }
+
+    @Synchronized fun keep(gl: Boolean) {
+        if (backend == null) trying(gl)
+    }
+
+    @Synchronized fun pause(): Boolean {
+        if (backend == null) return false
+        backend = null
+        prefs.edit().remove(TRYING).apply()
+        return true
     }
 
     @Synchronized fun survived() {
@@ -103,17 +114,21 @@ internal class GpuCheck(private val context: Context) {
         private fun name(gl: Boolean) = if (gl) "gl" else "vk"
 
         internal fun render(engine: NativeEngine): Boolean? = try {
-            engine.setScene(SCENE)
-            engine.setPicture(URI, quad())
-            val px = engine.previewStill(0.0, SIZE, SIZE, false)
-            if (px == null || px.size < SIZE * SIZE * 4) null else matches(px)
+            engine.setScene(CheckPicture.SCENE)
+            engine.setPicture(CheckPicture.URI, quad())
+            engine.previewStill(0.0, CheckPicture.SIZE, CheckPicture.SIZE, false)?.let { small ->
+                engine.setScene(CheckPicture.ROUNDS)
+                CheckPicture.matches(small) && engine.previewStill(0.0, CheckPicture.WIDE, CheckPicture.WIDE, false)?.let(CheckPicture::roundsMatch) != false
+            }
         } catch (e: Exception) {
             Log.w("AMEngine", "GPU check could not run", e)
             null
         } finally {
-            runCatching { engine.setPicture(URI, null) }
-            runCatching { engine.setScene(EMPTY) }
+            runCatching { engine.setPicture(CheckPicture.URI, null) }
+            runCatching { engine.setScene(CheckPicture.EMPTY) }
         }
+
+        private fun quad() = CheckPicture.SIZE.let { Bitmap.createBitmap(CheckPicture.quad(), it, it, Bitmap.Config.ARGB_8888) }
 
         private fun clearOnCrash(prefs: SharedPreferences) {
             if (!crashHandler.compareAndSet(false, true)) return
@@ -130,43 +145,24 @@ internal class GpuCheck(private val context: Context) {
 
         internal fun startOrder(preferGl: Boolean, gl: String?, vk: String?, risky: () -> Boolean): List<Boolean> {
             if (gl == CRASHED && vk == CRASHED) return emptyList()
-            val glFirst = gl != CRASHED && (preferGl || vk == CRASHED || !bad(gl) && (bad(vk) || risky()))
+            val glFirst = gl != CRASHED && (preferGl || vk == CRASHED || if (bad(gl) == bad(vk)) risky() else bad(vk))
             return if ((if (glFirst) vk else gl) == CRASHED) listOf(glFirst) else listOf(glFirst, !glFirst)
         }
 
-        internal fun judge(record: String, reason: Int?, strike: String?): Judged {
+        internal fun judge(record: String, reason: Int?, strike: String?, riskyVulkan: () -> Boolean = { false }): Judged {
             val backend = record.substringAfter(':', "")
             if (record.substringBefore(':').toIntOrNull() == null || backend.endsWith(AWAY) || backend.isEmpty()) return Judged(null, null)
             return when (reason) {
-                ApplicationExitInfo.REASON_CRASH_NATIVE -> Judged(backend == "gl", null)
+                ApplicationExitInfo.REASON_CRASH_NATIVE -> if (backend == "gl" && strike != backend && riskyVulkan()) Judged(null, backend) else Judged(backend == "gl", null)
                 null, ApplicationExitInfo.REASON_ANR -> if (strike == backend) Judged(backend == "gl", null) else Judged(null, backend)
                 else -> Judged(null, null)
             }
         }
 
-        private const val URI = "absent-check://quad"
-        private const val SIZE = 64
-        private const val EMPTY = """<scene title="check" width="$SIZE" height="$SIZE" exportWidth="$SIZE" exportHeight="$SIZE" fps="30" totalTime="1000" bgcolor="#ff000000"></scene>"""
-        private const val SCENE = """<scene title="check" width="$SIZE" height="$SIZE" exportWidth="$SIZE" exportHeight="$SIZE" fps="30" totalTime="1000" bgcolor="#ff000000"><shape id="1" label="p" startTime="0" endTime="1000" fillType="media" mediaFillMode="fill" s=".rect" fillImage="$URI"><transform><location value="32,32,0"/></transform><property name="size" type="vec2" value="32,32"/></shape><shape id="2" label="c" startTime="0" endTime="1000" fillType="color" mediaFillMode="fill" s=".rect"><transform><location value="32,56,0"/><opacity value="0.5"/></transform><property name="size" type="vec2" value="32,8"/><fillColor value="#ffffffff"/></shape></scene>"""
-
-        private fun quad(): Bitmap {
-            val colors = IntArray(SIZE * SIZE) { i ->
-                val x = i % SIZE
-                val y = i / SIZE
-                when {
-                    y < SIZE / 2 && x < SIZE / 2 -> 0xffff0000.toInt()
-                    y < SIZE / 2 -> 0xff00ff00.toInt()
-                    x < SIZE / 2 -> 0xff0000ff.toInt()
-                    else -> 0xff000000.toInt()
-                }
-            }
-            return Bitmap.createBitmap(colors, SIZE, SIZE, Bitmap.Config.ARGB_8888)
-        }
-
         private const val ARM = 0x13B5
         private const val IMAGINATION = 0x1010
         private const val QUALCOMM = 0x5143
-        private val GlitchyAdreno = Regex("""^Adreno \(TM\) 735\b""")
+        private val GlitchyAdreno = Regex("""Adreno\s*(?:\(TM\)\s*)?(?:610|735)\b""")
         private val SlowMali = Regex("""^Mali-(G31|G51|G52|T\d+)\b""")
         private val NewPowerVr = Regex("""^PowerVR [D-Z]-Series""")
 
@@ -179,16 +175,6 @@ internal class GpuCheck(private val context: Context) {
                 QUALCOMM -> GlitchyAdreno.containsMatchIn(name)
                 else -> false
             }
-        }
-
-        internal fun matches(px: ByteArray): Boolean {
-            fun at(x: Int, y: Int) = IntArray(3) { c -> px[(y * SIZE + x) * 4 + c].toInt() and 0xff }
-            fun near(x: Int, y: Int, vararg want: IntRange) = at(x, y).zip(want).all { (v, r) -> v in r }
-            val hi = 200..255
-            val lo = 0..55
-            val mid = 90..215
-            return near(16, 16, hi, lo, lo) && near(48, 16, lo, hi, lo) && near(16, 40, lo, lo, hi) && near(48, 40, lo, lo, lo) &&
-                near(16, 58, mid, mid, hi) && near(48, 58, mid, mid, mid)
         }
     }
 }

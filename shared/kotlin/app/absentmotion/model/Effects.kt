@@ -1,6 +1,6 @@
 package app.absentmotion.model
 
-val Layer.effects: List<XmlNode> get() = node.children.filter { it.name == "effect" }
+val Layer.effects: List<XmlNode> get() = node.effectCache ?: node.children.filter { it.name == "effect" }.also { node.effectCache = it }
 
 fun Layer.withEffect(index: Int, change: (XmlNode) -> XmlNode): Layer {
     var current = -1
@@ -9,9 +9,11 @@ fun Layer.withEffect(index: Int, change: (XmlNode) -> XmlNode): Layer {
     }))
 }
 
-fun Layer.addEffect(effect: XmlNode) = copy(node = node.copy(children = node.children + effect))
+fun Layer.addEffect(effect: XmlNode) = copy(node = node.copy(children = node.children + effect.with("gen", null)))
 
-fun Scene.effectTargets(ids: Set<Long>): List<Layer> = layers.filter { it.id in ids && it.canAnimate }
+val Layer.takesEffects: Boolean get() = kind != "audio" && kind != "light"
+
+fun Scene.effectTargets(ids: Set<Long>): List<Layer> = layers.filter { it.id in ids && it.takesEffects }
 
 fun Scene.withEffectsPasted(ids: Set<Long>, effects: List<XmlNode>): Scene =
     effectTargets(ids).fold(this) { scene, target ->
@@ -19,13 +21,26 @@ fun Scene.withEffectsPasted(ids: Set<Long>, effects: List<XmlNode>): Scene =
     }
 
 fun Layer.removeEffect(index: Int): Layer {
+    effects.getOrNull(index)?.let { app.absentmotion.library.CrashLogs.note("removed effect ${it["id"]}") }
     var current = -1
     return copy(node = node.copy(children = node.children.filterNot { it.name == "effect" && ++current == index }))
 }
 
+fun Scene.withoutEffect(layer: Long, effect: XmlNode, index: Int): Scene {
+    val all = layer(layer)?.effects.orEmpty()
+    val at = all.indexOfFirst { it === effect }.takeIf { it >= 0 } ?: index.takeIf { all.getOrNull(it)?.get("id") == effect["id"] } ?: return this
+    return update(layer) { it.removeEffect(at) }
+}
+
+fun Layer.withoutEffects(): Layer {
+    if (effects.isEmpty()) return this
+    app.absentmotion.library.CrashLogs.note("removed all effects")
+    return copy(node = node.copy(children = node.children.filterNot { it.name == "effect" }))
+}
+
 fun Layer.duplicateEffect(index: Int): Layer {
     var current = -1
-    return copy(node = node.copy(children = node.children.flatMap { if (it.name == "effect" && ++current == index) listOf(it, it) else listOf(it) }))
+    return copy(node = node.copy(children = node.children.flatMap { if (it.name == "effect" && ++current == index) listOf(it, it.with("gen", null)) else listOf(it) }))
 }
 
 fun Layer.moveEffect(from: Int, to: Int): Layer {

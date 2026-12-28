@@ -29,13 +29,13 @@ Job *job(jlong handle) { return reinterpret_cast<Job *>(handle); }
 }
 
 extern "C" JNIEXPORT jlong JNICALL
-Java_app_absentmotion_ai_Whisper_nativeOpen(JNIEnv *env, jobject, jstring path) {
+Java_app_absentmotion_ai_Whisper_nativeOpen(JNIEnv *env, jobject, jstring path, jint heads) {
     const char *chars = path ? env->GetStringUTFChars(path, nullptr) : nullptr;
     if (!chars) return 0;
     whisper_context_params params = whisper_context_default_params();
     params.flash_attn = false;
     params.dtw_token_timestamps = true;
-    params.dtw_aheads_preset = WHISPER_AHEADS_BASE;
+    params.dtw_aheads_preset = heads == 2 ? WHISPER_AHEADS_LARGE_V3_TURBO : heads == 1 ? WHISPER_AHEADS_SMALL : WHISPER_AHEADS_BASE;
 #ifdef __APPLE__
     params.use_gpu = true;
 #else
@@ -55,22 +55,23 @@ Java_app_absentmotion_ai_Whisper_nativeOpen(JNIEnv *env, jobject, jstring path) 
 
 extern "C" JNIEXPORT void JNICALL
 Java_app_absentmotion_ai_Whisper_nativeCancel(JNIEnv *, jobject, jlong handle) {
-    job(handle)->cancel = true;
+    if (Job *j = job(handle)) j->cancel = true;
 }
 
 extern "C" JNIEXPORT void JNICALL
 Java_app_absentmotion_ai_Whisper_nativeClose(JNIEnv *, jobject, jlong handle) {
-    whisper_free(job(handle)->ctx);
-    delete job(handle);
+    Job *j = job(handle);
+    if (!j) return;
+    whisper_free(j->ctx);
+    delete j;
 }
 
-extern "C" JNIEXPORT jbyteArray JNICALL
-Java_app_absentmotion_ai_Whisper_nativeRun(JNIEnv *env, jobject, jlong handle, jfloatArray pcm, jboolean english,
-                                              jobject listener) {
+static jbyteArray runWhisper(JNIEnv *env, jlong handle, jfloatArray pcm, const char *lang, jobject listener) {
     Job *j = job(handle);
+    if (!j || !pcm || !listener) return nullptr;
     whisper_full_params p = whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
     p.n_threads = std::clamp(static_cast<int>(std::thread::hardware_concurrency()), 1, 8);
-    p.language = english ? "en" : "auto";
+    p.language = (lang && lang[0]) ? lang : "auto";
     p.print_progress = false;
     p.print_realtime = false;
     p.print_timestamps = false;
@@ -118,5 +119,20 @@ Java_app_absentmotion_ai_Whisper_nativeRun(JNIEnv *env, jobject, jlong handle, j
         return nullptr;
     }
     env->SetByteArrayRegion(result, 0, static_cast<jsize>(out.size()), reinterpret_cast<const jbyte *>(out.data()));
+    return result;
+}
+
+extern "C" JNIEXPORT jbyteArray JNICALL
+Java_app_absentmotion_ai_Whisper_nativeRun(JNIEnv *env, jobject, jlong handle, jfloatArray pcm, jboolean english,
+                                              jobject listener) {
+    return runWhisper(env, handle, pcm, english ? "en" : "auto", listener);
+}
+
+extern "C" JNIEXPORT jbyteArray JNICALL
+Java_app_absentmotion_ai_Whisper_nativeRunLanguage(JNIEnv *env, jobject, jlong handle, jfloatArray pcm, jstring language,
+                                                      jobject listener) {
+    const char *chars = language ? env->GetStringUTFChars(language, nullptr) : nullptr;
+    jbyteArray result = runWhisper(env, handle, pcm, chars ? chars : "auto", listener);
+    if (chars) env->ReleaseStringUTFChars(language, chars);
     return result;
 }

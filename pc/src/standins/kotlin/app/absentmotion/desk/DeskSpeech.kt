@@ -94,17 +94,6 @@ internal object SpeechCommands {
         }
     }
 
-    fun filter(pitch: Float, tempo: Float): String? {
-        val steps = mutableListOf<String>()
-        if (pitch != 1f) steps += listOf("aresample=$SAMPLE_RATE", "asetrate=${(SAMPLE_RATE * pitch).roundToInt()}", "aresample=$SAMPLE_RATE", "atempo=${number(1f / pitch)}")
-        if (tempo != 1f) steps += "atempo=${number(tempo)}"
-        return steps.joinToString(",").ifEmpty { null }
-    }
-
-    fun convert(ffmpeg: String, input: File, run: SpeechRun, out: File): List<String> =
-        listOf(ffmpeg, "-nostdin", "-v", "error", "-y", "-i", input.path) + (filter(run.pitch, run.tempo)?.let { listOf("-af", it) } ?: emptyList()) +
-            listOf("-ar", "$SAMPLE_RATE", "-ac", "1", "-c:a", "pcm_s16le", "-f", "wav", out.path)
-
     fun parse(kind: SpeechKind, output: String): List<SpeechVoice> {
         val lines = output.trimStart('\uFEFF').lines().map { it.trim() }.filter { it.isNotEmpty() }
         val found = when (kind) {
@@ -130,7 +119,6 @@ internal object SpeechCommands {
         return Locale.forLanguageTag(tag).displayName.takeIf { it.isNotBlank() && !it.equals(tag, ignoreCase = true) } ?: fallback
     }
 
-    private fun number(value: Float) = String.format(Locale.ROOT, "%.5f", value)
 }
 
 object DeskSpeech {
@@ -197,8 +185,8 @@ object DeskSpeech {
             input.writeText(spoken, Charsets.UTF_8)
             val run = SpeechCommands.speak(found, voice.id, rate, pitch, input, raw)
             exportCheck(exec(run, null, 30_000L + 25L * spoken.length) && raw.length() > 44) { txt(R.string.platform_error_voice) }
-            val convert = SpeechRun(SpeechCommands.convert(DeskMedia.ffmpeg, raw, run, out))
-            exportCheck(exec(convert, null, 60_000L + 25L * spoken.length) && out.length() > 44) { txt(R.string.platform_error_voice) }
+            val converted = runInterruptible { app.absentmotion.media.MediaEngine.current.speech(raw, out, SpeechCommands.SAMPLE_RATE, run.tempo, run.pitch, 60_000L + 25L * spoken.length) }
+            exportCheck(converted && out.length() > 44) { txt(R.string.platform_error_voice) }
         } catch (e: Throwable) {
             out.delete()
             throw if (e is IOException) ExportError(txt(R.string.platform_error_voice), e) else e

@@ -1,7 +1,7 @@
 {
  "id": "stroketaper",
  "name": "Stroke Taper",
- "category": "stylize",
+ "category": "drawing",
  "since": "3.0.0",
  "native": true,
  "description": "Thins strokes to a point: the pen and brush strokes of a freehand drawing, and the Stroke of lines and shapes (Frame & Shadow > Stroke). From nothing up to Start, and from End down to nothing. Squeeze makes the taper sharper.",
@@ -10,8 +10,7 @@
    "id": "start",
    "label": "Start",
    "type": "float",
-   "default": 0.3,
-   "legacyDefault": 0,
+   "default": 0,
    "min": 0,
    "max": 1,
    "step": 0.001,
@@ -21,8 +20,7 @@
    "id": "end",
    "label": "End",
    "type": "float",
-   "default": 0.7,
-   "legacyDefault": 1,
+   "default": 1,
    "min": 0,
    "max": 1,
    "step": 0.001,
@@ -36,6 +34,21 @@
    "min": 0,
    "max": 100,
    "step": 0.1
+  },
+  {
+   "id": "style",
+   "label": "Style",
+   "type": "choice",
+   "default": 0,
+   "options": [
+    "Classic",
+    "Standard"
+   ],
+   "when": {
+    "style": [
+     2
+    ]
+   }
   }
  ]
 }

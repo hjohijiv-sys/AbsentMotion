@@ -46,7 +46,7 @@ class StorageSweepTest {
         val elsewhere = aged(made(media, "linked twice.mp3"))
         val mentionedOnly = aged(made(media, "kept by a damaged file.png"))
         store.save(id, scene(image(used.toURI().toString()), image(shared(aiUsed), 2), image(model.toURI().toString(), 3),
-            XmlNode("audio", linkedMapOf("id" to "4", "src" to "file://" + elsewhere.path)),
+            XmlNode("audio", linkedMapOf("id" to "4", "src" to elsewhere.toURI().toString())),
             XmlNode("shape", linkedMapOf("id" to "5", "fillVideo" to shared(gifUsed)), listOf(XmlNode("ai", linkedMapOf("original" to shared(aiMarked), "result" to shared(gifUsed)))))))
         store.versions.snapshot(id, scene(image(inHistory.toURI().toString())).toXml())
         Recovery(File(files, "recovery")).write(id, scene(image(inDraft.toURI().toString())).toXml())
@@ -58,6 +58,38 @@ class StorageSweepTest {
         }
         for (gone in listOf(unused, unusedTemplateFile, unusedModel, aiUnused, gifUnused)) assertFalse(gone.path, gone.exists())
         assertEquals(5, removed)
+    }
+
+    @Test fun keepingMediaNeverTouchesTheFolderPeopleSeeInTheFilesApp() {
+        val files = tmp.newFolder("files")
+        val ai = tmp.newFolder("ai")
+        val store = ProjectStore(files)
+        val id = store.create(scene())
+        val own = aged(made(store.mediaDir(id), "own file.png"))
+        val lost = aged(made(files, "media/gone/photo.png"))
+        val version = aged(made(files, "projects/versions/gone/1.xml", scene().toXml()))
+        val matte = aged(made(ai, "matte.png"))
+        assertEquals(1, sweepStorage(files, listOf(ai), now, keepMedia = true))
+        assertTrue(own.exists() && lost.exists() && version.exists())
+        assertFalse(matte.exists())
+    }
+
+    @Test fun filesOfARecentlyDeletedProjectStayUntilItIsReallyGone() {
+        val files = tmp.newFolder("files")
+        val ai = tmp.newFolder("ai")
+        val store = ProjectStore(files)
+        val now = System.currentTimeMillis()
+        val matte = aged(made(ai, "matte.png"))
+        val earlier = aged(made(ai, "earlier.png"))
+        val id = store.create(scene())
+        store.save(id, scene(image(matte.toURI().toString())))
+        store.versions.snapshot(id, scene(image(earlier.toURI().toString())).toXml())
+        store.delete(id, ai, keep = true)
+        assertEquals(0, sweepStorage(files, listOf(ai), now))
+        assertTrue(matte.exists() && earlier.exists())
+        assertTrue(store.restoreTrashed(id))
+        store.delete(id, ai)
+        assertFalse(matte.exists() || earlier.exists())
     }
 
     @Test fun leftoversOfDeletedProjectsAndCutTemplatesGoButImportsAndRestoresInProgressStay() {

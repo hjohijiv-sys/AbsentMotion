@@ -1,7 +1,6 @@
 package app.absentmotion.ai
 
 import android.content.Context
-import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
 import app.absentmotion.R
@@ -15,12 +14,14 @@ import app.absentmotion.export.AudioMix
 import app.absentmotion.export.AudioSettings
 import app.absentmotion.export.Mux
 import app.absentmotion.export.MuxerSink
+import app.absentmotion.export.EncoderDelay
 import app.absentmotion.export.aacDelayFrames
 import app.absentmotion.export.createAudioEncoder
 import app.absentmotion.export.drain
 import app.absentmotion.export.feedAudio
 import app.absentmotion.i18n.AppText
 import app.absentmotion.library.openableUri
+import app.absentmotion.media.openDemuxer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -31,7 +32,6 @@ import java.io.Closeable
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
 import kotlin.math.roundToInt
@@ -50,10 +50,30 @@ internal class AiSound(val uri: String, private val temp: File?) : Closeable {
 }
 
 internal class PcmFeed(private val source: PcmSource, first: PcmChunk, private val rate: Int, private val alive: () -> Unit = {}) {
-    private var pending = first.pcm.copyOf(first.frames * 2)
+    private var pending = ShortArray(0)
     private var at = 0
-    private var silence = first.ptsUs.coerceAtLeast(0) * rate / 1_000_000
+    private var silence = 0L
+    private var placed = 0L
     private var ended = false
+
+    init {
+        place(first, 0)
+    }
+
+    val finished: Boolean get() = ended && silence == 0L && at >= pending.size
+
+    private fun place(chunk: PcmChunk, least: Long) {
+        val start = (chunk.ptsUs * rate + 500_000L) / 1_000_000L
+        val gap = start - placed
+        if (gap > least) {
+            if (gap <= rate * 600L) silence = gap
+            placed = start
+        }
+        val skip = (placed - start).coerceIn(0L, chunk.frames.toLong()).toInt()
+        pending = chunk.pcm.copyOfRange(skip * 2, chunk.frames * 2)
+        at = 0
+        placed += chunk.frames - skip
+    }
 
     fun read(frames: Int): ShortArray {
         val out = ShortArray(frames * 2)
@@ -76,8 +96,7 @@ internal class PcmFeed(private val source: PcmSource, first: PcmChunk, private v
                     break
                 }
                 check(next.rate == rate) { AppText.get(R.string.ai_sample_rate_changed) }
-                pending = next.pcm.copyOf(next.frames * 2)
-                at = 0
+                place(next, 64)
             }
         }
         return out
@@ -134,15 +153,15 @@ internal class Downsampled(private val source: (Int) -> ShortArray, inRate: Int,
     }
 }
 
-internal fun soundMime(context: Context, uri: String): String? {
-    val extractor = MediaExtractor()
-    try {
-        extractor.setDataSource(context, Uri.parse(openableUri(uri)), null)
-        return (0 until extractor.trackCount).map { extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME) }.firstOrNull { it?.startsWith("audio/") == true }
-    } finally {
-        extractor.release()
+internal fun soundMime(context: Context, uri: String): String? = runCatching {
+    openDemuxer(context, Uri.parse(openableUri(uri)), "audio/").run {
+        try {
+            (0 until trackCount).map { getTrackFormat(it).getString(MediaFormat.KEY_MIME) }.firstOrNull { it != null && it.startsWith("audio/") && "/x-ffamp-" !in it }
+        } finally {
+            release()
+        }
     }
-}
+}.getOrNull()
 
 internal suspend fun keepSound(context: Context, uri: String, limitUs: Long): AiSound? {
     val mime = soundMime(context, uri) ?: return null
@@ -173,7 +192,7 @@ private suspend fun convertSound(context: Context, uri: String, out: File, limit
         val mix = if (outRate == rate) feed.mix else Downsampled(feed::read, rate, outRate).mix
         val stop = AtomicBoolean()
         val failure = AtomicReference<Throwable>()
-        val delay = AtomicInteger(aacDelayFrames(null))
+        val delay = EncoderDelay(aacDelayFrames(null))
         val codec = createAudioEncoder(AudioSettings(AudioCodec.Aac, if (outRate >= 32_000) 160 else 64, outRate, 2))
         val mux = try { Mux(MuxerSink(out.path), 1) { failure.compareAndSet(null, it); stop.set(true) } } catch (t: Throwable) { codec.release(); throw t }
         val output = thread(name = "am-sound-out") {

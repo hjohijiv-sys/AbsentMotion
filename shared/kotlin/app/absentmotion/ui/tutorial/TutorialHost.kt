@@ -1,11 +1,11 @@
 package app.absentmotion.ui.tutorial
 
 import android.content.ContentResolver
+import app.absentmotion.ui.AppDialog
 import android.database.ContentObserver
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -33,10 +33,8 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -56,14 +54,17 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalConfiguration
@@ -83,21 +84,22 @@ import androidx.compose.ui.window.Dialog
 import app.absentmotion.R
 import app.absentmotion.editor.EditorState
 import app.absentmotion.library.AppSettings
+import app.absentmotion.platform.sheetDialogProperties
+import app.absentmotion.ui.adaptive.AdaptiveWindow
+import app.absentmotion.ui.adaptive.adaptiveWindowIsWide
 import app.absentmotion.library.ProjectStore
-import app.absentmotion.model.Scene
 import app.absentmotion.platform.BackHandler
-import app.absentmotion.platform.Log
 import app.absentmotion.ui.editor.ChromeIcons
 import app.absentmotion.ui.editor.TextIcons
 import app.absentmotion.ui.home.CardGap
 import app.absentmotion.ui.home.LinkRow
 import app.absentmotion.ui.theme.Am
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
+import app.absentmotion.ui.HoldName
+import androidx.annotation.StringRes
+import app.absentmotion.ui.home.DialogPill
 
 @Composable
 fun TutorialHost(
@@ -112,180 +114,34 @@ fun TutorialHost(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val current by rememberUpdatedState(editor)
+    val open by rememberUpdatedState(onOpen)
+    val closeEditor by rememberUpdatedState(onCloseEditor)
+    val changed by rememberUpdatedState(onChanged)
+    val flow = remember(store, settings) { TourFlow(store, settings, context, scope, { current }, { open(it) }, { closeEditor() }, { changed() }) }
+
+    LaunchedEffect(Unit) { snapshotFlow { Tutorial.request }.collect { if (it != null) flow.answer() } }
+    LaunchedEffect(flow.afterClose, editor == null) { flow.settleClose(editor != null) }
+    LaunchedEffect(flow.replaced, editor?.projectId) { flow.settleReplaced(editor?.projectId) }
+    LaunchedEffect(flow.deleting, editor == null) { flow.settleDeleting(editor != null) }
+
     val tour = Tutorial.tour
-    var switchTo by remember { mutableStateOf<Boolean?>(null) }
-    var afterClose by remember { mutableStateOf<Boolean?>(null) }
-    var exitAsk by remember { mutableStateOf(false) }
-    var deleteAsk by remember { mutableStateOf<String?>(null) }
-    var deleting by remember { mutableStateOf<String?>(null) }
-
-    suspend fun begin(resume: Boolean) {
-        val saved = settings.tutorialProject?.takeIf { resume && withContext(Dispatchers.IO) { store.exists(it) } }
-        if (!resume) settings.tutorialProject?.takeIf { it != current?.projectId }?.let { old ->
-            withContext(Dispatchers.IO) { runCatching { store.delete(old, context.getExternalFilesDir(null)?.resolve("ai")) } }
-        }
-        val id = saved ?: try {
-            withContext(Dispatchers.IO) { store.create(Scene.create(app.absentmotion.i18n.AppText.get(R.string.tutorial_project_name), SIDE, SIDE, FPS, BLACK)) }
-        } catch (e: java.io.IOException) {
-            Log.w("AMTutorial", "cannot create the practice project", e)
-            Toast.makeText(context, app.absentmotion.i18n.AppText.get(R.string.home_create_project_failed), Toast.LENGTH_LONG).show()
-            return
-        }
-        settings.tutorialProject = id
-        settings.tutorialAsk = Tutorial.NEVER
-        Tutorial.offerDismissed = true
-        Tutorial.tour = Tour(startAt = if (saved != null) settings.tutorialStep else null).also { settings.tutorialStep = it.step.id }
-        if (current?.projectId != id) onOpen(id)
-    }
-
-    LaunchedEffect(Unit) {
-        snapshotFlow { Tutorial.request }.collect { request ->
-            if (request == null) return@collect
-            Tutorial.request = null
-            val open = current
-            if (open != null && open.projectId != settings.tutorialProject) switchTo = request else begin(request)
-            Tutorial.request = null
-        }
-    }
-    LaunchedEffect(afterClose, editor == null) {
-        val resume = afterClose ?: return@LaunchedEffect
-        if (editor != null) return@LaunchedEffect
-        afterClose = null
-        scope.launch { begin(resume) }
-    }
-    LaunchedEffect(deleting, editor == null) {
-        val id = deleting ?: return@LaunchedEffect
-        if (editor != null) return@LaunchedEffect
-        withContext(Dispatchers.IO) { runCatching { store.delete(id, context.getExternalFilesDir(null)?.resolve("ai")) }.onFailure { Log.w("AMTutorial", "cannot delete the practice project", it) } }
-        if (settings.tutorialProject == id) settings.tutorialProject = null
-        deleting = null
-        onChanged()
-    }
-
-    fun finish() {
-        Tutorial.tour = null
-        settings.tutorialStep = null
-        deleteAsk = settings.tutorialProject
-    }
-
-    val practice = editor != null && editor.projectId == settings.tutorialProject
-    if (tour != null && editor != null && practice) {
-        TourRunner(tour, editor, settings, onFinished = ::finish, onExit = { exitAsk = true })
-    } else if (tour != null && editor == null && homeFree) {
-        PausedBanner(onContinue = { Tutorial.start(resume = true) }, onExit = { exitAsk = true })
-    } else if (tour == null && editor == null && homeFree && !Tutorial.offerDismissed && settings.tutorialAsk == Tutorial.ASK) {
-        OfferDialog(
-            onStart = { Tutorial.start(resume = false) },
-            onLater = { Tutorial.offerDismissed = true },
-            onNever = { settings.tutorialAsk = Tutorial.NEVER; Tutorial.offerDismissed = true },
-        )
+    when (flow.stage(editor, homeFree)) {
+        TourStage.Run -> if (tour != null && editor != null) TourRunner(tour, editor, settings, onFinished = flow::finish, onExit = flow::askExit)
+        TourStage.Paused -> PausedBanner(onContinue = flow::continueTour, onExit = flow::askExit)
+        TourStage.Offer -> OfferDialog(onStart = flow::offerStart, onLater = flow::offerLater, onNever = flow::offerNever)
+        TourStage.None -> Unit
     }
 
     val dark = editor != null
-    switchTo?.let { resume ->
+    flow.switchTo?.let {
         Question(dark, R.string.tutorial_switch_title, R.string.tutorial_switch_body, R.string.tutorial_switch_yes, R.string.cancel,
-            onYes = { switchTo = null; afterClose = resume; onCloseEditor() }, onNo = { switchTo = null })
+            onYes = flow::switchYes, onNo = flow::switchNo)
     }
-    if (exitAsk) Question(dark, R.string.tutorial_exit_title, R.string.tutorial_exit_body, R.string.tutorial_exit_leave, R.string.tutorial_exit_stay,
-        onYes = { exitAsk = false; finish() }, onNo = { exitAsk = false })
-    deleteAsk?.let { id ->
+    if (flow.exitAsk) Question(dark, R.string.tutorial_exit_title, R.string.tutorial_exit_body, R.string.tutorial_exit_leave, R.string.tutorial_exit_stay,
+        onYes = flow::leave, onNo = flow::stay)
+    flow.deleteAsk?.let {
         Question(dark, R.string.tutorial_delete_title, R.string.tutorial_delete_body, R.string.delete, R.string.tutorial_delete_keep,
-            onYes = {
-                deleteAsk = null
-                deleting = id
-                if (current?.projectId == id) onCloseEditor()
-            },
-            onNo = {
-                deleteAsk = null
-                if (settings.tutorialProject == id) settings.tutorialProject = null
-            },
-        )
-    }
-}
-
-private data class TourView(
-    val number: Int,
-    val count: Int,
-    val step: TourStep,
-    val note: Int?,
-    val hint: Int?,
-    val targets: List<String>,
-    val allowed: List<String>,
-    val denied: List<String>,
-    val free: Boolean,
-    val canDoIt: Boolean,
-) {
-    val last: Boolean get() = number == count
-
-    companion object {
-        fun of(tour: Tour) = TourView(tour.index + 1, tour.steps.size, tour.step, tour.note, tour.hint(), tour.targets(), tour.allowed(), tour.denied(), tour.free(), tour.canDoIt)
-    }
-}
-
-private class TourDriver(
-    private val tour: Tour,
-    private val editor: EditorState,
-    private val hands: TourHands,
-    private val settings: AppSettings,
-    private val scope: kotlinx.coroutines.CoroutineScope,
-    private val onFinished: () -> Unit,
-) {
-    var view by mutableStateOf(TourView.of(tour))
-        private set
-    var held by mutableStateOf(false)
-        private set
-    val watch = GripWatch { held = it }
-    private var busy = false
-
-    fun facts(): TourFacts = tourFacts(editor, true).copy(held = held)
-
-    private fun settle() {
-        view = TourView.of(tour)
-        if (tour.finished) onFinished() else if (settings.tutorialStep != tour.step.id) settings.tutorialStep = tour.step.id
-    }
-
-    fun feed(facts: TourFacts = facts()) {
-        if (busy || Tutorial.tour !== tour) return
-        val actions = tour.observe(facts)
-        settle()
-        run(actions)
-    }
-
-    private fun run(actions: List<TourAction>) {
-        if (actions.isEmpty()) return
-        busy = true
-        scope.launch {
-            try {
-                for (action in actions) hands.perform(action)
-            } catch (e: kotlinx.coroutines.CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w("AMTutorial", "cannot do $actions", e)
-            } finally {
-                busy = false
-            }
-            feed()
-        }
-    }
-
-    fun next() {
-        tour.next()
-        settle()
-        feed()
-    }
-
-    fun doIt() {
-        if (busy) return
-        val actions = tour.doIt()
-        settle()
-        if (actions.isEmpty()) feed() else run(actions)
-    }
-
-    fun pickerClosed(picked: Boolean) {
-        if (busy) return
-        val actions = tour.pickerClosed(picked)
-        settle()
-        run(actions)
+            onYes = flow::deleteYes, onNo = flow::deleteKeep)
     }
 }
 
@@ -312,24 +168,17 @@ private fun TourRunner(tour: Tour, editor: EditorState, settings: AppSettings, o
         onDispose { if (Tutorial.listener === listener) Tutorial.listener = null }
     }
 
-    val marked = if (view.free) emptyList() else view.targets.flatMap { id -> Tutorial.bounds(id).map { Mark(id, areaOf(it)) } }
-    val marks = marked.map { it.area }
-    val allowed = if (view.free) emptyList() else view.allowed.flatMap(Tutorial::bounds).map(::areaOf)
-    val denied = view.denied.flatMap(Tutorial::bounds).map(::areaOf)
     var frame by remember { mutableStateOf<Area?>(null) }
-    val blocked = if (view.free) emptyList() else frame?.let { GateMath.blocked(it, allowed, denied) }.orEmpty()
-    val shut = if (view.free) null else if (frame == null) listOf(Area(-1e9f, -1e9f, 1e9f, 1e9f)) else blocked
-    SideEffect { Tutorial.shut = shut }
+    val desktop = app.absentmotion.platform.PlatformFeatures.desktop
+    val spot = TourMarks(view, frame, desktop)
+    SideEffect { Tutorial.shut = spot.shut }
     DisposableEffect(driver) { onDispose { Tutorial.shut = null } }
-    val holes = (marks + allowed).distinct()
-    val cardHole = if (view.step.union) marks.reduceOrNull { a, b -> Area(minOf(a.left, b.left), minOf(a.top, b.top), maxOf(a.right, b.right), maxOf(a.bottom, b.bottom)) } else marks.firstOrNull()
-    val passBack = view.free || view.allowed.any { it == "back" || it.startsWith("add_") }
-    BackHandler(enabled = !passBack && !app.absentmotion.platform.PlatformFeatures.desktop, onBack = onExit)
+    BackHandler(enabled = !spot.passBack && !desktop, onBack = onExit)
     Box(Modifier.fillMaxSize().onGloballyPositioned { c -> c.positionInWindow().let { frame = Area(it.x, it.y, it.x + c.size.width, it.y + c.size.height) } }) {
-        if (!view.free) InputGate(frame, blocked)
+        if (!view.free) InputGate(frame, spot.blocked)
         Spotlight(
-            frame, holes, marked, denied, cardHole, dim = !view.free && (holes.isNotEmpty() || view.step.centred || view.targets.isNotEmpty()),
-            soft = holes.isEmpty() && !view.step.centred, centred = view.step.centred, reduced = rememberReducedMotion(),
+            frame, spot.holes, spot.marked, spot.denied, spot.cardHole, dim = spot.dim,
+            soft = spot.soft, centred = view.step.centred, reduced = rememberReducedMotion(),
         ) {
             ScaledFonts {
                 if (collapsed) Pill(view) { collapsed = false }
@@ -338,8 +187,6 @@ private fun TourRunner(tour: Tour, editor: EditorState, settings: AppSettings, o
         }
     }
 }
-
-private fun areaOf(r: androidx.compose.ui.geometry.Rect) = Area(r.left, r.top, r.right, r.bottom)
 
 @Composable
 private fun rememberReducedMotion(): Boolean {
@@ -377,12 +224,20 @@ private fun Spotlight(
     val limit = with(LocalDensity.current) { TAP_LIMIT.toPx() }
     val tap = Guide.tapTarget(marks, limit)
     val flight = rememberPointerFlight(Guide.pointerAt(tap, frame != null), reduced)
-    val phase = if (reduced) null else rememberInfiniteTransition(label = "tutorial-guide").animateFloat(0f, 1f, infiniteRepeatable(tween(PULSE_MS, easing = LinearEasing)), label = "pulse")
+    val phase = if (reduced || marks.isEmpty() && tap == null) null else rememberInfiniteTransition(label = "tutorial-guide").animateFloat(0f, 1f, infiniteRepeatable(tween(PULSE_MS, easing = LinearEasing)), label = "pulse")
     val ox = frame?.left ?: 0f
     val oy = frame?.top ?: 0f
     val local = cardHole?.let { Area(it.left - ox, it.top - oy, it.right - ox, it.bottom - oy) }
+    val desktop = app.absentmotion.platform.PlatformFeatures.desktop
+    val pointerTarget = marks.firstOrNull()?.area?.let { Rect(it.left - ox, it.top - oy, it.right - ox, it.bottom - oy) }
+    val cardColor = Am.Field
+    val cardLine = Am.Line
+    var cardBounds by remember { mutableStateOf(Rect.Zero) }
     Layout(
-        content = card,
+        content = {
+            if (desktop) Box(Modifier.onGloballyPositioned { cardBounds = it.boundsInParent() }) { card() }
+            else card()
+        },
         modifier = Modifier.fillMaxSize().drawBehind {
             val corner = CornerRadius(6.dp.toPx())
             fun rect(a: Area) = androidx.compose.ui.geometry.RoundRect(a.left - ox, a.top - oy, a.right - ox, a.bottom - oy, corner)
@@ -417,6 +272,7 @@ private fun Spotlight(
                 }
                 drawCircle(Color.White.copy(alpha = 0.9f * seen), 5.dp.toPx(), centre)
             }
+            if (desktop && pointerTarget != null && !cardBounds.isEmpty) drawCardPointer(cardBounds, pointerTarget, cardColor, cardLine)
         },
     ) { measurables, constraints ->
         val width = constraints.maxWidth.toFloat()
@@ -427,12 +283,34 @@ private fun Spotlight(
             width - insets.getRight(this, layoutDirection) - margin, height - insets.getBottom(this) - margin,
         )
         val hole = local?.grown(6.dp.toPx())?.clampedTo(Area(0f, 0f, width, height))
-        val (region, side) = CardPlacement.region(area, hole, 8.dp.toPx(), 260.dp.toPx(), 150.dp.toPx())
+        val (region, side) = CardPlacement.region(area, hole, 8.dp.toPx(), 260.dp.toPx(), 150.dp.toPx(), preferBeside = desktop)
         val cardWidth = minOf(region.width, 420.dp.toPx()).roundToInt().coerceAtLeast(0)
         val placeable = measurables.first().measure(Constraints(maxWidth = cardWidth, maxHeight = region.height.roundToInt().coerceAtLeast(0)))
         val (x, y) = CardPlacement.position(region, side, hole, placeable.width.toFloat(), placeable.height.toFloat(), centred)
         layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(x.roundToInt(), y.roundToInt()) }
     }
+}
+
+private fun DrawScope.drawCardPointer(card: Rect, target: Rect, fill: Color, line: Color) {
+    val length = 8.dp.toPx()
+    val inset = 16.dp.toPx()
+    if (card.width <= 2 * inset || card.height <= 2 * inset) return
+    val x = target.center.x.coerceIn(card.left + inset, card.right - inset)
+    val y = target.center.y.coerceIn(card.top + inset, card.bottom - inset)
+    val (base, along, tip) = when {
+        target.bottom <= card.top -> Triple(Offset(x, card.top), Offset(length, 0f), Offset(x, card.top - length))
+        target.top >= card.bottom -> Triple(Offset(x, card.bottom), Offset(length, 0f), Offset(x, card.bottom + length))
+        target.right <= card.left -> Triple(Offset(card.left, y), Offset(0f, length), Offset(card.left - length, y))
+        target.left >= card.right -> Triple(Offset(card.right, y), Offset(0f, length), Offset(card.right + length, y))
+        else -> return
+    }
+    val arrow = Path().apply {
+        moveTo(base.x - along.x, base.y - along.y)
+        lineTo(tip.x, tip.y)
+        lineTo(base.x + along.x, base.y + along.y)
+    }
+    drawPath(arrow, fill)
+    drawPath(arrow, line, style = Stroke(1.dp.toPx()))
 }
 
 @Composable
@@ -489,6 +367,7 @@ private fun Pill(view: TourView, onOpen: () -> Unit) {
 private fun CardIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
     Box(Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).clickable(onClick = onClick, role = Role.Button, onClickLabel = label), Alignment.Center) {
         Icon(icon, label, Modifier.size(20.dp), tint = Am.OnDark)
+        HoldName(label)
     }
 }
 
@@ -515,30 +394,53 @@ private fun PausedBanner(onContinue: () -> Unit, onExit: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(stringResource(R.string.tutorial_paused), Modifier.weight(1f), color = Am.HomeInk, fontSize = 15.sp, lineHeight = 20.sp)
-                TextButton(onExit) { Text(stringResource(R.string.tutorial_paused_exit), color = Am.Navy, fontSize = 14.sp) }
-                TextButton(onContinue) { Text(stringResource(R.string.tutorial_paused_continue), color = Am.Navy, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
+                DialogPill(stringResource(R.string.tutorial_paused_exit), Modifier.padding(start = 8.dp), primary = false, onClick = onExit)
+                DialogPill(stringResource(R.string.tutorial_paused_continue), Modifier.padding(start = 8.dp), onClick = onContinue)
             }
         }
     }
 }
 
 @Composable
-private fun OfferDialog(onStart: () -> Unit, onLater: () -> Unit, onNever: () -> Unit) {
+internal fun OfferDialog(onStart: () -> Unit, onLater: () -> Unit, onNever: () -> Unit) {
+    if (adaptiveWindowIsWide()) {
+        Dialog(onLater, sheetDialogProperties()) {
+            AdaptiveWindow(900.dp, 380.dp, onDismiss = onLater) {
+                ScaledFonts {
+                    Row(Modifier.fillMaxSize().background(Am.Card).padding(24.dp), horizontalArrangement = Arrangement.spacedBy(32.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                            Text(stringResource(R.string.tutorial_offer_title), Modifier.semantics { heading() }, color = Am.Navy, fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.tutorial_offer_body), Modifier.padding(top = 8.dp), color = Am.HomeInk, fontSize = 15.sp, lineHeight = 21.sp)
+                        }
+                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                            OfferActions(onStart, onLater, onNever)
+                        }
+                    }
+                }
+            }
+        }
+        return
+    }
     Dialog(onDismissRequest = onLater) {
         ScaledFonts {
             val shape = RoundedCornerShape(18.dp)
             Column(Modifier.padding(horizontal = 16.dp).widthIn(max = 420.dp).clip(shape).background(Am.Card).verticalScroll(rememberScrollState()).padding(20.dp)) {
                 Text(stringResource(R.string.tutorial_offer_title), Modifier.semantics { heading() }, color = Am.Navy, fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold)
                 Text(stringResource(R.string.tutorial_offer_body), Modifier.padding(top = 8.dp, bottom = 18.dp), color = Am.HomeInk, fontSize = 15.sp, lineHeight = 21.sp)
-                Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).background(Am.Navy).clickable(role = Role.Button, onClick = onStart).padding(10.dp), Alignment.Center) {
-                    Text(stringResource(R.string.tutorial_offer_start), color = Am.OnNavy, fontSize = 16.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
-                }
-                Spacer(Modifier.height(6.dp))
-                OfferLink(stringResource(R.string.tutorial_offer_later), onLater)
-                OfferLink(stringResource(R.string.tutorial_offer_never), onNever)
+                OfferActions(onStart, onLater, onNever)
             }
         }
     }
+}
+
+@Composable
+private fun OfferActions(onStart: () -> Unit, onLater: () -> Unit, onNever: () -> Unit) {
+    Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).background(Am.Navy).clickable(role = Role.Button, onClick = onStart).padding(10.dp), Alignment.Center) {
+        Text(stringResource(R.string.tutorial_offer_start), color = Am.OnNavy, fontSize = 16.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+    }
+    Spacer(Modifier.height(6.dp))
+    OfferLink(stringResource(R.string.tutorial_offer_later), onLater)
+    OfferLink(stringResource(R.string.tutorial_offer_never), onNever)
 }
 
 @Composable
@@ -551,25 +453,62 @@ private fun OfferLink(label: String, onClick: () -> Unit) {
 @Composable
 private fun Question(dark: Boolean, title: Int, body: Int, yes: Int, no: Int, onYes: () -> Unit, onNo: () -> Unit) {
     val ink = if (dark) Am.OnDark else Am.HomeInk
-    val button = if (dark) Am.Accent else Am.Navy
-    AlertDialog(
+    AppDialog(
         onDismissRequest = onNo,
         title = { Text(stringResource(title), color = ink) },
         text = { Text(stringResource(body), color = ink) },
-        confirmButton = { TextButton(onYes) { Text(stringResource(yes), color = button) } },
-        dismissButton = { TextButton(onNo) { Text(stringResource(no), color = button) } },
+        confirmButton = { DialogPill(stringResource(yes), onClick = onYes) },
+        dismissButton = { DialogPill(stringResource(no), primary = false, editor = dark, onClick = onNo) },
         containerColor = if (dark) Am.Field else Am.Card,
     )
 }
 
 @Composable
 fun TutorialRows(settings: AppSettings) {
-    if (settings.tutorialStep != null) {
-        LinkRow(stringResource(R.string.tutorial_settings_continue)) { Tutorial.start(resume = true) }
-        Spacer(Modifier.height(CardGap))
-        LinkRow(stringResource(R.string.tutorial_settings_restart)) { Tutorial.start(resume = false) }
-    } else {
-        LinkRow(stringResource(R.string.tutorial_settings_start)) { Tutorial.start(resume = false) }
+    var picking by remember { mutableStateOf(false) }
+    LinkRow(stringResource(R.string.tutorials_title)) { picking = true }
+    if (picking) TutorialPicker(settings) { picking = false }
+}
+
+@StringRes internal fun courseTitle(course: String): Int = when (course) {
+    Tutorial.KEYFRAMES -> R.string.tutorial_course_keyframes
+    Tutorial.SHAKES -> R.string.tutorial_course_shakes
+    else -> R.string.tutorial_course_basics
+}
+
+@StringRes internal fun courseAbout(course: String): Int = when (course) {
+    Tutorial.KEYFRAMES -> R.string.tutorial_course_keyframes_about
+    Tutorial.SHAKES -> R.string.tutorial_course_shakes_about
+    else -> R.string.tutorial_course_basics_about
+}
+
+@Composable
+fun TutorialPicker(settings: AppSettings, onClose: () -> Unit) {
+    AppDialog(
+        onDismissRequest = onClose,
+        title = { Text(stringResource(R.string.tutorials_title), color = Am.Navy) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (settings.tutorialStep != null) DialogPill(stringResource(R.string.tutorial_settings_continue), Modifier.fillMaxWidth()) { onClose(); Tutorial.start(resume = true) }
+                Tutorial.courses.forEach { course ->
+                    CourseChoice(stringResource(courseTitle(course)), stringResource(courseAbout(course))) { onClose(); Tutorial.start(resume = false, course = course) }
+                }
+            }
+        },
+        confirmButton = { DialogPill(stringResource(R.string.cancel), primary = false, onClick = onClose) },
+        containerColor = Am.Card,
+    )
+}
+
+@Composable
+private fun CourseChoice(title: String, about: String, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(14.dp)
+    Column(
+        Modifier.fillMaxWidth().clip(shape).border(1.5.dp, Am.HomeLine, shape).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+    ) {
+        Text(title, color = Am.Navy, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Text(about, Modifier.padding(top = 2.dp), color = Am.HomeDim, fontSize = 13.sp, lineHeight = 17.sp)
     }
 }
 
@@ -578,6 +517,3 @@ private val SCRIM_SOFT = Color.Black.copy(alpha = 0.3f)
 private val RED = Color(0xFFFF3B30)
 private const val PULSE_MS = 1600
 private val TAP_LIMIT = 140.dp
-private const val SIDE = 1080
-private const val FPS = 30
-private const val BLACK = 0xFF000000.toInt()

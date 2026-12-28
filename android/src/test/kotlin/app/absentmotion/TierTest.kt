@@ -27,6 +27,24 @@ class TierTest {
         assertEquals(BuildConfig.COMPATIBLE, !Tier.has(Feature.FlowHigh))
     }
 
+    @Test fun theCompatibleVersionTreatsANewPhoneLikeTheLatestVersion() {
+        assertTrue(Tier.modern(compatible = true, sdk = 37, is64Bit = { true }))
+        assertTrue(Tier.modern(compatible = true, sdk = 33, is64Bit = { true }))
+        assertFalse(Tier.modern(compatible = true, sdk = 32, is64Bit = { true }))
+        assertFalse(Tier.modern(compatible = true, sdk = 37, is64Bit = { false }))
+        assertTrue(Tier.modern(compatible = false, sdk = 33, is64Bit = { true }))
+    }
+
+    @Test fun openGlDuringTheVulkanTestCountsAsWeakOnlyUntilVulkanIsProven() {
+        val gl = Tier.openGl
+        try {
+            Tier.openGl = true
+            assertTrue(Tier.weakGraphics)
+            Tier.vulkanProven = true
+            assertEquals(Tier.compatible, Tier.weakGraphics)
+        } finally { Tier.openGl = gl; Tier.vulkanProven = false }
+    }
+
     @Test fun aSnapshotTakenBeforeTheGraphicsStateExistedCanStillReadIt() {
         val earlier = androidx.compose.runtime.snapshots.Snapshot.takeSnapshot()
         try {
@@ -37,6 +55,25 @@ class TierTest {
             safe.value = true
             assertFalse(earlier.enter { safe.value })
             assertTrue(safe.value)
+        } finally {
+            earlier.dispose()
+        }
+    }
+
+    @Test fun everyKindOfGlobalStateCanBeReadFromAnEarlierSnapshot() {
+        val earlier = androidx.compose.runtime.snapshots.Snapshot.takeSnapshot()
+        try {
+            val number = globalState { androidx.compose.runtime.mutableIntStateOf(3) }
+            val list = globalState { androidx.compose.runtime.mutableStateListOf("a") }
+            val map = globalState { androidx.compose.runtime.mutableStateMapOf("k" to 1) }
+            assertEquals(3, earlier.enter { number.intValue })
+            earlier.enter { list.toList() + map.keys }
+            assertEquals(listOf("a"), list.toList())
+            assertEquals(1, map["k"])
+            number.intValue = 4
+            list += "b"
+            assertEquals(4, number.intValue)
+            assertEquals(listOf("a", "b"), list.toList())
         } finally {
             earlier.dispose()
         }

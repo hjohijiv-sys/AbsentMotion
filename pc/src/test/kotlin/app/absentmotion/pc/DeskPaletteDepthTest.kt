@@ -45,7 +45,7 @@ class DeskPaletteDepthTest {
     private fun ComposeUiTest.open(app: DeskAppState, xml: String): Pair<EditorState, String> {
         val id = app.store.create(Scene.parse(xml))
         runBlocking { app.openNow(id) }
-        waitUntil(timeoutMillis = 30_000) { app.engine.frame != null }
+        waitUntil(timeoutMillis = 30_000) { app.engine.effects.value.definitions.isNotEmpty() && app.engine.frame != null }
         mainClock.advanceTimeBy(1000)
         return app.editor!! to id
     }
@@ -109,7 +109,7 @@ class DeskPaletteDepthTest {
             val written = exports.resolve("Documents/AbsentMotion/Sunset.gpl")
             waitUntil(timeoutMillis = 10_000) { written.isFile }
             assertTrue(written.readText().contains("20 120 200"))
-            waitUntil(timeoutMillis = 5_000) { Toast.current.value?.text?.contains("Documents/AbsentMotion") == true }
+            waitUntil(timeoutMillis = 5_000) { Toast.current.value?.text?.contains(File("Documents", "AbsentMotion").path) == true }
 
             runOnIdle { DeskBack.back() }
             settle()

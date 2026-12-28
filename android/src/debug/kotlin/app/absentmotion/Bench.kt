@@ -33,10 +33,12 @@ internal suspend fun runBench(activity: Activity, state: EditorState, seconds: I
         val advanced = run()
         val elapsed = (System.nanoTime() - started) / 1e9
         RenderStats.recording = false
+        val gaps = RenderStats.gaps().drop(1)
         val (renders, distinct) = RenderStats.take()
         val result = JSONObject().put("phase", name).put("seconds", elapsed).put("advanced", advanced)
             .put("renders", renders.size).put("distinct", distinct).put("previewFps", distinct / elapsed)
             .put("renderP50", renders.percentile(50)).put("renderP95", renders.percentile(95)).put("renderMax", renders.maxOrNull() ?: 0.0)
+            .put("gapP50", gaps.percentile(50)).put("gapP95", gaps.percentile(95)).put("gapWorst", gaps.sortedDescending().take(5).joinToString(" ") { "%.0f".format(java.util.Locale.US, it) })
         synchronized(ui) {
             val frames = ui.getValue("ui")
             result.put("uiFrames", frames.size).put("uiSlow", frames.count { it > 1000.0 / 60 })
@@ -52,14 +54,43 @@ internal suspend fun runBench(activity: Activity, state: EditorState, seconds: I
             Log.i("AMBench", "preview copies ready after ${(System.nanoTime() - started) / 1_000_000} ms, ${VideoProxies.bytes(activity)} bytes")
             delay(1500)
         }
-        if (activity.intent.getBooleanExtra("benchselect", false)) state.selectedId = state.scene.layers.lastOrNull { it.kind != "audio" }?.id
-        phase("play") {
-            val start = state.frame
-            state.playing = true
-            delay(seconds * 1000L)
-            state.playing = false
-            state.frame - start
+        if (activity.intent.getBooleanExtra("benchstills", false)) {
+            val scene = state.scene
+            val frames = (0..9).map { it * scene.lastFrame / 9 }
+            for (accurate in listOf(false, true)) {
+                val times = frames.map { frame ->
+                    var spent = -1.0
+                    for (attempt in 0 until 100) {
+                        val started = System.nanoTime()
+                        val pixels = state.engine.capturePreviewFrame(state.scene, state.scene.frameStart(frame), scene.width, scene.height, accurate) { true }
+                        if (pixels != null) {
+                            spent = (System.nanoTime() - started) / 1e6
+                            java.io.File(activity.getExternalFilesDir(null), "still-$accurate-$frame.rgba").writeBytes(pixels)
+                            break
+                        }
+                        delay(100)
+                    }
+                    spent
+                }
+                Log.i("AMBench", "stills accurate=$accurate total=${"%.0f".format(java.util.Locale.US, times.sum())} " + frames.zip(times).joinToString(" ") { (f, t) -> "$f:${"%.0f".format(java.util.Locale.US, t)}" })
+            }
         }
+        if (activity.intent.getBooleanExtra("benchselect", false)) state.selectedId = state.scene.layers.lastOrNull { it.kind != "audio" }?.id
+        state.engine.awaitMedia()
+        val live = activity.intent.getBooleanExtra("benchlive", false)
+        val prepared = state.settings.backgroundPreview
+        if (live) state.settings.backgroundPreview = false
+        for (name in listOf("play", "again")) {
+            state.frame = 0
+            phase(name) {
+                state.playing = true
+                delay(seconds * 1000L)
+                state.playing = false
+                state.frame
+            }
+            delay(700)
+        }
+        if (live) return state.settings.run { backgroundPreview = prepared }
         delay(1000)
         phase("scrub") {
             val steps = seconds * 60

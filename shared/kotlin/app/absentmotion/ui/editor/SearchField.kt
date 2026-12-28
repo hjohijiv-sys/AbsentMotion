@@ -1,6 +1,7 @@
 package app.absentmotion.ui.editor
 
 import androidx.compose.foundation.background
+import app.absentmotion.ui.adaptive.deskLayout
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -37,15 +38,24 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
 import app.absentmotion.ui.theme.Am
+import app.absentmotion.ui.theme.withUiFont
 import kotlinx.coroutines.delay
 import java.text.Normalizer
 import java.util.Locale
+import app.absentmotion.ui.HoldName
 
 private val Marks = Regex("\\p{M}+")
 private val Spaces = Regex("\\s+")
 
-private fun folded(text: String): String =
-    if (text.all { it < '\u0080' }) text.lowercase(Locale.ROOT) else Normalizer.normalize(text, Normalizer.Form.NFD).replace(Marks, "").lowercase(Locale.ROOT)
+private val foldedTexts = object : LinkedHashMap<String, String>(256, 0.75f, true) {
+    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>) = size > 4096
+}
+
+private fun folded(text: String): String = synchronized(foldedTexts) {
+    foldedTexts.getOrPut(text) {
+        if (text.all { it < '\u0080' }) text.lowercase(Locale.ROOT) else Normalizer.normalize(text, Normalizer.Form.NFD).replace(Marks, "").lowercase(Locale.ROOT)
+    }
+}
 
 @Volatile private var lastWords: Pair<String, List<String>> = "" to emptyList()
 
@@ -93,7 +103,7 @@ internal fun SearchField(
         Icon(TextIcons.Search, null, Modifier.size(16.dp), tint = faint)
         BasicTextField(
             text, onChange, Modifier.weight(1f).padding(start = 6.dp).focusRequester(requester),
-            textStyle = TextStyle(color = content, fontSize = 14.sp, textDirection = androidx.compose.ui.text.style.TextDirection.Content), singleLine = true, cursorBrush = SolidColor(content),
+            textStyle = TextStyle(color = content, fontSize = 14.sp, textDirection = androidx.compose.ui.text.style.TextDirection.Content).withUiFont(), singleLine = true, cursorBrush = SolidColor(content),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
             decorationBox = { inner ->
                 Box(contentAlignment = Alignment.CenterStart) {
@@ -102,11 +112,14 @@ internal fun SearchField(
                 }
             },
         )
-        Box(Modifier.size(if (!clearable && app.absentmotion.platform.PlatformFeatures.desktop) 8.dp else 32.dp).then(if (!clearable) Modifier else Modifier.clickable {
+        Box(Modifier.size(if (!clearable && deskLayout) 8.dp else 32.dp).then(if (!clearable) Modifier else Modifier.clickable {
             onChange("")
             if (onClose != null) onClose() else { requester.requestFocus(); keyboard?.show() }
         }), Alignment.Center) {
-            if (clearable) Icon(ChromeIcons.CloseThick, stringResource(R.string.search_clear), Modifier.size(16.dp), tint = content)
+            if (clearable) {
+                Icon(ChromeIcons.CloseThick, stringResource(R.string.search_clear), Modifier.size(16.dp), tint = content)
+                HoldName(stringResource(R.string.search_clear))
+            }
         }
     }
 }

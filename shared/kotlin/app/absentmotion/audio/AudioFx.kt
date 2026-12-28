@@ -4,10 +4,13 @@ import androidx.annotation.StringRes
 import app.absentmotion.R
 import app.absentmotion.model.Layer
 import app.absentmotion.model.XmlNode
+import app.absentmotion.model.isKeyframed
+import app.absentmotion.model.valueAt
 import java.math.BigDecimal
 import java.math.MathContext
 import kotlin.math.abs
 import kotlin.math.pow
+import kotlin.math.roundToInt
 
 class FxParam(
     val key: String, @StringRes val label: Int, val min: Float, val max: Float, val default: Float,
@@ -64,9 +67,11 @@ enum class FxKind(val id: Int, val xml: String, @StringRes val label: Int, val p
     )),
     HighPitch(NativeFx.PITCH, "highpitch", R.string.audio_fx_high_pitch, listOf(
         FxParam("amount", R.string.audio_param_amount, 0f, 12f, 5f, "st"),
+        methodParam,
     )),
     LowPitch(NativeFx.PITCH, "lowpitch", R.string.audio_fx_low_pitch, listOf(
         FxParam("amount", R.string.audio_param_amount, 0f, 12f, 5f, "st"),
+        methodParam,
     )),
     Voice(-1, "voice", R.string.audio_fx_voice_filter, listOf(
         FxParam("pitch", R.string.audio_param_pitch, -12f, 12f, 0f, "st"),
@@ -78,7 +83,63 @@ enum class FxKind(val id: Int, val xml: String, @StringRes val label: Int, val p
         FxParam("echo", R.string.audio_fx_echo, 0f, 1f, 0f, "%"),
         FxParam("reverb", R.string.audio_fx_reverb, 0f, 1f, 0f, "%"),
         FxParam("pingPong", R.string.audio_param_ping_pong, 0f, 1f, 0f, choices = listOf(R.string.audio_choice_off, R.string.audio_choice_on)),
+        methodParam,
     ), units = 7),
+    Vibrato(9, "vibrato", R.string.audio_fx_vibrato, listOf(
+        FxParam("rate", R.string.audio_param_rate, 0.5f, 12f, 5f, "Hz", log = true),
+        FxParam("depth", R.string.audio_param_depth, 0f, 1f, 0.3f, "%"),
+    )),
+    RingModulator(10, "ringmod", R.string.audio_fx_ring_modulator, listOf(
+        FxParam("freq", R.string.audio_param_frequency, 5f, 5000f, 100f, "Hz", log = true),
+    )),
+    Rotate8D(11, "audio8d", R.string.audio_fx_8d, listOf(
+        FxParam("turn", R.string.audio_param_seconds_per_turn, 1f, 30f, 8f, "s", log = true),
+        FxParam("width", R.string.audio_param_width, 0f, 1f, 1f, "%"),
+        FxParam("room", R.string.audio_param_room, 0f, 1f, 0.25f, "%"),
+    )),
+    Harmony(12, "harmony", R.string.audio_fx_harmony, listOf(
+        FxParam("pitch1", R.string.audio_param_voice_1_pitch, -12f, 12f, 4f, "st"),
+        FxParam("level1", R.string.audio_param_voice_1_level, 0f, 1f, 0.5f, "%"),
+        FxParam("pitch2", R.string.audio_param_voice_2_pitch, -12f, 12f, 7f, "st"),
+        FxParam("level2", R.string.audio_param_voice_2_level, 0f, 1f, 0.35f, "%"),
+    )),
+    Distortion(13, "distortion", R.string.audio_fx_distortion, listOf(
+        FxParam("drive", R.string.audio_param_drive, 0f, 60f, 24f, "dB"),
+        FxParam("tone", R.string.audio_param_tone, 500f, 20000f, 9000f, "Hz", log = true),
+        FxParam("level", R.string.audio_param_level, -36f, 12f, -6f, "dB"),
+    )),
+    BassTreble(-1, "basstreble", R.string.audio_fx_bass_treble, listOf(
+        FxParam("bass", R.string.audio_param_bass, -12f, 12f, 0f, "dB"),
+        FxParam("treble", R.string.audio_param_treble, -12f, 12f, 0f, "dB"),
+    )),
+    BassBoost(-1, "bassboost", R.string.audio_preset_bass_boost, listOf(
+        FxParam("amount", R.string.audio_param_amount, 0f, 18f, 8f, "dB"),
+        FxParam("freq", R.string.audio_param_frequency, 40f, 250f, 110f, "Hz", log = true),
+    )),
+}
+
+private val methodParam get() = FxParam("method", R.string.smooth_method, 0f, 2f, 0f, choices = listOf(R.string.draw_brush_classic, R.string.pitch_method_music, R.string.pitch_method_voice))
+
+val AudioFx.pitchSource: Int get() {
+    val kind = kind
+    if (bypass || (kind != FxKind.HighPitch && kind != FxKind.LowPitch && kind != FxKind.Voice)) return 0
+    return this[kind.params.last()].toInt()
+}
+
+internal fun List<AudioFx>.shift(clipMethod: Int): Shift? {
+    var semitones = 0f
+    var method = 0
+    var mix = 1f
+    for (fx in this) {
+        if (fx.pitchSource == 0) continue
+        val amount = fx[fx.kind!!.params[0]].let { if (fx.kind == FxKind.LowPitch) -it else it }
+        if (abs(amount) < 0.05f) continue
+        semitones += amount
+        method = fx.pitchSource
+        mix = fx.mix
+    }
+    if (method == 0) return if (clipMethod == 0) null else Shift(clipMethod)
+    return Shift(method, 2.0.pow(semitones.coerceIn(-24f, 24f) / 12.0), mix)
 }
 
 private fun filter(cutoff: Float) = listOf(
@@ -96,7 +157,9 @@ value class AudioFx(val node: XmlNode) {
 
     operator fun get(param: FxParam): Float {
         val value = node[param.key]?.toFloatOrNull()?.takeIf { it.isFinite() }?.coerceIn(param.min, param.max) ?: return param.default
-        return if (param.choices.isEmpty()) value else if (value >= (param.min + param.max) / 2) param.max else param.min
+        if (param.choices.isEmpty()) return value
+        val step = (param.max - param.min) / (param.choices.size - 1)
+        return param.min + ((value - param.min) / step).roundToInt() * step
     }
 
     fun with(param: FxParam, value: Float) = if (value.isNaN()) this else AudioFx(node.with(param.key, number(value.coerceIn(param.min, param.max))))
@@ -143,9 +206,14 @@ internal class FxSpec(val kinds: IntArray, val values: FloatArray)
 internal class FxUnit(val native: Int, val mix: Float, val bypass: Boolean, val values: FloatArray)
 
 private fun AudioFx.units(kind: FxKind): List<FxUnit> = when (kind) {
-    FxKind.HighPitch -> listOf(FxUnit(kind.id, mix, bypass, floatArrayOf(this[kind.params[0]])))
-    FxKind.LowPitch -> listOf(FxUnit(kind.id, mix, bypass, floatArrayOf(-this[kind.params[0]])))
+    FxKind.HighPitch -> listOf(FxUnit(kind.id, mix, bypass || pitchSource != 0, floatArrayOf(this[kind.params[0]])))
+    FxKind.LowPitch -> listOf(FxUnit(kind.id, mix, bypass || pitchSource != 0, floatArrayOf(-this[kind.params[0]])))
     FxKind.Voice -> voiceUnits()
+    FxKind.BassBoost -> this[kind.params[0]].let { amount ->
+        val freq = this[kind.params[1]]
+        listOf(FxUnit(FxKind.Eq.id, mix, bypass || amount < 0.05f, floatArrayOf(freq, amount, freq * 1.6f, amount * 0.6f, 0.8f, 1500f, 0f, 1f, 5000f, 0f, 1f, 10000f, 0f)))
+    }
+    FxKind.BassTreble -> listOf(FxUnit(FxKind.Eq.id, mix, bypass || (this[kind.params[0]] == 0f && this[kind.params[1]] == 0f), floatArrayOf(150f, this[kind.params[0]], 400f, 0f, 1f, 1500f, 0f, 1f, 5000f, 0f, 1f, 4500f, this[kind.params[1]])))
     FxKind.LowPass, FxKind.HighPass -> listOf(FxUnit(kind.id, mix, bypass, FloatArray(kind.params.size) { this[kind.params[it]] } + if (flatSlope) 1f else 0f))
     else -> listOf(FxUnit(kind.id, mix, bypass, FloatArray(kind.params.size) { this[kind.params[it]] }))
 }
@@ -163,7 +231,7 @@ private fun AudioFx.voiceUnits(): List<FxUnit> {
     val pingPong = this[p[8]]
     fun unit(native: Int, off: Boolean, vararg values: Float) = FxUnit(native, mix, bypass || off, values)
     return listOf(
-        unit(NativeFx.PITCH, abs(pitch) < 0.05f, pitch),
+        unit(NativeFx.PITCH, abs(pitch) < 0.05f || pitchSource != 0, pitch),
         unit(FxKind.Eq.id, bass == 0f && treble == 0f, 150f, bass, 400f, 0f, 1f, 1500f, 0f, 1f, 5000f, 0f, 1f, 4500f, treble),
         unit(FxKind.HighPass.id, thin < 0.01f, 20f * 60f.pow(thin), 0.70710677f, 12f, 0f),
         unit(FxKind.LowPass.id, muffle < 0.01f, 20000f * 0.02f.pow(muffle), 0.70710677f, 24f, 0f),
@@ -174,6 +242,21 @@ private fun AudioFx.voiceUnits(): List<FxUnit> {
 }
 
 fun List<AudioFx>.fits(kind: FxKind): Boolean = sumOf { it.kind?.units ?: 0 } + kind.units <= MAX_AUDIO_FX
+
+fun AudioFx.keyed(param: FxParam): XmlNode? = node.child(param.key)?.takeIf { it.isKeyframed }
+
+fun AudioFx.at(param: FxParam, t: Float): Float =
+    keyed(param)?.valueAt(t)?.toFloatOrNull()?.takeIf { it.isFinite() }?.coerceIn(param.min, param.max) ?: this[param]
+
+val AudioFx.animated: Boolean get() = kind?.params?.any { keyed(it) != null } == true
+
+fun AudioFx.frozenAt(t: Float): AudioFx = kind?.params?.fold(this) { fx, p -> if (fx.keyed(p) == null) fx else fx.with(p, fx.at(p, t)) } ?: this
+
+internal fun List<AudioFx>.specAt(t: Float): FxSpec? = map { it.frozenAt(t) }.spec()
+
+fun audioFxRef(index: Int, param: FxParam) = app.absentmotion.model.PropRef(app.absentmotion.model.PropRef.Kind.Child, "$AUDIO_FX_TAG/$FX_TAG[$index]/${param.key}")
+
+fun audioFxNumber(value: Float): String = number(value)
 
 internal fun List<AudioFx>.spec(): FxSpec? {
     val units = mapNotNull { fx -> fx.kind?.let(fx::units) }.flatten().take(MAX_AUDIO_FX)
@@ -214,14 +297,14 @@ val AudioPresets: List<AudioPreset> by lazy { listOf(
         AudioFx.of(FxKind.Echo, "time" to 260f, "feedback" to 0.2f, "level" to 0.18f, "lowCut" to 200f),
     )),
     AudioPreset(R.string.audio_preset_underwater, listOf(
-        AudioFx.of(FxKind.LowPass, "freq" to 500f, "resonance" to 2.5f, "slope" to 24f),
+        AudioFx.of(FxKind.LowPass, "freq" to 500f, "resonance" to 0.70710677f, "slope" to 24f),
         AudioFx.of(FxKind.Reverb, "room" to 0.6f, "damping" to 0.85f, "wet" to 0.35f, "dry" to 0.8f, "width" to 0.6f, "preDelay" to 10f),
     )),
     AudioPreset(R.string.audio_fx_echo, listOf(
         AudioFx.of(FxKind.Echo, "time" to 380f, "feedback" to 0.45f, "level" to 0.35f, "pingPong" to 1f, "lowCut" to 120f),
     )),
     AudioPreset(R.string.audio_preset_bass_boost, listOf(
-        AudioFx.of(FxKind.Eq, "lowFreq" to 110f, "lowGain" to 8f, "mid1Freq" to 300f, "mid1Gain" to -2f),
+        AudioFx.of(FxKind.Eq, "lowFreq" to 110f, "lowGain" to 8f, "mid1Freq" to 176f, "mid1Gain" to 4.8f, "mid1Q" to 0.8f),
     )),
     AudioPreset(R.string.audio_preset_vocal_clarity, listOf(
         AudioFx.of(FxKind.HighPass, "freq" to 90f),
@@ -251,7 +334,9 @@ val VoicePresets: List<VoicePreset> by lazy { listOf(
 fun Layer.withVoicePreset(preset: VoicePreset): Layer {
     val effects = audioEffects
     val at = effects.indexOfFirst { it.kind == FxKind.Voice }
-    return withAudioEffects(if (at < 0) effects + preset.effect else effects.mapIndexed { i, fx -> if (i == at) preset.effect else fx })
+    val method = effects.getOrNull(at)?.node?.get("method")
+    val next = if (method == null) preset.effect else AudioFx(preset.effect.node.with("method", method))
+    return withAudioEffects(if (at < 0) effects + next else effects.mapIndexed { i, fx -> if (i == at) next else fx })
 }
 
 private fun number(value: Float): String =

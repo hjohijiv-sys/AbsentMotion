@@ -21,23 +21,13 @@ import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.semantics.Role
 import app.absentmotion.ui.theme.Motion
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -49,7 +39,6 @@ import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.absentmotion.editor.EditorState
 import app.absentmotion.editor.KeypadField
 import app.absentmotion.editor.KeypadRequest
@@ -70,8 +59,34 @@ internal fun EditorState.setNumber(ref: PropRef, value: Float, key: Any? = null)
 internal fun EditorState.setColour(ref: PropRef, argb: Int, key: Any? = null) =
     editSelected(key) { it.withValue(ref, String.format(Locale.US, "#%08x", argb)) }
 
-internal fun EditorState.askNumber(label: String, value: Float, unit: String = "", min: Float = -Float.MAX_VALUE, max: Float = Float.MAX_VALUE, onDone: (Float) -> Unit) {
-    keypad = KeypadRequest(listOf(KeypadField(label, value, unit, min, max)), 0) { onDone(it[0]) }
+internal fun EditorState.askNumber(label: String, value: Float, unit: String = "", min: Float = -Float.MAX_VALUE, max: Float = Float.MAX_VALUE, confirm: Boolean = false, onDone: (Float) -> Unit) {
+    keypad = KeypadRequest(listOf(KeypadField(label, value, unit, min, max)), 0, confirm) { onDone(it[0]) }
+}
+
+val LocalOverlayDepth = androidx.compose.runtime.compositionLocalOf { 0 }
+
+object NativeOverlay {
+    private val depths = androidx.compose.runtime.mutableStateListOf<Int>()
+
+    internal fun push(depth: Int) { depths.add(depth) }
+    internal fun pop(depth: Int) {
+        val i = depths.lastIndexOf(depth)
+        if (i >= 0) depths.removeAt(i)
+    }
+}
+
+@Composable
+fun NativeOverlayLayer(content: @Composable () -> Unit) {
+    val depth = LocalOverlayDepth.current + 1
+    androidx.compose.runtime.DisposableEffect(depth) {
+        NativeOverlay.push(depth)
+        onDispose { NativeOverlay.pop(depth) }
+    }
+    androidx.compose.runtime.CompositionLocalProvider(LocalOverlayDepth provides depth, content = content)
+}
+
+object NativeSwitch {
+    var draw: (@Composable (on: Boolean, enabled: Boolean, tint: Color, modifier: Modifier, onChange: (Boolean) -> Unit) -> Boolean)? = null
 }
 
 @Composable
@@ -79,6 +94,7 @@ internal fun ThinSwitch(
     on: Boolean, modifier: Modifier = Modifier, enabled: Boolean = true,
     offTrack: Color = Am.Well, onTrack: Color = Am.AccentDeep, onThumb: Color = Am.AccentLit, onChange: (Boolean) -> Unit,
 ) {
+    if (NativeSwitch.draw?.invoke(on, enabled, onThumb, modifier, onChange) == true) return
     val thumbX by animateDpAsState(if (on) 19.5.dp else 3.5.dp, Motion.fast(), label = "switch thumb")
     val press = remember { MutableInteractionSource() }
     Box(modifier.size(47.dp, 27.dp).toggleable(value = on, interactionSource = press, indication = null, enabled = enabled, role = Role.Switch, onValueChange = onChange)) {
@@ -131,21 +147,23 @@ internal fun PanelSwitch(on: Boolean, modifier: Modifier = Modifier, onChange: (
 
 @Composable
 internal fun ColourSwatch(argb: Int, size: Dp, modifier: Modifier = Modifier, round: Boolean = false, onClick: (() -> Unit)? = null) {
-    Canvas(modifier.size(size).then(if (onClick != null) Modifier.buttonLabel(colourText(argb)).clickable(onClick = onClick) else Modifier)) {
-        val w = this.size.width
-        val inset = if (round) 0f else w * 0.095f
-        val box = androidx.compose.ui.geometry.Rect(inset, inset, w - inset, w - inset)
-        val shape = Path().apply { if (round) addOval(box) else addRoundRect(androidx.compose.ui.geometry.RoundRect(box, CornerRadius(w * 0.08f))) }
-        clipPath(shape) {
-            val cell = w / 4
-            for (r in 0 until 4) for (c in 0 until 4) {
-                drawRect(if ((r + c) % 2 == 0) Color(0xFFCCCCCC) else Color(0xFF888888), Offset(c * cell, r * cell), androidx.compose.ui.geometry.Size(cell, cell))
-            }
-            drawRect(Color(argb))
-            if (!round) drawPath(Path().apply { moveTo(0f, 0f); lineTo(inset + w * 0.27f, 0f); lineTo(0f, inset + w * 0.27f); close() }, Color.White)
+    Canvas(modifier.size(size).then(if (onClick != null) Modifier.buttonLabel(colourText(argb)).clickable(onClick = onClick) else Modifier)) { drawColourSwatch(argb, round) }
+}
+
+internal fun DrawScope.drawColourSwatch(argb: Int, round: Boolean) {
+    val w = this.size.width
+    val inset = if (round) 0f else w * 0.095f
+    val box = androidx.compose.ui.geometry.Rect(inset, inset, w - inset, w - inset)
+    val shape = Path().apply { if (round) addOval(box) else addRoundRect(androidx.compose.ui.geometry.RoundRect(box, CornerRadius(w * 0.08f))) }
+    clipPath(shape) {
+        val cell = w / 4
+        for (r in 0 until 4) for (c in 0 until 4) {
+            drawRect(if ((r + c) % 2 == 0) Color(0xFFCCCCCC) else Color(0xFF888888), Offset(c * cell, r * cell), androidx.compose.ui.geometry.Size(cell, cell))
         }
-        if (!round) drawPath(shape, Color.White, style = Stroke(w * 0.07f))
+        drawRect(Color(argb))
+        if (!round) drawPath(Path().apply { moveTo(0f, 0f); lineTo(inset + w * 0.27f, 0f); lineTo(0f, inset + w * 0.27f); close() }, Color.White)
     }
+    if (!round) drawPath(shape, Color.White, style = Stroke(w * 0.07f))
 }
 
 internal val StrokeEnds = listOf(
@@ -158,7 +176,7 @@ internal fun EndGlyph(style: String, tint: Color, size: Dp = 30.dp) {
     Canvas(Modifier.size(size)) { drawEnd(style, tint) }
 }
 
-private fun DrawScope.drawEnd(style: String, tint: Color) {
+internal fun DrawScope.drawEnd(style: String, tint: Color) {
     val r = size.minDimension * 0.2f
     val width = r / 1.5f
     val end = Offset(size.width * 0.5f, size.height / 2)

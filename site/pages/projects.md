@@ -31,7 +31,7 @@ If a project file cannot be read, its card says **Damaged — restore a version*
 Photos, videos and audio you add are, by default, **copied into the project**, so the project does not depend on your gallery. Turn this off with **Keep a copy of imported media in the project** in Settings if you want to save storage.
 
 - **Collect media into project** (project card menu) copies every file the project still reads from outside its own folder into the project. It first tries to find files that went missing.
-- **Missing media.** When a file is not on the phone any more, the app looks for it in your photo, video and audio library by its exact name and size when the project opens, and uses it if exactly one file matches. To fix it by hand, select the layer, open **Media Info** in the layer menu and choose **Swap media file**. If you export with missing files, the app warns you and leaves those layers out.
+- **Missing media.** When a file is not on the phone any more, the app looks for it in your photo, video and audio library by its exact name and size when the project opens, and uses it if exactly one file matches. To fix it by hand, select the layer, open **Media Info** in the layer menu and choose **Swap media file**. If you export with missing files, the app warns you and leaves those layers out. When more than one picture file is missing, the **Media Missing** list also has **Use one picture for all missing pictures**: pick one picture and it replaces every missing picture at once. Each missing file has its own **Replace** button, and **Don't show again** stops the list from opening.
 
 ## Backup and restore
 
@@ -45,18 +45,21 @@ In [Settings](@settings), group **Backup**:
 
 ## Importing project files
 
-You can open a project file from another app (for example a file manager) with Share or Open with. For an import button on the home screen, turn on **Show the import card in the project list**: the **Choose file** card then appears above your projects.
+The **Import project (XML, .absproj)** row at the top of your projects opens a file picker, and you can pick several files at once. On a computer, tablet or DeX you can also drag files onto the project list (or onto Assets to import assets). A short message at the bottom says what was imported, for example "3 of 4 imported", and names each file that failed and why. You can hide the row with **Show the import card in the project list** in Settings. You can also open a project file from another app (for example a file manager) with Share or Open with.
 
 | File | What you get |
 |---|---|
 | `.absproj` made by AbsentMotion | A normal project with its media |
 | A project package from another editor (`.amproj`) | Each scene becomes a **template**, and any assets stay assets |
-| A plain scene XML file | A normal project. Media links are not followed for safety, so media shows as missing unless it can be found in the gallery. |
+| A plain scene XML file | A normal project. Gallery media is found when the file was made on the same phone. Other media links are not followed for safety, so that media shows as missing unless it can be found in the gallery. |
 | An Adobe Animate file (`.fla`) | A normal project: see [Adobe Animate files](#adobe-animate-files) |
+| A Photoshop file (`.psd`, `.psb`) | A normal project: see [Photoshop files](#photoshop-files) |
+| A Lottie animation (`.json`, `.lottie`) | A normal project: see [Lottie animations](#lottie-animations) |
+| A timeline from a video editor (`.fcpxml`, `.edl`, `.otio`) | A normal project: see [Timelines from other video editors](#timelines-from-other-video-editors) |
 
 Effects that AbsentMotion has are converted. Effects it does not have stay in the file but are not drawn. A **Community bundle** shows its thumbnail, title, creator, description and tags when it is imported. After an import, a report lists only what did not come over: effects it cannot run, settings that could not be carried over, media not found and fonts not installed. When everything came over, no report is shown. Backup files (`.absbackup`) are restored from Settings, not imported here.
 
-There are limits to protect the phone. For example, a package can have at most 2000 files and 32 projects, be at most 2 GB unpacked, and a scene needs a size of at most 16384 pixels and a frame rate from 1 to 240. The app says which rule a file broke.
+There are limits to protect the phone. For example, a package can have at most 2000 files and 1000 projects, be at most 2 GB unpacked, and a scene needs a size of at most 16384 pixels and a frame rate from 1 to 240. The app says which rule a file broke.
 
 ### Projects from another editor
 
@@ -66,7 +69,7 @@ Each version of AbsentMotion converts these projects a little better, and a proj
 
 ### Adobe Animate files
 
-AbsentMotion imports `.fla` files saved by Adobe Animate or Flash CS5 and later. Open one like any other project file: with **Choose file**, Share or Open with. On a computer, use **File**, **Import Project…** or drop the file on the window; there an `.xfl` file works too, as long as the rest of its folder is next to it. On the phone, pack an XFL folder into a ZIP file and import that.
+AbsentMotion imports `.fla` files saved by Adobe Animate or Flash CS5 and later. Open one like any other project file: with **Import project (XML, .absproj)**, Share or Open with. On a computer, use **File**, **Import Project…** or drop the file on the window; there an `.xfl` file works too, as long as the rest of its folder is next to it. On the phone, pack an XFL folder into a ZIP file and import that.
 
 The file becomes one project with the stage size, frame rate and background color of the Animate file, and its scenes play one after another.
 
@@ -79,12 +82,40 @@ After the import, the report lists both, with a count for each: **Imported from 
 
 Older `.fla` files from Flash CS4 and before use another format. The app then says: "This .fla file was saved by Flash CS4 or older. Only .fla files from Flash CS5 and later can be imported."
 
+### Photoshop files
+
+Each Photoshop layer becomes a picture layer in the same place and size, and each group becomes a group. A pass-through group whose layers use blend modes is opened up instead, so its layers keep blending with the picture below. Layer masks, group masks and clipping layers are applied to the pictures. A blend mode that AbsentMotion does not have is set to Normal. Only 8-bit and 16-bit files in RGB, grayscale or CMYK are read. Empty layers are skipped, and a layer that is too big is skipped too. If a file cannot be read, the app says why. The report lists what was skipped or changed.
+
+In the editor, **Add**, **Media** accepts the same files and adds the Photoshop file as one group in the open project, at the playhead.
+
+### Lottie animations
+
+A Lottie animation (`.json` or `.lottie`) becomes a project with layers for its shapes, pictures, text and precompositions. Markers come over. An expression keeps its value at the first frame. Effects, masks, track mattes and some shape features (trim paths, repeaters, rounded corners, merge, gradients with more than two colors) are skipped. A file over 64 MB is refused. The report lists what was skipped.
+
+In the editor, **Add**, **Media** adds a Lottie file as one group in the open project, at the playhead.
+
+### Timelines from other video editors
+
+Final Cut Pro (`.fcpxml`), edit decision lists (`.edl`) and OpenTimelineIO (`.otio`) files become a project with one layer for each clip: video and picture clips, audio clips and titles. Cross dissolves, speed changes and markers come over too. The clips point to the media files by their paths. A file that is not found on the device shows as missing: see [Media files](#media-files). Effects, color grades, plugins, compound and multicam clips, generators, speed ramps and transitions other than dissolves are not imported, and a timeline can have at most 5,000 clips. DaVinci Resolve project files (`.drp`, `.drt`) cannot be opened. In Resolve, use **File**, **Export**, **Timeline**, pick FCPXML and import that file.
+
+## Editing between devices
+
+On Android and on computers you can edit a project from the other device. Both devices need to be on the same Wi-Fi.
+
+1. On the computer, open the project and choose **File**, **Edit from phone**, above Quit. A window shows a QR code and a code to type.
+2. On the phone, open **Import link or QR code** on Home and choose **Edit computer project**. Tap **Scan a code** and scan the QR code, or tap **Type a code** and type the code. A computer that you paired before is listed with **Connect**.
+3. The phone shows the project. Only one device edits at a time. The other shows a banner such as "name is editing", with **Take control** (on the computer) or **Take back control** (on the phone) and **Leave**. The device that edits has **Hand over** and **Leave**.
+
+If the connection drops, the phone says it is reconnecting and tries again. **Turn off** in the computer's window switches the feature off.
+
+In [Settings](@settings), **Editing between devices** lists the paired devices with **Remove**. On a computer it also has **Remember a pairing for**: 1 hour, 24 hours, 7 days or until you remove it.
+
 ## File formats and where things are
 
 - A project is one XML text file. Media sit beside it in the project's private folder.
 - An `.absproj` is a ZIP: `project.xml`, a `manifest.json` and the media files under `media/`. 3D models keep their files in a folder. A Community bundle also has its details in `manifest.json` and its thumbnail in `community/`.
 - An `.absbackup` is a ZIP with every project, preset, template, font and media file.
-- **Private app storage** (removed when you uninstall): projects and their thumbnails, version history, kept media, templates, presets, color palettes, crash drafts, crash logs, imported fonts, the caption model, preview copies and AI results.
+- **Private app storage** (removed when you uninstall): projects and their thumbnails, version history, kept media, templates, presets, color palettes, crash drafts, crash logs, imported fonts, the caption model, video proxies and AI results.
 - **Shared storage** (stays when you uninstall): Movies/AbsentMotion (videos), Pictures/AbsentMotion (GIFs, still frames, image sequences and palette pictures), Music/AbsentMotion (audio exports), Documents/AbsentMotion (`.absproj`, XML, backups and palette files) and DCIM/AbsentMotion (photos and videos from the in-app camera).
 
 AbsentMotion does not use the broad "all files" permission: it saves through Android's media storage.

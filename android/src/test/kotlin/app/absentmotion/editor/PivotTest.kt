@@ -103,6 +103,14 @@ class PivotTest {
         assertSamePicture(s, out, 1, (0..1000 step 50).toList(), 0.6f)
     }
 
+    @Test fun aBouncingLocationIsNotSplitIntoTwoBounces() {
+        val bounce = XmlNode("location", children = listOf(XmlNode("kf", linkedMapOf("t" to "0", "v" to "0,0,0")), XmlNode("kf", linkedMapOf("t" to "1", "v" to "100,0,0", "e" to "bounce 0.4 0.5"))))
+        val s = sceneOf(layer(1, bounce, prop("rotation", 0f to "0", 0.5f to "40", 1f to "90")))
+        val keys = s.withPivotMoved(1, 0, 10f, 10f).layer(1)!!.node.child("transform")!!.child("location")!!.keyframes
+        assertEquals(listOf(0f, 1f), keys.map { it.t })
+        assertEquals("bounce 0.4 0.5", keys.last().e)
+    }
+
     @Test fun anAnimatedScaleNeedsOnlyItsTwoKeysAndKeepsEveryFrame() {
         val s = sceneOf(layer(1, prop("location", 0f to "100,50,0"), prop("rotation", 0f to "35"), prop("scale", 0f to "1,1", 1f to "3,2")))
         val out = s.withPivotMoved(1, 250, -20f, 14f)
@@ -115,6 +123,26 @@ class PivotTest {
         val out = s.withPivotMoved(1, 500, 10f, -20f)
         assertTrue(locationTimes(out, 1).isEmpty())
         assertSamePicture(s, out, 1, frames)
+    }
+
+    @Test fun aStillPositionGetsOneShiftWhenThatKeepsTheLayerInPlace() {
+        val s = sceneOf(layer(1, prop("location", 0f to "100,50,0"), prop("rotation", 0f to "30", 1f to "30.2"), prop("scale", 0f to "2,1")))
+        val out = s.withPivotMoved(1, 500, 6f, -4f)
+        assertEquals(listOf(6f, -4f), out.layer(1)!!.pivot.take(2))
+        assertTrue(locationTimes(out, 1).isEmpty())
+        assertSamePicture(s, out, 1, listOf(500))
+        assertSamePicture(s, out, 1, frames, 0.1f)
+    }
+
+    @Test fun aLayerOnAPathUnderATurningParentKeepsAPlainLocation() {
+        val onPath = shapeNode(id = 2, start = 0, end = 1000, parent = 3, children = listOf(
+            XmlNode("transform", children = listOf(prop("location", 0f to "10,0,0"))),
+            XmlNode("effect", linkedMapOf("id" to "absent.movealongpath")),
+        ))
+        val s = sceneOf(layer(1, prop("location", 0f to "200,200,0")), layer(3, prop("location", 0f to "0,0,0"), prop("rotation", 0f to "0", 1f to "90")), onPath)
+        val out = s.withPivotMoved(2, 500, 6f, -4f)
+        assertTrue(locationTimes(out, 2).isEmpty())
+        assertTrue(out.layer(2)!!.node.children.first { it.name == "effect" }.children.any { it["name"] == "offset" && it.isKeyframed })
     }
 
     @Test fun aPivotWithNonFiniteKeyframesIsEditedWithoutThrowing() {

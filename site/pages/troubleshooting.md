@@ -11,7 +11,7 @@ Android closes apps that use too much memory. This is most likely with 4K video,
 1. Open AbsentMotion again. If it shows **AbsentMotion closed unexpectedly**, tap **Restore** to get your last edits back.
 2. Close other apps, and try the project again.
 3. Lower **Preview Quality** to Half or Quarter in the preview strip or in Settings.
-4. Switch on **Use preview copies of large videos** in Settings (it is on by default).
+4. Switch on **Make proxies of large videos** in Settings (it is on by default), or use **Create proxy** in a video clip's menu.
 5. Export at a lower resolution, or split a very long project.
 
 Settings, **Crash logs** shows what happened in one sentence for each crash. **Copy** copies it so you can send it with a bug report on [GitHub](@issues). Nothing is sent automatically.
@@ -52,7 +52,7 @@ The export keeps running when you switch to another app, and a notification show
 ## Storage is full
 
 - Delete unused projects from the home screen and old exports from Movies/AbsentMotion.
-- **Clear preview copies** in Settings frees up to 2 GB.
+- **Delete proxies** in Settings frees up to 2 GB.
 - Backups in Documents/AbsentMotion can be large: copy them to a computer and delete them from the phone.
 - If saving fails, the app says so. Free space and carry on.
 
@@ -60,7 +60,7 @@ The export keeps running when you switch to another app, and a notification show
 
 - Lower **Preview Quality**.
 - Use the **Fast Blur** option in the preview strip.
-- Large photos and videos are heavy. Use preview copies for video, and shrink very large photos before adding them.
+- Large photos and videos are heavy. Use proxies for video, and shrink very large photos before adding them.
 - Many layers with effects add up. Hide layers you are not working on (tap the eye).
 
 ## An update does not install on a Samsung phone
@@ -77,7 +77,7 @@ The project uses a font that is not on this phone. Open the project and tap **Do
 
 ## Questions
 
-**Is it really free?** Yes. There is no subscription, no account, no watermark and no advertising. It is open source under the GNU General Public License v3.0.
+**Is it really free?** Yes. There is no subscription, no account, no watermark and no advertising. It is open source under the Apache License 2.0.
 
 **Does it need the internet?** No. Only optional things use it: downloading a Google Font, downloading the caption model once, and the optional update check. See [Privacy](@privacy).
 
@@ -89,7 +89,7 @@ The project uses a font that is not on this phone. Open the project and tap **Do
 
 **Is there a computer version?** Yes, from version 5.0, for Mac, Windows and Linux computers. The phone app still comes first. See [AbsentMotion on your computer](@requirements#absentmotion-on-your-computer).
 
-**Which languages are there?** English, Indonesian, Hindi, Portuguese (Brazil), Spanish (Latin America), Spanish (Spain), Filipino, Vietnamese, Thai, Malay, Arabic, Persian, Urdu, Turkish, Russian, Bengali and Japanese. Change it in Settings.
+**Which languages are there?** The app has 31 languages. The list is in [Settings](@settings#language), where you also change the language.
 
 **How do I report a problem or ask for a feature?** Open an issue on [GitHub](@issues). Please do not include private information in it.
 

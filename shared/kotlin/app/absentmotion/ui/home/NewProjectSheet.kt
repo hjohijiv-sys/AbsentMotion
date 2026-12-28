@@ -1,12 +1,16 @@
 package app.absentmotion.ui.home
 
+import app.absentmotion.ui.editor.panels.textScale
 import app.absentmotion.platform.BackHandler
+import app.absentmotion.ui.AppDialog
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -35,8 +39,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import app.absentmotion.platform.PlatformFeatures
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.TextButton
 import app.absentmotion.library.SavedSize
 import app.absentmotion.library.SavedSizes
 import androidx.compose.foundation.layout.Arrangement
@@ -111,13 +113,21 @@ import kotlinx.coroutines.withContext
 import app.absentmotion.library.NewProjectChoice
 import app.absentmotion.library.ProjectStore
 import app.absentmotion.model.Scene
+import app.absentmotion.model.withTracksTimeline
 import app.absentmotion.ui.theme.Am
+import app.absentmotion.ui.adaptive.AdaptiveWindow
+import app.absentmotion.ui.adaptive.LocalAdaptiveSpace
+import app.absentmotion.ui.adaptive.scrimTap
+import app.absentmotion.ui.theme.LocalPresence
 import app.absentmotion.ui.theme.presence
 import app.absentmotion.ui.theme.presenceScrim
+import app.absentmotion.ui.theme.withUiFont
 import kotlin.math.roundToInt
 import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import app.absentmotion.R
+import app.absentmotion.ui.editor.panels.DoubleTapToType
+import app.absentmotion.ui.HoldName
 
 private val Ink get() = Am.HomeInk
 private val DimText get() = Am.HomeDim
@@ -162,12 +172,16 @@ internal class Form(saved: NewProjectChoice, val titles: List<String>, val names
     var linked by mutableStateOf(false)
     var fps by mutableIntStateOf(saved.fps)
     var background by mutableIntStateOf(saved.background)
+    var tracks by mutableStateOf(saved.tracks)
     var picked by mutableStateOf<SavedSize?>(null)
+    var image by mutableStateOf<app.absentmotion.platform.Uri?>(null)
+    var addImage by mutableStateOf(true)
     private var ratio = 1f
+    private var fit by mutableStateOf<Pair<Int, Int>?>(null)
 
     val size: Pair<Int, Int>
         get() {
-            if (aspect == CUSTOM) return side(customW) to side(customH)
+            if (aspect == CUSTOM) return fit ?: (side(customW) to side(customH))
             val (a, b) = Aspects.firstOrNull { it.key == aspect }?.let { it.w to it.h } ?: (1 to 1)
             val long = ((resolution * maxOf(a, b) / minOf(a, b).toDouble()) / 2).roundToInt() * 2
             return if (a >= b) long to resolution else resolution to long
@@ -181,18 +195,29 @@ internal class Form(saved: NewProjectChoice, val titles: List<String>, val names
 
     fun editWidth(text: String) {
         customW = text.filter(Char::isDigit).take(4)
-        if (linked) customW.toIntOrNull()?.let { customH = (it / ratio).roundToInt().coerceIn(MIN_SIDE, MAX_SIDE).toString() }
+        fit = if (linked) customW.toIntOrNull()?.let { linkedSides(it.toFloat(), it / ratio) } else null
+        fit?.let { customH = it.second.toString() }
     }
 
     fun editHeight(text: String) {
         customH = text.filter(Char::isDigit).take(4)
-        if (linked) customH.toIntOrNull()?.let { customW = (it * ratio).roundToInt().coerceIn(MIN_SIDE, MAX_SIDE).toString() }
+        fit = if (linked) customH.toIntOrNull()?.let { linkedSides(it * ratio, it.toFloat()) } else null
+        fit?.let { customW = it.first.toString() }
     }
 
     fun pick(w: Int, h: Int) {
+        fit = null
         customW = w.toString()
         customH = h.toString()
         if (linked) ratio = w.toFloat() / h
+    }
+
+    fun fromImage(uri: app.absentmotion.platform.Uri, w: Int, h: Int) {
+        val scale = minOf(1f, MAX_SIDE.toFloat() / maxOf(w, h))
+        aspect = CUSTOM
+        pick((w * scale).roundToInt().coerceIn(MIN_SIDE, MAX_SIDE), (h * scale).roundToInt().coerceIn(MIN_SIDE, MAX_SIDE))
+        picked = null
+        image = uri
     }
 
     fun pick(size: SavedSize) {
@@ -205,25 +230,33 @@ internal class Form(saved: NewProjectChoice, val titles: List<String>, val names
 
     fun toggleLink() {
         linked = !linked
+        fit = null
         if (linked) ratio = side(customW).toFloat() / side(customH)
     }
 
     fun commitSides() {
+        fit?.let { (w, h) -> customW = w.toString(); customH = h.toString() }
+        fit = null
         customW = side(customW).toString()
         customH = side(customH).toString()
     }
 
-    fun choice() = NewProjectChoice(aspect, resolution, side(customW), side(customH), fps, background)
+    fun choice() = (fit ?: (side(customW) to side(customH))).let { (w, h) -> NewProjectChoice(aspect, resolution, w, h, fps, background, tracks) }
 
     fun scene(): Scene {
         val (w, h) = size
         val title = name.trim().ifEmpty { names.of(element, titles) }
-        val scene = Scene.create(title, w, h, fps, if (element) 0 else background)
+        val scene = Scene.create(title, w, h, fps, if (element) 0 else background).withTracksTimeline(tracks)
         return if (element) Scene(scene.node.with("type", "element")) else scene
     }
 }
 
 internal fun side(text: String) = text.toIntOrNull()?.coerceIn(MIN_SIDE, MAX_SIDE) ?: MIN_SIDE
+
+internal fun linkedSides(w: Float, h: Float): Pair<Int, Int> {
+    val k = if (w > 0f && h > 0f) minOf(MAX_SIDE / maxOf(w, h), maxOf(1f, MIN_SIDE / minOf(w, h))) else 1f
+    return (w * k).roundToInt().coerceIn(MIN_SIDE, MAX_SIDE) to (h * k).roundToInt().coerceIn(MIN_SIDE, MAX_SIDE)
+}
 
 internal fun tileFrame(width: Int, height: Int): Pair<Float, Float> {
     val ratio = maxOf(width, height).toFloat() / minOf(width, height).coerceAtLeast(1)
@@ -289,34 +322,41 @@ fun NewProjectSheet(
     val scope = rememberCoroutineScope()
     var creating by remember { mutableStateOf(false) }
     val card = app.absentmotion.ui.editor.LocalTablet.current
-    Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().presenceScrim(Color.Black.copy(alpha = 0.7f)).pointerInput(Unit) { detectTapGestures { } })
-        BoxWithConstraints(
-            if (card) Modifier.align(Alignment.Center).windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.ime)).padding(24.dp).widthIn(max = 480.dp).presence(scaleFrom = 0.96f)
-            else Modifier.align(Alignment.BottomCenter).widthIn(max = 480.dp).presence(slide = 1f, fade = false),
-        ) {
-            val density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density * minOf(1f, maxWidth / SheetWidth), density.fontScale)) {
-                SheetBody(form, settings, card, onClose, onCreate = create@{
-                    if (creating) return@create
-                    creating = true
-                    settings.newProject = form.choice()
-                    val scene = form.scene()
-                    scope.launch {
-                        val id = try {
-                            withContext(Dispatchers.IO) { store.create(scene) }
-                        } catch (e: kotlinx.coroutines.CancellationException) {
-                            creating = false
-                            throw e
-                        } catch (e: Exception) {
-                            Toast.makeText(context, context.getString(R.string.home_create_project_failed), Toast.LENGTH_LONG).show()
-                            creating = false
-                            return@launch
-                        }
-                        onClose()
-                        onOpen(id)
-                    }
-                })
+    val create: () -> Unit = create@{
+        if (creating) return@create
+        creating = true
+        settings.newProject = form.choice()
+        val scene = form.scene()
+        val startImage = form.image?.takeIf { form.addImage && !form.element && form.aspect == CUSTOM }
+        scope.launch {
+            val id = try {
+                withContext(Dispatchers.IO) { store.create(scene).also { store.folders.made(it, initialElement) } }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                creating = false
+                throw e
+            } catch (e: Exception) {
+                Toast.makeText(context, context.getString(R.string.home_create_project_failed), Toast.LENGTH_LONG).show()
+                creating = false
+                return@launch
+            }
+            app.absentmotion.ui.editor.StartMedia.uri = startImage
+            onClose()
+            onOpen(id)
+        }
+    }
+    val presence = LocalPresence.current
+    val dismiss = { if (presence?.leaving != true) onClose() }
+    app.absentmotion.ui.editor.panels.NativeOverlayLayer {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().presenceScrim(Color.Black.copy(alpha = 0.7f)).scrimTap(dismiss))
+            BoxWithConstraints(
+                if (card) Modifier.align(Alignment.Center).windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.ime)).padding(24.dp).widthIn(max = 420.dp).presence(scaleFrom = 0.96f)
+                else Modifier.align(Alignment.BottomCenter).widthIn(max = 420.dp).presence(slide = 1f, fade = false),
+            ) {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density * minOf(1f, maxWidth / SheetWidth), density.fontScale)) {
+                    SheetBody(form, settings, card, onClose, create)
+                }
             }
         }
     }
@@ -324,29 +364,84 @@ fun NewProjectSheet(
 
 @Composable
 private fun SheetBody(form: Form, settings: AppSettings, card: Boolean, onClose: () -> Unit, onCreate: () -> Unit) {
+    val wide = LocalAdaptiveSpace.current?.wide == true
+    val pinned = card && HomeChrome.systemBar
     Column(
-        if (card) Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Am.SheetBg).verticalScroll(rememberScrollState())
+        if (card) Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Am.SheetBg)
+            .then(if (pinned) Modifier else Modifier.verticalScroll(rememberScrollState()))
         else Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(Am.SheetBg)
             .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime)).verticalScroll(rememberScrollState()),
     ) {
-        if (card) Row(Modifier.padding(start = 20.dp, top = 12.dp).height(48.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (card) Row(Modifier.fillMaxWidth().padding(start = 20.dp, top = 12.dp, end = 32.dp).height(48.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onClose), contentAlignment = Alignment.Center) {
                 Icon(HomeIcons.Close, stringResource(R.string.cancel), Modifier.size(22.dp), tint = Am.Navy)
+                HoldName(stringResource(R.string.cancel))
             }
-            Text(stringResource(R.string.home_new_project), Modifier.padding(start = 4.dp), color = Am.Navy, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(stringResource(R.string.home_new_project), Modifier.padding(start = 4.dp).weight(1f), color = Am.Navy, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            TimelineChoice(form)
         }
+        if (pinned) Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { ProjectFields(form, settings, card) }
+        else ProjectFields(form, settings, card)
+        Spacer(Modifier.height(12.dp))
+        AccentPill(stringResource(if (form.element) R.string.newproject_create_asset else R.string.newproject_create_project), Modifier.padding(horizontal = 32.dp).fillMaxWidth(), onClick = onCreate)
+        Spacer(Modifier.height(if (card) 32.dp else 28.dp))
+        if (!card) {
+            Box(Modifier.fillMaxWidth().height(60.dp)) {
+                TimelineChoice(form, Modifier.align(Alignment.CenterStart).padding(start = 32.dp))
+                Box(
+                    Modifier.align(Alignment.Center).size(60.dp).clickable(onClick = onClose),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(HomeIcons.Close, stringResource(R.string.cancel), Modifier.size(24.dp), tint = Am.Navy)
+                    HoldName(stringResource(R.string.cancel))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TimelineChoice(form: Form, modifier: Modifier = Modifier) {
+    Column(modifier.width(124.dp)) {
+        Text(stringResource(R.string.timeline_style), color = DimText, fontSize = 10.sp, lineHeight = 13.sp, maxLines = 1)
+        Row(Modifier.fillMaxWidth().height(32.dp).clip(FieldShape).background(Am.Card).selectableGroup()) {
+            for (tracks in listOf(false, true)) {
+                val on = form.tracks == tracks
+                Box(
+                    Modifier.weight(1f).fillMaxHeight().background(if (on) Am.Navy else Color.Transparent, FieldShape)
+                        .selectable(selected = on, role = Role.RadioButton) { form.tracks = tracks }.padding(horizontal = 4.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(stringResource(if (tracks) R.string.timeline_style_tracks else R.string.timeline_style_layers), color = if (on) Am.OnNavyAccent else Am.Navy, maxLines = 1,
+                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(8.sp, 13.sp, 0.5.sp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.ProjectFields(form: Form, settings: AppSettings, card: Boolean) {
+    var savedPages by remember { mutableStateOf(emptyList<List<SavedSize>>()) }
+    val pages = if (PlatformFeatures.desktop) null else rememberPagerState { 1 + savedPages.size }
+    val identity: @Composable ColumnScope.() -> Unit = {
         Spacer(Modifier.height(if (card) 12.dp else 30.dp))
         TypeToggle(form)
         Spacer(Modifier.height(35.dp))
         NameField(form)
         Spacer(Modifier.height(10.dp))
-        val pages = if (PlatformFeatures.desktop) null else rememberPagerState { if (settings.savedSizes.isEmpty()) 1 else 2 }
-        if (pages == null) AspectRow(form) else HorizontalPager(pages, Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.Top) { page ->
-            if (page == 0) AspectRow(form) else SavedPage(form, settings)
+        if (pages == null) AspectRow(form) else BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val chunks = savedPagesFor(settings.savedSizes, maxWidth)
+            androidx.compose.runtime.SideEffect { if (savedPages != chunks) savedPages = chunks }
+            HorizontalPager(pages, Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.Top, flingBehavior = androidx.compose.foundation.pager.PagerDefaults.flingBehavior(pages, snapPositionalThreshold = 0.25f)) { page ->
+                if (page == 0) AspectRow(form) else SavedPage(form, settings, chunks.getOrElse(page - 1) { emptyList() })
+            }
         }
         Row(Modifier.fillMaxWidth().height(16.dp), Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
-            if (pages != null && pages.pageCount > 1) repeat(2) { Box(Modifier.size(4.dp).background(if (pages.currentPage == it) Am.Navy else Am.HomeFaint, CircleShape)) }
+            if (pages != null && pages.pageCount > 1) repeat(pages.pageCount) { Box(Modifier.size(4.dp).background(if (pages.currentPage == it) Am.Navy else Am.HomeFaint, CircleShape)) }
         }
+    }
+    val dimensions: @Composable ColumnScope.() -> Unit = {
         SizeRow(form)
         AnimatedVisibility(form.aspect == CUSTOM, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
             val scope = rememberCoroutineScope()
@@ -362,47 +457,39 @@ private fun SheetBody(form: Form, settings: AppSettings, card: Boolean, onClose:
         Spacer(Modifier.height(16.dp))
         FormRow(stringResource(R.string.newproject_background)) { BackgroundField(form) }
         Spacer(Modifier.height(16.dp))
-        if (card) {
-            Spacer(Modifier.height(12.dp))
-            AccentPill(stringResource(if (form.element) R.string.newproject_create_asset else R.string.newproject_create_project), Modifier.padding(horizontal = 32.dp).fillMaxWidth(), onClick = onCreate)
-            Spacer(Modifier.height(32.dp))
-            return@Column
+    }
+    if (LocalAdaptiveSpace.current?.wide == true) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+            Column(Modifier.weight(1f), content = identity)
+            Column(Modifier.weight(1f), content = dimensions)
         }
-        Row(Modifier.padding(horizontal = 32.dp).fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            Box(Modifier.height(48.dp).clickable(onClick = onCreate), contentAlignment = Alignment.Center) {
-                Text(stringResource(if (form.element) R.string.newproject_create_asset else R.string.newproject_create_project), color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-            }
-        }
-        Spacer(Modifier.height(52.dp))
-        Box(
-            Modifier.align(Alignment.CenterHorizontally).size(60.dp).clickable(onClick = onClose),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(HomeIcons.Close, stringResource(R.string.cancel), Modifier.size(24.dp), tint = Am.Navy)
-        }
+    } else {
+        identity()
+        dimensions()
     }
 }
 
 @Composable
 private fun TypeToggle(form: Form) {
-    Row(
-        Modifier.padding(horizontal = 32.dp).fillMaxWidth().height(44.dp).background(Am.Card, FieldShape).padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Segment(stringResource(R.string.newproject_segment_project), !form.element, Modifier.weight(1f)) { form.switchType(false) }
-        Segment(stringResource(R.string.newproject_segment_asset), form.element, Modifier.weight(1f)) { form.switchType(true) }
+    val shift by androidx.compose.animation.core.animateFloatAsState(if (form.element) 1f else 0f, androidx.compose.animation.core.tween(220), label = "type")
+    BoxWithConstraints(Modifier.padding(horizontal = 32.dp).fillMaxWidth().height(44.dp).background(Am.Card, FieldShape).padding(3.dp)) {
+        val gap = 6.dp
+        val half = (maxWidth - gap) / 2
+        Box(Modifier.offset(x = (half + gap) * shift).width(half).fillMaxHeight().shadow(3.dp, FieldShape).background(Am.Navy, FieldShape))
+        Row(Modifier.fillMaxSize().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+            Segment(stringResource(R.string.newproject_segment_project), 1f - shift, !form.element, Modifier.weight(1f)) { form.switchType(false) }
+            Segment(stringResource(R.string.newproject_segment_asset), shift, form.element, Modifier.weight(1f)) { form.switchType(true) }
+        }
     }
 }
 
 @Composable
-private fun Segment(text: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+private fun Segment(text: String, selected: Float, chosen: Boolean, modifier: Modifier, onClick: () -> Unit) {
     Box(
-        modifier.fillMaxHeight()
-            .then(if (selected) Modifier.shadow(3.dp, FieldShape).background(Am.Navy, FieldShape) else Modifier)
-            .clip(FieldShape).clickable(onClick = onClick),
+        modifier.fillMaxHeight().clip(FieldShape).selectable(selected = chosen, role = androidx.compose.ui.semantics.Role.Tab, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = if (selected) Am.OnNavyAccent else Am.Navy, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        Text(text, color = androidx.compose.ui.graphics.lerp(Am.Navy, Am.OnNavyAccent, selected), fontSize = 15.sp, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -412,7 +499,7 @@ private fun NameField(form: Form) {
         BasicTextField(
             form.name, { form.name = it },
             Modifier.align(Alignment.CenterStart).fillMaxWidth().padding(start = 4.dp, end = 40.dp),
-            textStyle = TextStyle(color = Ink, fontSize = 16.sp), singleLine = true, cursorBrush = SolidColor(Am.Navy),
+            textStyle = TextStyle(color = Ink, fontSize = 16.sp).withUiFont(), singleLine = true, cursorBrush = SolidColor(Am.Navy),
         )
         Box(Modifier.align(Alignment.TopStart).offset(y = 31.dp).padding(horizontal = 4.dp).fillMaxWidth().height(1.dp).background(Am.HomeMid))
         Box(
@@ -420,28 +507,30 @@ private fun NameField(form: Form) {
             contentAlignment = Alignment.Center,
         ) {
             Icon(HomeIcons.ClearCircle, stringResource(R.string.newproject_clear_title), Modifier.size(24.dp), tint = Ink)
+            HoldName(stringResource(R.string.newproject_clear_title))
         }
     }
 }
 
 @Composable
 private fun AspectRow(form: Form) {
-    Row(Modifier.padding(start = 27.dp).height(56.dp)) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).height(56.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
         Aspects.forEach { a ->
             AspectButton(a.boxW, a.boxH, form.aspect == a.key, onClick = { form.aspect = a.key }) {
                 Text(a.key, Modifier.wrapContentWidth(unbounded = true), color = if (form.aspect == a.key) Am.OnAccent else Am.Navy, fontSize = 10.sp, maxLines = 1, softWrap = false)
             }
         }
         val custom = form.aspect == CUSTOM
-        AspectButton(31.dp, 31.dp, custom, onClick = { form.aspect = CUSTOM }) {
+        AspectButton(31.dp, 31.dp, custom, stringResource(R.string.newproject_custom_aspect), onClick = { form.aspect = CUSTOM }) {
             Icon(HomeIcons.Pencil, stringResource(R.string.newproject_custom_aspect), Modifier.size(16.dp), tint = if (custom) Am.OnAccent else Am.HomeDim)
         }
     }
 }
 
 @Composable
-private fun AspectButton(w: Dp, h: Dp, selected: Boolean, onClick: () -> Unit, content: @Composable BoxScope.() -> Unit) {
-    Box(Modifier.height(56.dp).clickable(onClick = onClick).padding(horizontal = 9.25.dp), contentAlignment = Alignment.Center) {
+private fun AspectButton(w: Dp, h: Dp, selected: Boolean, name: String = "", onClick: () -> Unit, content: @Composable BoxScope.() -> Unit) {
+    Box(Modifier.height(56.dp).clickable(onClick = onClick).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
+        HoldName(name)
         Box(Modifier.size(w, h).frameLook(selected), contentAlignment = Alignment.Center, content = content)
     }
 }
@@ -454,10 +543,35 @@ private fun Modifier.frameLook(selected: Boolean): Modifier = if (selected) {
 }
 
 @Composable
-private fun SavedPage(form: Form, settings: AppSettings) {
+private fun savedPagesFor(sizes: List<SavedSize>, width: Dp): List<List<SavedSize>> {
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(sizes, width, density) {
+        val room = width - 45.dp
+        val name = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        val label = TextStyle(fontSize = 11.sp)
+        val pages = mutableListOf<MutableList<SavedSize>>()
+        var used = 0.dp
+        sizes.forEach { size ->
+            val text = with(density) { maxOf(measurer.measure(size.name, name).size.width, measurer.measure(size.label, label).size.width).toDp() }
+            val tile = 24.5.dp + tileFrame(size.width, size.height).first.dp + 8.dp + minOf(text, 104.dp)
+            if (pages.isEmpty() || used + tile > room) {
+                pages += mutableListOf(size)
+                used = tile
+            } else {
+                pages.last() += size
+                used += tile
+            }
+        }
+        pages
+    }
+}
+
+@Composable
+private fun SavedPage(form: Form, settings: AppSettings, sizes: List<SavedSize>) {
     var renaming by remember { mutableStateOf<SavedSize?>(null) }
-    Row(Modifier.fillMaxSize().horizontalScroll(rememberScrollState()).padding(start = 27.dp, end = 18.dp)) {
-        settings.savedSizes.forEach { size ->
+    Row(Modifier.fillMaxSize().padding(start = 27.dp, end = 18.dp)) {
+        sizes.forEach { size ->
             SavedTile(size, form.shows(size), settings.vibration, { form.pick(size) }, { renaming = size }) {
                 settings.savedSizes = SavedSizes.without(settings.savedSizes, size)
             }
@@ -555,15 +669,15 @@ private fun Modifier.corners(color: Color): Modifier = drawBehind {
 
 @Composable
 private fun FormRow(label: String, details: List<String> = emptyList(), field: @Composable () -> Unit) {
-    Row(Modifier.padding(horizontal = 32.dp).fillMaxWidth().heightIn(min = 45.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.padding(horizontal = 32.dp).fillMaxWidth().heightIn(min = 45.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(
-            Modifier.width(140.dp).align(if (details.isEmpty()) Alignment.CenterVertically else Alignment.Top)
+            Modifier.weight(0.45f).align(if (details.isEmpty()) Alignment.CenterVertically else Alignment.Top)
                 .wrapContentHeight(Alignment.Top, unbounded = true),
         ) {
             Text(label, color = Am.Navy, fontSize = 16.sp, lineHeight = 22.sp)
             details.forEach { Text(it, color = DimText, fontSize = 10.sp, lineHeight = 13.sp) }
         }
-        Box(Modifier.width(180.dp).height(45.dp)) { field() }
+        Box(Modifier.weight(0.55f).height(45.dp)) { field() }
     }
 }
 
@@ -586,7 +700,7 @@ private fun ResolutionField(form: Form) {
 
 @Composable
 private fun FrameRateField(form: Form) {
-    DropdownField("${form.fps} fps") { close ->
+    DropdownField("${form.fps} fps", selected = FrameRates.indexOf(form.fps)) { close ->
         FrameRates.forEachIndexed { i, rate ->
             PickRow("$rate fps", divider = i < FrameRates.lastIndex) { form.fps = rate; close() }
         }
@@ -596,7 +710,7 @@ private fun FrameRateField(form: Form) {
 @Composable
 private fun BackgroundField(form: Form) {
     val shown = if (form.element) Backgrounds.last() else Backgrounds.firstOrNull { it.argb == form.background } ?: Backgrounds.last()
-    DropdownField(stringResource(shown.name), enabled = !form.element, swatch = shown.argb) { close ->
+    DropdownField(stringResource(shown.name), enabled = !form.element, swatch = shown.argb, selected = Backgrounds.indexOf(shown)) { close ->
         Backgrounds.forEachIndexed { i, choice ->
             PickRow(stringResource(choice.name), swatch = choice.argb, divider = i < Backgrounds.lastIndex) { form.background = choice.argb; close() }
         }
@@ -608,9 +722,12 @@ private fun DropdownField(
     text: String,
     enabled: Boolean = true,
     swatch: Int? = null,
+    selected: Int = -1,
     menu: @Composable ColumnScope.(close: () -> Unit) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
+    val density = LocalDensity.current
+    val scroll = remember(open) { androidx.compose.foundation.ScrollState(with(density) { (selected * 49 - 141).dp.coerceAtLeast(0.dp).roundToPx() }) }
     Box(Modifier.fillMaxSize().alpha(if (enabled) 1f else 0.35f)) {
         Row(
             Modifier.fillMaxSize().clip(FieldShape).background(Am.Card).clickable(enabled = enabled) { open = true }
@@ -621,10 +738,10 @@ private fun DropdownField(
                 Swatch(swatch)
                 Spacer(Modifier.width(8.dp))
             }
-            Text(text, Modifier.weight(1f), color = Am.HomeInk, fontSize = 16.sp, maxLines = 1)
+            Text(text, Modifier.weight(1f), color = Am.HomeInk, maxLines = 1, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(9.sp, 16.sp, 0.5.sp))
             Icon(HomeIcons.ChevronDown, null, Modifier.size(24.dp), tint = Am.HomeInk)
         }
-        RefMenu(open, { open = false }, ListColor, FieldShape, Modifier.width(180.dp), maxHeight = 330.dp) { menu { open = false } }
+        RefMenu(open, { open = false }, ListColor, FieldShape, Modifier.width(180.dp), maxHeight = 330.dp, scroll = scroll) { menu { open = false } }
     }
 }
 
@@ -659,6 +776,7 @@ private fun CustomSize(form: Form) {
             Box(Modifier.size(27.dp).border(1.dp, tint, CircleShape), contentAlignment = Alignment.Center) {
                 Icon(HomeIcons.Link, stringResource(R.string.newproject_link), Modifier.size(20.dp), tint = tint)
             }
+            HoldName(stringResource(R.string.newproject_link))
         }
         NumberField(form.customH, form::editHeight, form::commitSides, Modifier.width(68.dp))
     }
@@ -666,30 +784,31 @@ private fun CustomSize(form: Form) {
 
 @Composable
 private fun NumberField(value: String, onChange: (String) -> Unit, onLeave: () -> Unit, modifier: Modifier) {
-    BasicTextField(
-        value, onChange,
-        modifier.fillMaxHeight().clip(FieldShape).background(Am.Card).onFocusChanged { if (!it.isFocused) onLeave() },
-        textStyle = TextStyle(color = Am.HomeInk, fontSize = 16.sp, textAlign = TextAlign.Center),
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        cursorBrush = SolidColor(Am.Navy),
-        decorationBox = { inner -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { inner() } },
-    )
+    DoubleTapToType(value, onChange, modifier.fillMaxHeight()) { gate, typed, onTyped ->
+        BasicTextField(
+            typed, onTyped,
+            gate.clip(FieldShape).background(Am.Card).onFocusChanged { if (!it.isFocused) onLeave() },
+            textStyle = TextStyle(color = Am.HomeInk, fontSize = 16.sp, textAlign = TextAlign.Center).withUiFont(),
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            cursorBrush = SolidColor(Am.Navy),
+            decorationBox = { inner -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { inner() } },
+        )
+    }
 }
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun SavedSizeStrip(form: Form, settings: AppSettings, chips: Boolean, onSaved: () -> Unit) {
+internal fun SavedSizeStrip(form: Form, settings: AppSettings, chips: Boolean, onSaved: () -> Unit) {
     var naming by remember { mutableStateOf<Pair<SavedSize?, String>?>(null) }
     Row(
         Modifier.padding(top = 12.dp).fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 32.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(
-            Modifier.height(44.dp).clip(FieldShape).border(1.dp, Am.Navy, FieldShape).clickable {
+            Modifier.height(44.dp * textScale).clip(FieldShape).border(1.dp, Am.Navy, FieldShape).clickable {
                 form.commitSides()
-                val (w, h) = form.size
-                naming = null to "$w × $h"
+                naming = null to ""
             }.padding(horizontal = 14.dp),
             contentAlignment = Alignment.Center,
         ) { Text(stringResource(R.string.newproject_save_size_chip), color = Am.Navy, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
@@ -697,11 +816,11 @@ private fun SavedSizeStrip(form: Form, settings: AppSettings, chips: Boolean, on
             var menu by remember { mutableStateOf(false) }
             Box {
                 Column(
-                    Modifier.height(44.dp).clip(FieldShape).background(Am.Card)
+                    Modifier.height(44.dp * textScale).clip(FieldShape).background(Am.Card)
                         .combinedClickable(onLongClick = { menu = true }) { form.pick(size.width, size.height) }.padding(horizontal = 14.dp),
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    Text(size.name, Modifier.widthIn(max = 150.dp), color = Am.HomeInk, fontSize = 14.sp, lineHeight = 16.sp, maxLines = 1)
+                    Text(size.name, Modifier.widthIn(max = 150.dp * textScale), color = Am.HomeInk, fontSize = 14.sp, lineHeight = 16.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     Text(size.label, color = DimText, fontSize = 11.sp, lineHeight = 13.sp, maxLines = 1)
                 }
                 RefMenu(menu, { menu = false }, ListColor, FieldShape, Modifier.width(180.dp)) {
@@ -710,9 +829,13 @@ private fun SavedSizeStrip(form: Form, settings: AppSettings, chips: Boolean, on
                 }
             }
         }
+        FromImageChips(form, 44.dp * textScale)
     }
     naming?.let { (target, initial) ->
-        SizeNameDialog(stringResource(if (target == null) R.string.newproject_save_size_title else R.string.rename), initial, dark = false, onDismiss = { naming = null }) { name ->
+        SizeNameDialog(
+            stringResource(if (target == null) R.string.newproject_save_size_title else R.string.rename), initial, dark = false, onDismiss = { naming = null },
+            hint = if (target == null) form.size.let { (w, h) -> stringResource(R.string.newproject_save_size_hint, "$w × $h") } else null,
+        ) { name ->
             naming = null
             settings.savedSizes = if (target == null) {
                 val (w, h) = form.size
@@ -726,24 +849,63 @@ private fun SavedSizeStrip(form: Form, settings: AppSettings, chips: Boolean, on
 }
 
 @Composable
-internal fun SizeNameDialog(title: String, initial: String, dark: Boolean, onDismiss: () -> Unit, onDone: (String) -> Unit) {
+internal fun SizeNameDialog(title: String, initial: String, dark: Boolean, onDismiss: () -> Unit, hint: String? = null, onDone: (String) -> Unit) {
     var text by remember { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(initial, androidx.compose.ui.text.TextRange(0, initial.length))) }
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     androidx.compose.runtime.LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     val ink = if (dark) Am.OnDark else Am.Navy
     val accent = if (dark) Am.Accent else Am.Navy
-    AlertDialog(
+    AppDialog(
         onDismissRequest = onDismiss, title = { Text(title, color = ink) },
         text = {
             BasicTextField(
                 text, { text = it.copy(text = it.text.take(SavedSizes.MAX_NAME)) }, Modifier.fillMaxWidth().focusRequester(focus).clip(RoundedCornerShape(6.dp)).background(if (dark) Am.Panel else Am.HomeBg).padding(12.dp),
-                textStyle = TextStyle(color = ink, fontSize = 16.sp), singleLine = true, cursorBrush = SolidColor(accent),
+                textStyle = TextStyle(color = ink, fontSize = 16.sp).withUiFont(), singleLine = true, cursorBrush = SolidColor(accent),
                 keyboardOptions = KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                 keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { onDone(text.text) }),
+                decorationBox = { inner ->
+                    Box {
+                        if (hint != null && text.text.isEmpty()) Text(hint, color = ink.copy(alpha = 0.45f), fontSize = 16.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        inner()
+                    }
+                },
             )
         },
-        confirmButton = { TextButton({ onDone(text.text) }) { Text(stringResource(R.string.done), color = accent) } },
-        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.cancel), color = accent) } },
+        confirmButton = { DialogPill(stringResource(R.string.done)) { onDone(text.text) } },
+        dismissButton = { DialogPill(stringResource(R.string.cancel), primary = false, editor = dark, onClick = onDismiss) },
         containerColor = if (dark) Am.Field else Am.Card,
     )
+}
+
+@Composable
+internal fun FromImageChips(form: Form, height: androidx.compose.ui.unit.Dp = 44.dp, shape: androidx.compose.ui.graphics.Shape = FieldShape) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val picker = app.absentmotion.platform.rememberLauncherForActivityResult(app.absentmotion.platform.ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val size = withContext(Dispatchers.IO) {
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.use { input ->
+                        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        android.graphics.BitmapFactory.decodeStream(input, null, bounds)
+                        (bounds.outWidth to bounds.outHeight).takeIf { it.first > 0 && it.second > 0 }
+                    }
+                }.getOrNull()
+            }
+            if (size == null) Toast.makeText(context, context.getString(R.string.newproject_image_unreadable), Toast.LENGTH_LONG).show()
+            else form.fromImage(uri, size.first, size.second)
+        }
+    }
+    Box(
+        Modifier.height(height).clip(shape).border(1.dp, Am.Navy, shape).clickable { picker.launch(arrayOf("image/*")) }.padding(horizontal = 14.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(stringResource(R.string.newproject_from_image), color = Am.Navy, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
+    if (form.image != null && !form.element) Row(
+        Modifier.height(height).clip(shape).background(if (form.addImage) Am.Navy else Am.Card).clickable { form.addImage = !form.addImage }.padding(horizontal = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (form.addImage) Text("✓", color = Am.Card, fontSize = 14.sp)
+        Text(stringResource(R.string.newproject_add_image), color = if (form.addImage) Am.Card else Am.HomeInk, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+    }
 }

@@ -1,3 +1,6 @@
+import com.android.tools.profgen.ArtProfile
+import com.android.tools.profgen.ArtProfileSerializer
+import com.android.tools.profgen.MetadataVersion
 import java.io.DataOutputStream
 import java.security.MessageDigest
 import java.util.Properties
@@ -12,6 +15,15 @@ plugins {
 val appVersion = Properties().apply { rootProject.file("version.properties").inputStream().use { load(it) } }
 val appAbi = providers.gradleProperty("amAbi").getOrElse("arm64-v8a")
 require(appAbi in setOf("arm64-v8a", "x86_64")) { "amAbi must be arm64-v8a or x86_64, not $appAbi" }
+val toolVerificationOff = providers.gradleProperty("toolVerificationOff").orNull == "true"
+val testCopy = providers.gradleProperty("amTest").orNull == "true"
+val testerBuild = providers.gradleProperty("testerBuild").orNull == "true"
+require(!(testerBuild && testCopy)) { "testerBuild and amTest are separate apps: pick one" }
+val testModels = providers.gradleProperty("amTestModels").orNull?.takeIf { testCopy }
+val testModelAssets = layout.buildDirectory.dir("generated/testModels")
+if (toolVerificationOff && gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) || it.contains("bundle", ignoreCase = true) || it == "build" || it == "assemble" }) {
+    throw GradleException("toolVerificationOff is for debug builds only: release builds always check tool signatures")
+}
 
 android {
     namespace = "app.absentmotion"
@@ -28,12 +40,16 @@ android {
     ndkVersion = "30.0.16248370"
 
     defaultConfig {
-        applicationId = "app.absentmotion"
+        applicationId = if (testCopy) "app.absentmotion.test" else if (testerBuild) "app.absentmotion.tester" else "app.absentmotion"
+        if (testCopy) versionNameSuffix = "-test"
+        manifestPlaceholders["appLabel"] = if (testCopy) "AbsentMotion Test" else if (testerBuild) "AbsentMotion Tester" else "AbsentMotion"
         minSdk = 33
         targetSdk = 37
         versionCode = appVersion.getProperty("versionCode").toInt()
         versionName = appVersion.getProperty("versionName")
         buildConfigField("boolean", "COMPATIBLE", "false")
+        buildConfigField("boolean", "TOOL_VERIFY_OFF", "false")
+        buildConfigField("boolean", "TESTER", testerBuild.toString())
         externalNativeBuild {
             cmake { arguments += listOf("-DANDROID_STL=c++_static") }
         }
@@ -61,7 +77,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            buildConfigField("boolean", "TOOL_VERIFY_OFF", (toolVerificationOff || testerBuild).toString())
+        }
         release {
+            buildConfigField("boolean", "TOOL_VERIFY_OFF", testerBuild.toString())
             signingConfig = signingConfigs.findByName("release")
             vcsInfo.include = false
             isMinifyEnabled = true
@@ -119,6 +139,7 @@ android {
         named("main") {
             kotlin.directories += "../shared/kotlin"
             res.directories += "../shared/res"
+            if (testModels != null) assets.directories += testModelAssets.get().asFile.path
         }
         named("compat") {
             kotlin.directories += "src/foss/kotlin"
@@ -154,7 +175,9 @@ abstract class PackLanguages : DefaultTask() {
         val to = output.get().asFile
         to.deleteRecursively()
         val lighter = slow.orNull?.asFile
-        val languages = from.resolve("help").listFiles().orEmpty().filter { it.isDirectory && it.name !in setOf("assets", "effects") }.map { it.name }.sorted()
+        val helpLanguages = from.resolve("help").listFiles().orEmpty().filter { it.isDirectory && it.name !in setOf("assets", "effects") }.map { it.name }
+        val effectLanguages = from.resolve("effects/i18n").listFiles().orEmpty().filter { it.isFile && it.extension == "json" }.map { it.nameWithoutExtension }
+        val languages = (helpLanguages + effectLanguages).distinct().sorted()
         val packed = languages.map { "help/$it/" } + "effects/i18n/"
         from.walkTopDown().filter { it.isFile && !it.name.startsWith(".") }.forEach { file ->
             val path = file.relativeTo(from).invariantSeparatorsPath
@@ -188,10 +211,26 @@ val packLanguagesCompat = tasks.register<PackLanguages>("packLanguagesCompat") {
     output.set(layout.buildDirectory.dir("generated/amAssetsCompat"))
 }
 
+abstract class StartProfile : DefaultTask() {
+    @get:InputFiles @get:PathSensitive(PathSensitivity.NONE) abstract val compiled: ConfigurableFileCollection
+    @get:OutputDirectory abstract val output: DirectoryProperty
+
+    @TaskAction fun write() {
+        val files = compiled.asFileTree.associateBy { it.name }
+        val profile = ArtProfile(files.getValue("baseline.prof"))!!.addMetadata(ArtProfile(files.getValue("baseline.profm"))!!, MetadataVersion.V_002)
+        output.get().file("art-profile/baseline.prof").asFile.apply { parentFile.mkdirs() }.outputStream().use { profile.save(it, ArtProfileSerializer.V0_1_5_S) }
+    }
+}
+
 androidComponents {
     onVariants { variant ->
         val pack = if (variant.flavorName?.startsWith("compat") == true) packLanguagesCompat else packLanguages
         variant.sources.assets?.addGeneratedSourceDirectory(pack, PackLanguages::output)
+        if (variant.buildType == "release") {
+            val name = variant.name.replaceFirstChar(Char::uppercase)
+            val start = tasks.register<StartProfile>("start${name}Profile") { compiled.from(provider { tasks.named("compile${name}ArtProfile") }) }
+            variant.sources.assets?.addGeneratedSourceDirectory(start, StartProfile::output)
+        }
     }
 }
 
@@ -207,11 +246,12 @@ tasks.withType<Test>().configureEach {
     inputs.dir("../testdata").withPropertyName("testData").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir("src/compat/slow-assets").withPropertyName("slowAssets").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.files("build.gradle.kts", "../version.properties", "src/main/res/xml/locales_config.xml", "src/foss/assets").withPropertyName("filesTheTestsRead").withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.files(fileTree("build/hostfx") { include("libamfx.*") }, fileTree("build/hostpivot") { include("libampivot.*") }, fileTree("../build/tracker-host") { include("libtracker_host.so") })
+    inputs.files(fileTree("build/hostfx") { include("libamfx.*") }, fileTree("build/hostjs") { include("libamtool.*") }, fileTree("build/hostpivot") { include("libampivot.*") }, fileTree("../build/tracker-host") { include("libtracker_host.so") })
         .withPropertyName("hostLibraries").withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 dependencies {
+    implementation("org.dyn4j:dyn4j:5.0.2")
     implementation(platform("androidx.compose:compose-bom:2026.09.00"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")
@@ -220,9 +260,20 @@ dependencies {
     implementation("androidx.camera:camera-camera2:1.6.2")
     implementation("androidx.camera:camera-view:1.6.2")
     implementation("androidx.exifinterface:exifinterface:1.4.2")
+    implementation("androidx.profileinstaller:profileinstaller:1.4.0")
+    implementation("com.google.zxing:core:3.5.4")
+    implementation("org.brotli:dec:0.1.2")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.9.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("net.sf.kxml:kxml2:2.3.0")
     testImplementation("org.json:json:20260814")
+}
+
+if (testModels != null) {
+    val copyTestModels = tasks.register<Sync>("copyTestModels") {
+        from(testModels) { include("*.param", "*.bin") }
+        into(testModelAssets.map { it.dir("ai-bundled/mobilesam-1") })
+    }
+    tasks.named("preBuild") { dependsOn(copyTestModels) }
 }

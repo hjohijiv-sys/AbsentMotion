@@ -11,6 +11,7 @@
    "label": "Amount",
    "type": "float",
    "default": 0,
+   "legacyDefault": 1,
    "min": 0,
    "max": 1,
    "step": 0.001,
@@ -24,6 +25,63 @@
    "min": -50,
    "max": 50,
    "step": 0.01
+  },
+  {
+   "id": "seed",
+   "label": "Seed",
+   "type": "float",
+   "default": 0,
+   "min": 0,
+   "max": 1000,
+   "step": 1
+  },
+  {
+   "id": "start",
+   "label": "Start",
+   "type": "float",
+   "default": 0,
+   "min": 0,
+   "max": 1,
+   "step": 0.001,
+   "percent": true
+  },
+  {
+   "id": "end",
+   "label": "End",
+   "type": "float",
+   "default": 1,
+   "min": 0,
+   "max": 1,
+   "step": 0.001,
+   "percent": true
+  },
+  {
+   "id": "charset",
+   "label": "Character Set",
+   "type": "choice",
+   "default": 1,
+   "legacyDefault": 0,
+   "options": [
+    "Letters",
+    "Upper Case",
+    "Lower Case",
+    "Numbers",
+    "Letters and Numbers",
+    "Symbols",
+    "Custom"
+   ]
+  },
+  {
+   "id": "keepSpaces",
+   "label": "Preserve Space",
+   "type": "switch",
+   "default": true
+  },
+  {
+   "id": "characters",
+   "label": "Custom",
+   "type": "text",
+   "default": "01"
   },
   {
    "id": "progress",
@@ -48,69 +106,14 @@
    ]
   },
   {
-   "id": "start",
-   "label": "Start",
-   "type": "float",
-   "default": 0,
-   "min": 0,
-   "max": 1,
-   "step": 0.001,
-   "percent": true
-  },
-  {
-   "id": "end",
-   "label": "End",
-   "type": "float",
-   "default": 1,
-   "min": 0,
-   "max": 1,
-   "step": 0.001,
-   "percent": true
-  },
-  {
-   "id": "charset",
-   "label": "Characters",
-   "type": "choice",
-   "default": 1,
-   "options": [
-    "Letters",
-    "Upper Case",
-    "Lower Case",
-    "Numbers",
-    "Letters and Numbers",
-    "Symbols",
-    "Custom"
-   ]
-  },
-  {
-   "id": "characters",
-   "label": "Custom",
-   "type": "text",
-   "default": "01"
-  },
-  {
    "id": "speed",
    "label": "Speed",
    "type": "float",
    "default": 0,
+   "legacyDefault": 12,
    "min": 0,
    "max": 60,
    "step": 0.1
-  },
-  {
-   "id": "keepSpaces",
-   "label": "Keep Spaces",
-   "type": "switch",
-   "default": true
-  },
-  {
-   "id": "seed",
-   "label": "Seed",
-   "type": "float",
-   "default": 0,
-   "min": 0,
-   "max": 1000,
-   "step": 1
   }
  ],
  "presets": [

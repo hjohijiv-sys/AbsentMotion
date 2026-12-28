@@ -12,6 +12,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlinx.coroutines.launch
 import java.io.File
 import java.security.MessageDigest
 
@@ -33,7 +34,19 @@ class AiModelsTest {
         }
         val rife = listOf(AiModel.SmoothLow, AiModel.SmoothMedium, AiModel.SmoothHigh)
         assertTrue(rife.all { m -> m.files.all { "/13338e38debe2e400b3eeecf6792312d01a692f9/models/${m.folder}/" in it.url } })
-        assertTrue((AiModel.entries - rife.toSet() - AiModel.Cutout).all { m -> m.files.all { it.url == MODEL_RELEASE + it.name } })
+        assertTrue((AiModel.entries - rife.toSet() - setOf(AiModel.Cutout, AiModel.CutoutSmall, AiModel.DetailMax, AiModel.CartoonMax, AiModel.Noise, AiModel.RemoveLight, AiModel.RemoveStrong, AiModel.SplitParts, AiModel.SoundSplit, AiModel.Depth)).all { m -> m.files.all { it.url == MODEL_RELEASE + it.name } })
+        assertTrue(AiModel.SplitParts.files.all { it.url == MODEL_RELEASE_8 + it.name })
+        assertTrue(listOf(AiModel.SoundSplit, AiModel.Depth).all { model -> model.files.all { it.url == MODEL_RELEASE_10 + it.name } })
+        assertTrue(MODEL_RELEASE_10.endsWith("/releases/download/ai-models-10/"))
+        assertTrue(MODEL_RELEASE_8.endsWith("/releases/download/ai-models-8/"))
+        assertEquals(24_606_397L, AiModel.SplitParts.bytes)
+        assertTrue(listOf(AiModel.DetailMax, AiModel.CartoonMax).all { model -> model.files.all { it.url == MODEL_RELEASE_5 + it.name } })
+        assertEquals(listOf("dpdfnet2_48khz_hr.param", "dpdfnet2_48khz_hr.bin").map { MODEL_RELEASE_9 + it }, AiModel.Noise.files.map { it.url })
+        assertTrue(MODEL_RELEASE_9.endsWith("/releases/download/ai-models-9/"))
+        assertEquals(listOf(CUTOUT_SMALL_PARAM, "absent-cutout-s.bin").map { MODEL_RELEASE_9 + it }, AiModel.CutoutSmall.files.map { it.url })
+        assertEquals("dpdfnet2_48khz_hr.param", AiModel.Noise.param)
+        assertTrue(listOf(AiModel.RemoveLight, AiModel.RemoveStrong).all { model -> model.files.all { it.url == MODEL_RELEASE_7 + it.name } })
+        assertTrue(MODEL_RELEASE_7.endsWith("/releases/download/ai-models-7/"))
         assertTrue(MODEL_RELEASE.endsWith("/releases/download/ai-models-1/"))
         assertNull(AiModel.Grain.param)
         assertEquals("realesr-general-x4v3.param", AiModel.Detail.param)
@@ -79,6 +92,16 @@ class AiModelsTest {
             val options = EnhanceOptions(mode, cartoon, grain && !cartoon)
             assertEquals(options, EnhanceOptions.parse(options.xml))
         }
+        for (mode in EnhanceMode.entries) for (cartoon in listOf(false, true)) for (max in listOf(false, true)) {
+            val options = EnhanceOptions(mode, cartoon = cartoon, max = max)
+            assertEquals(options, EnhanceOptions.parse(options.xml))
+            assertEquals(max, options.forPlatform(image = true, desktop = true).max)
+            assertFalse(options.forPlatform(image = true, desktop = false).max)
+            assertFalse(options.forPlatform(image = false, desktop = true).max)
+        }
+        assertEquals(AiModel.DetailMax, plain.copy(max = true).model)
+        assertEquals(AiModel.CartoonMax, plain.copy(max = true, cartoon = true).model)
+        assertNull(plain.copy(max = true, grain = true).blend)
         assertNull(EnhanceOptions.parse("blur"))
         assertNull(EnhanceOptions.parse(null))
         assertEquals("upscale4+cartoon", EnhanceOptions(EnhanceMode.Upscale4, cartoon = true).xml)
@@ -104,6 +127,16 @@ class AiModelsTest {
         assertTrue(EnhanceMode.Faces.fits(3840, 2160))
         assertFalse(EnhanceMode.Upscale2.fits(0, 0))
         assertEquals(listOf(2, 4, 1, 1), EnhanceMode.entries.map { it.scale })
+    }
+
+    @Test fun imageCapsCheckPixelsAndExtremeSides() {
+        val standard = EnhanceOptions()
+        assertTrue(imageFits(1600, 1200, standard))
+        assertFalse(imageFits(2000, 1200, standard))
+        assertTrue(imageFits(2000, 1200, standard.copy(max = true)))
+        assertFalse(imageFits(9000, 1, standard))
+        assertTrue(imageFits(1000, 750, standard.copy(mode = EnhanceMode.Upscale4)))
+        assertFalse(imageFits(1001, 750, standard.copy(mode = EnhanceMode.Upscale4)))
     }
 
     @Test fun estimatesTurnIntoPlainVerdicts() {
@@ -332,5 +365,40 @@ class AiModelsTest {
         assertNull(awaitProbe(hanging, 50))
         assertTrue(hanging.isCancelled)
         assertEquals(true, awaitProbe(kotlinx.coroutines.CompletableDeferred(true), 50))
+    }
+
+    @Test fun cancellingAStalledModelDownloadClosesTheConnectionAtOnce() = kotlinx.coroutines.runBlocking {
+        val closed = java.util.concurrent.CountDownLatch(1)
+        val open = modelConnection
+        modelConnection = { url ->
+            object : java.net.HttpURLConnection(java.net.URL(url)) {
+                override fun connect() {}
+                override fun usingProxy() = false
+                override fun disconnect() = closed.countDown()
+                override fun getResponseCode() = HTTP_OK
+                override fun getInputStream() = object : java.io.InputStream() {
+                    private var sent = false
+                    override fun read() = throw java.io.IOException()
+                    override fun read(b: ByteArray, off: Int, len: Int): Int {
+                        if (!sent) { sent = true; return 1_000 }
+                        closed.await(60, java.util.concurrent.TimeUnit.SECONDS)
+                        throw java.io.IOException("closed")
+                    }
+                }
+            }
+        }
+        val dir = java.nio.file.Files.createTempDirectory("ai-stall").toFile()
+        try {
+            val receiving = kotlinx.coroutines.CompletableDeferred<Unit>()
+            val file = ModelFile("model.bin", "https://example.invalid/model.bin", 200_000, "0".repeat(64))
+            val job = launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { fetch(file, File(dir, "model.bin"), {}) { receiving.complete(Unit) } } }
+            kotlinx.coroutines.withTimeout(10_000) { receiving.await() }
+            job.cancel()
+            assertNotNull(kotlinx.coroutines.withTimeoutOrNull(3_000) { job.join() })
+        } finally {
+            closed.countDown()
+            modelConnection = open
+            dir.deleteRecursively()
+        }
     }
 }

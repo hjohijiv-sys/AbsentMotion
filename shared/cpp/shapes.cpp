@@ -559,6 +559,23 @@ SkPath StarOutline(const Params& p, float w, float h) {
     return (keep > 0 ? Join({outer, Regular(2 * n, keep, keep * ratio, start)}) : outer).makeTransform(SkMatrix::Scale(w, h));
 }
 
+SkPath Spiral(const Params& p, float w, float h) {
+    const int turns = p.count("turns", 3, 1, 12);
+    const float t = p.part("thickness", 50, 1, 100), width = t / (turns + t), start = 90 + p.num("offsetAngle", 0);
+    const int steps = turns * 48;
+    SkPathBuilder b;
+    for (int i = 0; i <= steps; i++) {
+        const float f = (float)i / steps, r = width / 2 + (1 - width) * f + width / 2;
+        const SkPoint q = Polar(r, start - f * turns * 360);
+        i == 0 ? b.moveTo(q) : b.lineTo(q);
+    }
+    for (int i = steps; i >= 0; i--) {
+        const float f = (float)i / steps, r = (1 - width) * f;
+        b.lineTo(Polar(r, start - f * turns * 360));
+    }
+    return b.close().detach().makeTransform(SkMatrix::Scale(w, h));
+}
+
 SkPath Chevron(const Params& p, float w, float h) {
     const float t = std::min(2 * w * p.part("thickness", 34, 1, 100), 1.98f * w);
     return Polygon({{-w, -h}, {-w + t, -h}, {w, 0}, {-w + t, h}, {-w, h}, {w - t, 0}});
@@ -810,6 +827,7 @@ const Outline kOutlines[] = {
     {"music-note", 69, 100, 0, MusicNote}, {"droplet-pair", 100, 94, 0, DropletPair}, {"key", 100, 42, 2, Key},
     {"location-pin", 65, 100, 0, LocationPin}, {"rounded-play", 93, 100, 24, RoundedPlay}, {"pause", 84, 100, 15, Pause},
     {"record", 100, 100, 0, Record}, {"gear", 100, 100, 0, Gear}, {"phone", 56, 100, 14, Phone}, {"panel", 100, 70, 10, Panel},
+    {"spiral", 100, 100, 0, Spiral},
 };
 
 const Outline* FindOutline(const std::string& id) {
@@ -894,13 +912,17 @@ namespace {
 
 SkPath Parametric(const Params& p) {
     const std::string& s = p.layer.shape;
+    if (s != ".rect") {
+        const SkPath outline = OutlineAt(p.layer, p.t);
+        if (!outline.isEmpty()) return outline;
+    }
     const SkPoint size = p.point("size", s == ".stamp" ? 150 : 100, s == ".stamp" ? 150 : 100);
     const float w = fabsf(size.fX), h = fabsf(size.fY);
     const SkRect box = SkRect::MakeLTRB(-w, -h, w, h);
     const float offset = p.num("offsetAngle", 0);
     SkPathBuilder b;
 
-    if (s == ".circle") return b.addOval(box).detach();
+    if (s == ".circle" || s == ".ellipse") return b.addOval(box).detach();
     if (s == ".roundrect") {
         const float r = p.num("cornerRadius", 25);
         return b.addRRect(SkRRect::MakeRectXY(box, r, r)).detach();
@@ -948,8 +970,8 @@ SkPath Parametric(const Params& p) {
     }
     if (s == ".arrow" || s == ".wideline") {
         const bool arrow = s == ".arrow";
-        return Arrow(p.point("start", 0, 0), p.point("end", 250, -250), p.num("lineWidth", 40) / 2,
-                     p.num("headWidth", 120) / 2, arrow ? p.num("headLength", 130) : 0);
+        return Arrow(p.point("start", 0, 0), p.point("end", 250, -250), fabsf(p.num("lineWidth", 40)),
+                     fabsf(p.num("headWidth", 120)), arrow ? fabsf(p.num("headLength", 130)) : 0);
     }
     return b.addRect(box).detach();
 }

@@ -14,14 +14,14 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tan
 
-class SvgImport(val layer: Layer?, val skipped: List<UiText>, val shapes: Int)
+class SvgImport(val layer: Layer?, val skipped: List<UiText>, val shapes: Int, val aspect: Float = 1f)
 
-fun importSvg(text: String, title: String, host: Scene, startTime: Int, endTime: Int): SvgImport {
+fun importSvg(text: String, title: String, host: Scene, startTime: Int, endTime: Int, share: Float = 0.8f): SvgImport {
     val root = XmlNode.parse(plainSvgText(text), MaxSvgNodes)
     require(root.local == "svg") { AppText.get(R.string.svg_err_invalid) }
     val reader = SvgReader(root)
     val items = reader.read()
-    val built = reader.place(items, host.width.toFloat(), host.height.toFloat())
+    val built = reader.place(items, host.width.toFloat(), host.height.toFloat(), share)
     val writer = LayerWriter(host, endTime - startTime)
     val rootAlpha = reader.rootOpacity()
     val top = when {
@@ -31,20 +31,40 @@ fun importSvg(text: String, title: String, host: Scene, startTime: Int, endTime:
         else -> SvgGroup(title.ifBlank { AppText.get(R.string.model_layer_svg) }, built, 1f)
     }
     val node = top?.let { writer.node(it, startTime, endTime) }
-    return SvgImport(node?.let(::Layer), reader.skipped.toList(), reader.shapeCount)
+    return SvgImport(node?.let(::Layer), reader.skipped.toList(), reader.shapeCount, reader.aspect)
 }
 
 private val EntityDecl = Regex("<!ENTITY\\s+([^\\s%]+)\\s+(?:\"([^\"]*)\"|'([^']*)')\\s*>")
-private val DoctypeDecl = Regex("<!DOCTYPE[^\\[>]*(?:\\[(.*?)]\\s*)?>", RegexOption.DOT_MATCHES_ALL)
 private val EntityRef = Regex("&([A-Za-z_][\\w.-]*);")
 private val PredefinedEntities = setOf("amp", "lt", "gt", "quot", "apos")
 
 internal fun plainSvgText(text: String): String {
     val clean = text.removePrefix("\uFEFF").trimStart()
-    val doctype = DoctypeDecl.find(clean) ?: return clean
-    val values = EntityDecl.findAll(doctype.groupValues[1]).associate { it.groupValues[1] to it.groupValues[2].ifEmpty { it.groupValues[3] }.take(1000) }
-    return EntityRef.replace(clean.removeRange(doctype.range)) { ref ->
-        if (ref.groupValues[1] in PredefinedEntities) ref.value else (values[ref.groupValues[1]] ?: "").replace(EntityRef, "")
+    val start = clean.indexOf("<!DOCTYPE")
+    if (start < 0) return clean
+    val head = clean.indexOfAny(charArrayOf('[', '>'), start)
+    if (head < 0) return clean
+    var end = head
+    var subset = ""
+    if (clean[head] == '[') {
+        var close = clean.indexOf(']', head)
+        while (close >= 0) {
+            var i = close + 1
+            while (i < clean.length && clean[i].isWhitespace()) i++
+            if (i < clean.length && clean[i] == '>') break
+            close = clean.indexOf(']', close + 1)
+        }
+        if (close < 0) return clean
+        subset = clean.substring(head + 1, close)
+        end = clean.indexOf('>', close)
+    }
+    val values = EntityDecl.findAll(subset).associate { it.groupValues[1] to it.groupValues[2].ifEmpty { it.groupValues[3] }.take(1000).replace(EntityRef, "") }
+    var room = max(clean.length, 1 shl 20)
+    return EntityRef.replace(clean.removeRange(start, end + 1)) { ref ->
+        if (ref.groupValues[1] in PredefinedEntities) ref.value else (values[ref.groupValues[1]] ?: "").also {
+            room -= it.length
+            require(room >= 0) { AppText.get(R.string.svg_err_invalid) }
+        }
     }
 }
 
@@ -75,7 +95,8 @@ private class GradientFill(val radial: Boolean, val start: Int, val end: Int, va
 
 private class SvgStroke(val argb: Int, val width: Float, val cap: String, val join: String)
 
-private class CssRule(val tag: String?, val id: String?, val classes: List<String>, val specificity: Int, val order: Int, val decls: Map<String, String>)
+private class CssDecl(val value: String, val important: Boolean)
+private class CssRule(val tag: String?, val id: String?, val classes: List<String>, val specificity: Int, val order: Int, val decls: Map<String, CssDecl>)
 
 private val Inherited = setOf(
     "fill", "fill-opacity", "fill-rule", "stroke", "stroke-width", "stroke-opacity", "stroke-linecap", "stroke-linejoin",
@@ -192,11 +213,15 @@ private class SvgReader(private val root: XmlNode) {
 
     fun rootOpacity(): Float = rootAlpha
 
-    fun place(items: List<SvgItem>, canvasW: Float, canvasH: Float): List<SvgItem> {
+    var aspect = 1f
+        private set
+
+    fun place(items: List<SvgItem>, canvasW: Float, canvasH: Float, share: Float = 0.8f): List<SvgItem> {
         val bounds = if (sized) floatArrayOf(0f, 0f, viewW, viewH) else bounds(items) ?: return items
         val w = max(bounds[2] - bounds[0], 1e-3f)
         val h = max(bounds[3] - bounds[1], 1e-3f)
-        val s = min(canvasW * 0.8f / w, canvasH * 0.8f / h)
+        aspect = w / h
+        val s = min(canvasW * share / w, canvasH * share / h)
         val m = Affine(s, 0f, 0f, s, canvasW / 2f - (bounds[0] + w / 2f) * s, canvasH / 2f - (bounds[1] + h / 2f) * s)
         fun move(item: SvgItem): SvgItem = when (item) {
             is SvgGroup -> SvgGroup(item.label, item.children.map(::move), item.opacity)
@@ -249,17 +274,30 @@ private class SvgReader(private val root: XmlNode) {
         }
     }
 
-    private fun declarations(text: String): Map<String, String> = text.split(';').mapNotNull { part ->
-        val colon = part.indexOf(':')
-        if (colon < 0) null else part.substring(0, colon).trim().lowercase(Locale.ROOT) to part.substring(colon + 1).replace("!important", "").trim()
-    }.filter { it.first.isNotEmpty() && it.second.isNotEmpty() }.toMap()
+    private fun declarations(text: String): Map<String, CssDecl> {
+        val out = LinkedHashMap<String, CssDecl>()
+        val importantSuffix = Regex("\\s*!\\s*important\\s*$", RegexOption.IGNORE_CASE)
+        for (part in text.split(';')) {
+            val colon = part.indexOf(':')
+            if (colon < 0) continue
+            val key = part.substring(0, colon).trim().lowercase(Locale.ROOT)
+            val raw = part.substring(colon + 1).trim()
+            val important = importantSuffix.containsMatchIn(raw)
+            val value = raw.replace(importantSuffix, "").trim()
+            if (key.isEmpty() || value.isEmpty()) continue
+            val prior = out[key]
+            if (prior != null && prior.important && !important) continue
+            out[key] = CssDecl(value, important)
+        }
+        return out
+    }
 
     private fun computed(parent: Map<String, String>, n: XmlNode): Map<String, String> {
         val own = HashMap<String, String>()
         for (key in Styled) n.attrs[key]?.let { own[key] = it.trim() }
         val classes = n.attr("class")?.split(Regex("\\s+"))?.filter { it.isNotEmpty() }.orEmpty()
         val id = n.attr("id")
-        if (rules.isNotEmpty() && ruleMatches < MaxRuleMatches) {
+        val matched = if (rules.isNotEmpty() && ruleMatches < MaxRuleMatches) {
             val candidates = ArrayList<CssRule>(anyTag)
             id?.let { byId[it]?.let(candidates::addAll) }
             for (c in classes.distinct()) byClass[c]?.let(candidates::addAll)
@@ -267,9 +305,13 @@ private class SvgReader(private val root: XmlNode) {
             ruleMatches += candidates.size + 1
             if (ruleMatches >= MaxRuleMatches) skipped += txt(R.string.model_svg_skipped_styles)
             candidates.filter { r -> (r.tag == null || r.tag == n.local) && (r.id == null || r.id == id) && classes.containsAll(r.classes) }
-                .sortedWith(compareBy({ it.specificity }, { it.order })).forEach { own.putAll(it.decls) }
-        }
-        n.attr("style")?.let { own.putAll(declarations(it)) }
+                .sortedWith(compareBy({ it.specificity }, { it.order }))
+        } else emptyList()
+        for (rule in matched) rule.decls.forEach { (k, d) -> if (!d.important) own[k] = d.value }
+        val inline = n.attr("style")?.let(::declarations).orEmpty()
+        inline.forEach { (k, d) -> if (!d.important) own[k] = d.value }
+        for (rule in matched) rule.decls.forEach { (k, d) -> if (d.important) own[k] = d.value }
+        inline.forEach { (k, d) -> if (d.important) own[k] = d.value }
         val out = HashMap(parent.filterKeys { it in Inherited })
         own.forEach { (k, v) -> if (v != "inherit") out[k] = v }
         return out
@@ -623,7 +665,7 @@ private class LayerWriter(private val host: Scene, private val duration: Int) {
                     transformNode(host.width / 2f, host.height / 2f, item.opacity),
                     XmlNode("scene", linkedMapOf(
                         "title" to "", "width" to "${host.width}", "height" to "${host.height}", "exportWidth" to "${host.width}",
-                        "exportHeight" to "${host.height}", "bgcolor" to "#00000000", "totalTime" to "$duration", "fps" to "${host.fps}", "retime" to "off",
+                        "exportHeight" to "${host.height}", "bgcolor" to "#00000000", "totalTime" to "${(duration - 1).coerceAtLeast(0)}", "fps" to "${host.fps}", "retime" to "freeze",
                     ), item.children.map { node(it, 0, duration) }),
                 ))
             }

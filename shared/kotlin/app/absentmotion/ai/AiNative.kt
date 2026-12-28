@@ -50,8 +50,13 @@ internal object AiNative {
     external fun nativeClose(handle: Long)
     external fun nativeUpscale(handle: Long, input: IntArray, width: Int, height: Int, netScale: Int, outScale: Int, tile: Int, overlap: Int, output: IntArray): Int
     external fun nativeCutout(handle: Long, bitmap: Bitmap, size: Int): Int
+    external fun nativeInpaint(handle: Long, pixels: IntArray, mask: ByteArray, width: Int, height: Int, output: IntArray): Int
     external fun nativeInterpolate(handle: Long, first: IntArray, second: IntArray, width: Int, height: Int, t: Float, padding: Int, maxPixels: Int, output: IntArray): Int
+    external fun nativeOpenStrict(param: String, bin: String, checked: Boolean = false): Long
+    external fun nativeForward(handle: Long, input: FloatArray, shapes: IntArray, output: FloatArray, outShapes: IntArray): Int
 }
+
+internal class Tensor(val data: FloatArray, val w: Int, val h: Int = 1, val c: Int = 1)
 
 internal suspend fun <T> runCancellable(clear: () -> Unit, cancel: () -> Unit, work: () -> T): T = coroutineScope {
     clear()
@@ -61,9 +66,10 @@ internal suspend fun <T> runCancellable(clear: () -> Unit, cancel: () -> Unit, w
 
 internal class AiNet private constructor(private val handle: Long, private val gpuApp: Context?) : Closeable {
     val onGpu: Boolean get() = AiNative.nativeOnGpu(handle)
+    var netScale = NET_SCALE
 
     suspend fun upscale(input: IntArray, width: Int, height: Int, outScale: Int, output: IntArray = IntArray(width * outScale * height * outScale)): IntArray {
-        val code = blocking { AiNative.nativeUpscale(handle, input, width, height, NET_SCALE, outScale, TILE, OVERLAP, output) }
+        val code = blocking { AiNative.nativeUpscale(handle, input, width, height, netScale, outScale, TILE, OVERLAP, output) }
         checkResult(code)
         return output
     }
@@ -74,8 +80,36 @@ internal class AiNet private constructor(private val handle: Long, private val g
         return output
     }
 
+    suspend fun inpaint(pixels: IntArray, mask: ByteArray, width: Int, height: Int, output: IntArray = IntArray(width * height)): IntArray {
+        checkResult(blocking { AiNative.nativeInpaint(handle, pixels, mask, width, height, output) })
+        return output
+    }
+
+    suspend fun forward(inputs: List<Tensor>, outputs: Int, room: Int, maxRoom: Int = room, planes: Boolean = false): List<Tensor> {
+        val shapes = inputs.flatMap { listOf(it.w, it.h, if (planes && it.h > 1 && it.c == 1) -1 else it.c) }.toIntArray()
+        val flat = if (inputs.size == 1) inputs[0].data else FloatArray(inputs.sumOf { it.data.size }).also { all ->
+            var at = 0
+            for (t in inputs) { t.data.copyInto(all, at); at += t.data.size }
+        }
+        var space = room
+        var out = FloatArray(0)
+        val outShapes = IntArray(outputs * 3)
+        while (true) {
+            out = FloatArray(space)
+            val code = blocking { AiNative.nativeForward(handle, flat, shapes, out, outShapes) }
+            if (code == -2 && space < maxRoom) { space = minOf(maxRoom.toLong(), if (outShapes[0] > space) outShapes[0].toLong() else space * 2L).toInt(); continue }
+            checkResult(code)
+            break
+        }
+        var at = 0
+        return List(outputs) { i ->
+            val size = outShapes[i * 3] * outShapes[i * 3 + 1] * outShapes[i * 3 + 2]
+            Tensor(out.copyOfRange(at, at + size), outShapes[i * 3], outShapes[i * 3 + 1], outShapes[i * 3 + 2]).also { at += size }
+        }
+    }
+
     suspend fun cutout(bitmap: Bitmap, size: Int) = checkResult(blocking {
-        if (app.absentmotion.platform.PlatformFeatures.desktop) app.absentmotion.platform.desktopCutout(handle, bitmap, size)
+        if (app.absentmotion.platform.PlatformFeatures.desktopAi) app.absentmotion.platform.desktopCutout(handle, bitmap, size)
         else AiNative.nativeCutout(handle, bitmap, size)
     })
 
@@ -102,15 +136,31 @@ internal class AiNet private constructor(private val handle: Long, private val g
 
         @Volatile var cpuOnly = false
 
+        fun openStrict(context: Context, model: AiModel, paramName: String, binName: String): AiNet {
+            check(AiNative.loaded) { AppText.get(R.string.ai_runtime_unavailable) }
+            model.verify(context)
+            val handle = AiNative.nativeOpenStrict(model.file(context, paramName).path, model.file(context, binName).path)
+            if (handle == 0L) model.verify(context, fresh = true)
+            check(handle != 0L) { AppText.get(R.string.ai_model_failed) }
+            return AiNet(handle, null)
+        }
+
+        fun openFiles(param: java.io.File, bin: java.io.File, netScale: Int = NET_SCALE, checked: Boolean = true): AiNet {
+            check(AiNative.loaded) { AppText.get(R.string.ai_runtime_unavailable) }
+            val handle = AiNative.nativeOpenStrict(param.path, bin.path, checked)
+            check(handle != 0L) { AppText.get(R.string.ai_model_failed) }
+            return AiNet(handle, null).also { it.netScale = netScale }
+        }
+
         fun open(context: Context, model: AiModel, blend: AiModel? = null, weight: Float = 1f, gpu: Boolean = AiDevice.gpuProven(context, model),
-                 paramName: String? = model.param): AiNet {
+                 paramName: String? = model.param, binName: String = model.bin): AiNet {
             check(AiNative.loaded) { AppText.get(R.string.ai_runtime_unavailable) }
             model.verify(context)
             blend?.verify(context)
             val param = model.file(context, checkNotNull(paramName)).path
-            val useGpu = gpu && !cpuOnly && !app.absentmotion.Tier.openGl
+            val useGpu = gpu && !cpuOnly && !app.absentmotion.Tier.weakGraphics
             if (useGpu) AiDevice.gpuRunning(context, true)
-            val bin = model.file(context, model.bin).path
+            val bin = model.file(context, binName).path
             val other = blend?.let { it.file(context, it.bin).path }
             var handle = try {
                 AiNative.nativeOpen(param, bin, other, weight, useGpu)
@@ -125,6 +175,10 @@ internal class AiNet private constructor(private val handle: Long, private val g
                     handle = AiNative.nativeOpen(param, bin, other, weight, false)
                 }
                 AiDevice.gpuRunning(context, false)
+            }
+            if (handle == 0L) {
+                model.verify(context, fresh = true)
+                blend?.verify(context, fresh = true)
             }
             check(handle != 0L) { AppText.get(R.string.ai_model_failed) }
             return AiNet(handle, if (onGpu) context.applicationContext else null)

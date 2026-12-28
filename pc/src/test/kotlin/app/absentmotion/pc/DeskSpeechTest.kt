@@ -46,7 +46,7 @@ class DeskSpeechTest {
         File(dir, name).also { out -> runBlocking { DeskSpeech.toFile(text, voice, rate, pitch, out) } }
 
     private fun probe(file: File): JSONObject {
-        val p = ProcessBuilder(DeskMedia.ffprobe, "-v", "error", "-show_streams", "-show_format", "-of", "json", file.path).redirectError(ProcessBuilder.Redirect.DISCARD).start()
+        val p = ProcessBuilder(app.absentmotion.Judge.ffprobe, "-v", "error", "-show_streams", "-show_format", "-of", "json", file.path).redirectError(ProcessBuilder.Redirect.DISCARD).start()
         val text = p.inputStream.readBytes().decodeToString()
         check(p.waitFor() == 0) { "ffprobe failed on ${file.name}" }
         return JSONObject(text)
@@ -55,7 +55,7 @@ class DeskSpeechTest {
     private fun seconds(file: File) = probe(file).getJSONObject("format").getDouble("duration")
 
     private fun crossings(file: File): Double {
-        val p = ProcessBuilder(DeskMedia.ffmpeg, "-nostdin", "-v", "error", "-i", file.path, "-f", "s16le", "-ac", "1", "-ar", "44100", "-").redirectError(ProcessBuilder.Redirect.DISCARD).start()
+        val p = ProcessBuilder(app.absentmotion.Judge.ffmpeg, "-nostdin", "-v", "error", "-i", file.path, "-f", "s16le", "-ac", "1", "-ar", "44100", "-").redirectError(ProcessBuilder.Redirect.DISCARD).start()
         val bytes = p.inputStream.readBytes()
         p.waitFor()
         val n = bytes.size / 2
@@ -174,7 +174,7 @@ class DeskSpeechTest {
     }
 
     private fun silence(name: String, seconds: Double) = File(dir, name).also {
-        val p = ProcessBuilder(DeskMedia.ffmpeg, "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-t", "$seconds", "-c:a", "pcm_s16le", it.path).start()
+        val p = ProcessBuilder(app.absentmotion.Judge.ffmpeg, "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-t", "$seconds", "-c:a", "pcm_s16le", it.path).start()
         check(p.waitFor() == 0)
     }
 
@@ -253,18 +253,6 @@ class DeskSpeechTest {
         assertEquals(listOf("350", "99"), listOf(fast[fast.indexOf("-s") + 1], fast[fast.indexOf("-p") + 1]))
         val wild = SpeechCommands.speak(espeak, "de", 50f, -3f, text, out).command
         assertEquals(listOf("350", "25"), listOf(wild[wild.indexOf("-s") + 1], wild[wild.indexOf("-p") + 1]))
-    }
-
-    @Test fun conversionFiltersKeepLengthWhenOnlyPitchMoves() {
-        assertNull(SpeechCommands.filter(1f, 1f))
-        assertEquals("aresample=44100,asetrate=66150,aresample=44100,atempo=0.66667", SpeechCommands.filter(1.5f, 1f))
-        assertEquals("atempo=0.60000", SpeechCommands.filter(1f, 0.6f))
-        assertEquals("aresample=44100,asetrate=22050,aresample=44100,atempo=2.00000,atempo=1.50000", SpeechCommands.filter(0.5f, 1.5f))
-        val run = SpeechCommands.speak(say, "Samantha", 0.6f, 1.5f, text, out)
-        val command = SpeechCommands.convert("ffmpeg", out, run, File("final.wav"))
-        assertEquals(listOf("ffmpeg", "-nostdin", "-v", "error", "-y", "-i", out.path, "-af"), command.take(8))
-        assertEquals(listOf("-ar", "44100", "-ac", "1", "-c:a", "pcm_s16le", "-f", "wav", "final.wav"), command.takeLast(9))
-        assertFalse("-af" in SpeechCommands.convert("ffmpeg", out, SpeechCommands.speak(espeak, "en", 1f, 1f, text, out), File("final.wav")))
     }
 
     @Test fun macVoiceListIsParsedWithQualifiersAndDuplicates() {

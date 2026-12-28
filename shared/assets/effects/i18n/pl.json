@@ -2,20 +2,117 @@
  "categories": {
   "3d": "3D",
   "ai": "AI",
-  "beat": "Rytm",
   "blur": "Rozmycie",
-  "color": "Kolor",
-  "distort": "Zniekształcenie",
-  "key": "Kluczowanie",
-  "move": "Ruch",
+  "color": "Kolor i światło",
+  "distort": "Zniekształcenie/Deformacja",
+  "drawing": "Rysowanie i krawędź",
+  "key": "Matte/Maska/Kluczowanie",
+  "move": "Ruch/Transformacja",
   "new": "Nowe",
-  "noise": "Szum",
+  "opacity": "Krycie/Widoczność",
   "other": "Inne",
+  "procedural": "Proceduralne",
   "repeat": "Powtarzanie",
-  "stylize": "Stylizacja",
   "text": "Tekst"
  },
  "effects": {
+  "advancedchromakey": {
+   "description": "Usuwa naraz do czterech kolorów. Każdy kolor można usunąć (Wyklucz) albo ochronić przed innymi kluczami (Uwzględnij), z własnym progiem, wtapianiem i czułością na luminancję. Pokaż maskę pokazuje na czerwono to, co zostaje.",
+   "name": "Zaawansowany kluczownik barwy",
+   "params": {
+    "c1active": {
+     "label": "Kolor 1"
+    },
+    "c1color": {
+     "label": "Kolor"
+    },
+    "c1feather": {
+     "label": "Wtapianie"
+    },
+    "c1luma": {
+     "label": "Czułość na luminancję"
+    },
+    "c1mode": {
+     "label": "Tryb",
+     "options": [
+      "Wyklucz",
+      "Uwzględnij"
+     ]
+    },
+    "c1threshold": {
+     "label": "Próg"
+    },
+    "c2active": {
+     "label": "Kolor 2"
+    },
+    "c2color": {
+     "label": "Kolor"
+    },
+    "c2feather": {
+     "label": "Wtapianie"
+    },
+    "c2luma": {
+     "label": "Czułość na luminancję"
+    },
+    "c2mode": {
+     "label": "Tryb",
+     "options": [
+      "Wyklucz",
+      "Uwzględnij"
+     ]
+    },
+    "c2threshold": {
+     "label": "Próg"
+    },
+    "c3active": {
+     "label": "Kolor 3"
+    },
+    "c3color": {
+     "label": "Kolor"
+    },
+    "c3feather": {
+     "label": "Wtapianie"
+    },
+    "c3luma": {
+     "label": "Czułość na luminancję"
+    },
+    "c3mode": {
+     "label": "Tryb",
+     "options": [
+      "Wyklucz",
+      "Uwzględnij"
+     ]
+    },
+    "c3threshold": {
+     "label": "Próg"
+    },
+    "c4active": {
+     "label": "Kolor 4"
+    },
+    "c4color": {
+     "label": "Kolor"
+    },
+    "c4feather": {
+     "label": "Wtapianie"
+    },
+    "c4luma": {
+     "label": "Czułość na luminancję"
+    },
+    "c4mode": {
+     "label": "Tryb",
+     "options": [
+      "Wyklucz",
+      "Uwzględnij"
+     ]
+    },
+    "c4threshold": {
+     "label": "Próg"
+    },
+    "showMask": {
+     "label": "Pokaż maskę"
+    }
+   }
+  },
   "ascii": {
    "description": "Zamienia warstwę w obraz z liter i symboli: jaśniejsze obszary otrzymują pełniejsze znaki. Rozmiar określa szerokość znaku na warstwie, dzięki czemu znaki przesuwają się, obracają i skalują wraz z nią. Kolor zachowuje kolory obrazu lub używa jednego koloru, a Linie krawędzi rysują kontury znakami | - / i \\.",
    "name": "ASCII",
@@ -78,10 +175,124 @@
     "terminal": "Terminal"
    }
   },
+  "audioreact": {
+   "aliases": [
+    "Reagowanie na dźwięk",
+    "Wstrząs basowy",
+    "Reakcja na dźwięk"
+   ],
+   "description": "Porusza warstwą w rytm dźwięku projektu: głośniejszy dźwięk ją powiększa, obraca, przesuwa, trzęsie nią lub ją wygasza. Może reagować na cały dźwięk, tylko na basy, głosy w środkowym paśmie albo soprany. Znaczniki beatu nie są potrzebne.",
+   "name": "Reakcja na audio",
+   "params": {
+    "attack": {
+     "label": "Narastanie"
+    },
+    "audioSource": {
+     "label": "Dźwięk"
+    },
+    "band": {
+     "label": "Reaguj na",
+     "options": [
+      "Głośność",
+      "Basy",
+      "Środek",
+      "Soprany"
+     ]
+    },
+    "fade": {
+     "label": "Zanik przy ciszy"
+    },
+    "move": {
+     "label": "Ruch"
+    },
+    "release": {
+     "label": "Opadanie"
+    },
+    "rotation": {
+     "label": "Obrót"
+    },
+    "scale": {
+     "label": "Rozmiar"
+    },
+    "shake": {
+     "label": "Wstrząsy"
+    },
+    "threshold": {
+     "label": "Ignoruj poniżej"
+    }
+   }
+  },
+  "audiospectrum": {
+   "aliases": [
+    "Wizualizator",
+    "Wizualizator audio",
+    "Słupki equalizera",
+    "Słupki muzyki"
+   ],
+   "description": "Rysuje słupki, linię lub pierścień poruszające się z dźwiękiem projektu, od basów po lewej do sopranów po prawej. Wybierz, na który dźwięk reaguje, ile ma słupków i jak szybko opadają. Bez dźwięku słupki stoją w spoczynku.",
+   "name": "Spektrum audio",
+   "params": {
+    "across": {
+     "label": "Kolor wzdłuż"
+    },
+    "audioSource": {
+     "label": "Dźwięk"
+    },
+    "color1": {
+     "label": "Kolor"
+    },
+    "color2": {
+     "label": "Kolor 2"
+    },
+    "count": {
+     "label": "Słupki"
+    },
+    "gap": {
+     "label": "Odstęp"
+    },
+    "height": {
+     "label": "Wysokość"
+    },
+    "keep": {
+     "label": "Pokaż warstwę"
+    },
+    "radius": {
+     "label": "Rozmiar pierścienia"
+    },
+    "rest": {
+     "label": "Wysokość w spoczynku"
+    },
+    "roundness": {
+     "label": "Zaokrąglenie"
+    },
+    "sensitivity": {
+     "label": "Czułość"
+    },
+    "smoothing": {
+     "label": "Wygładzanie"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Słupki",
+      "Lustrzane słupki",
+      "Linia",
+      "Pierścień"
+     ]
+    }
+   }
+  },
   "autoshake": {
    "description": "Losowo przesuwa warstwę w czasie w ustawionych granicach.",
    "name": "Automatyczne drgania",
    "params": {
+    "alight": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "angle": {
      "label": "Kąt"
     },
@@ -107,6 +318,13 @@
     "slack": {
      "label": "Luz"
     },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "zshake": {
      "label": "Drgania Z"
     }
@@ -120,7 +338,7 @@
      "label": "Maskuj do warstwy"
     },
     "mix": {
-     "label": "Mieszanie"
+     "label": "Wypełnienie"
     },
     "spill": {
      "label": "Efekty poza warstwą"
@@ -420,15 +638,64 @@
     },
     "tuneTail": {
      "label": "Dostosuj koniec"
+    },
+    "pivot": {
+     "label": "Zacznij od punktu obrotu"
+    }
+   }
+  },
+  "bitwisecorruption": {
+   "description": "Stosuje artefakty databendingu za pomocą bitowych operacji na bajtach, zamian pikseli XOR według współrzędnych, zawijanych przesunięć wierszy bloków, kwantyzacji makrobloków i uszkodzenia chrominancji YCbCr.",
+   "name": "Uszkodzenie bitowe",
+   "params": {
+    "amount": {
+     "label": "Ilość"
+    },
+    "bits": {
+     "label": "Bity"
+    },
+    "blockSize": {
+     "label": "Rozmiar bloku"
+    },
+    "chromaShift": {
+     "label": "Przesunięcie chrominancji"
+    },
+    "coordXor": {
+     "label": "XOR współrzędnych"
+    },
+    "operation": {
+     "label": "Operacja",
+     "options": [
+      "XOR",
+      "AND",
+      "OR",
+      "Przesunięcie"
+     ]
+    },
+    "quantize": {
+     "label": "Poziomy kwantyzacji"
+    },
+    "rate": {
+     "label": "Tempo"
+    },
+    "seed": {
+     "label": "Ziarno"
     }
    }
   },
   "blink": {
    "description": "Włącza i wyłącza warstwę kilka razy na sekundę.",
-   "name": "Migotanie",
+   "name": "Miganie",
    "params": {
     "frequency": {
      "label": "Częstotliwość"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
@@ -497,26 +764,243 @@
    }
   },
   "blur": {
-   "description": "Gładkie, równomierne rozmycie.",
+   "description": "Gładkie, równomierne rozmycie. Przy ustawieniu Kształt: Prostokątny rozmycie zamiast tego równomiernie uśrednia kwadratowy obszar wokół każdego punktu.",
    "name": "Rozmycie",
    "params": {
+    "iterations": {
+     "label": "Iteracje"
+    },
+    "shape": {
+     "label": "Kształt",
+     "options": [
+      "Gładki",
+      "Prostokątny",
+      "Szybki prostokątny"
+     ]
+    },
     "strength": {
      "label": "Siła"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
+   }
+  },
+  "bones": {
+   "aliases": [
+    "Kości",
+    "Rig",
+    "Szkielet",
+    "Rig postaci",
+    "Kości marionetki"
+   ],
+   "description": "Wstawia szkielet do obrazu, rysunku lub grupy: narysuj na nim kości, a potem je obracaj, a obraz będzie się wyginał razem z nimi. Kości podążają za kością, na której wiszą, dłoń może pociągnąć całą rękę, a włosy, uszy i ogony mogą kołysać się same.",
+   "name": "Kości 2D",
+   "params": {
+    "damping": {
+     "label": "Tłumienie"
+    },
+    "detail": {
+     "label": "Szczegóły"
+    },
+    "drag": {
+     "label": "Opór powietrza"
+    },
+    "gravity": {
+     "label": "Grawitacja"
+    },
+    "limit": {
+     "label": "Maks. kołysanie"
+    },
+    "physics": {
+     "label": "Kołysanie",
+     "options": [
+      "Wył.",
+      "Wybrane kości",
+      "Wszystkie kości"
+     ]
+    },
+    "reach": {
+     "label": "Zasięg"
+    },
+    "softness": {
+     "label": "Miękkość"
+    },
+    "stiffness": {
+     "label": "Sztywność"
+    },
+    "wind": {
+     "label": "Wiatr"
+    }
+   }
+  },
+  "book3d": {
+   "aliases": [
+    "Album ze zdjęciami",
+    "Magazyn",
+    "Przewracanie stron",
+    "Kineograf"
+   ],
+   "description": "Książka z kartkami, które możesz przewracać. Nałóż na grupę: każda warstwa w grupie staje się stroną, a najniższa warstwa okładką. Animuj Stronę, aby otworzyć książkę i przewracać kartkę po kartce. Na pojedynczej warstwie każda strona pokazuje ten sam obraz.",
+   "name": "Książka 3D",
+   "params": {
+    "bend": {
+     "label": "Wygięcie"
+    },
+    "closes": {
+     "label": "Zamknij na końcu"
+    },
+    "color": {
+     "label": "Kolor okładki"
+    },
+    "cover": {
+     "label": "Obraz na okładce"
+    },
+    "fit": {
+     "label": "Obraz",
+     "options": [
+      "Wypełnij",
+      "Dopasuj",
+      "Rozciągnij"
+     ]
+    },
+    "light": {
+     "label": "Kąt światła"
+    },
+    "margin": {
+     "label": "Margines"
+    },
+    "order": {
+     "label": "Pierwsza strona",
+     "options": [
+      "Najniższa warstwa",
+      "Górna warstwa"
+     ]
+    },
+    "page": {
+     "label": "Strona"
+    },
+    "paper": {
+     "label": "Kolor papieru"
+    },
+    "perspective": {
+     "label": "Perspektywa"
+    },
+    "position": {
+     "label": "Pozycja"
+    },
+    "ratio": {
+     "label": "Proporcje"
+    },
+    "rotX": {
+     "label": "Obrót X"
+    },
+    "rotY": {
+     "label": "Obrót Y"
+    },
+    "rotZ": {
+     "label": "Obrót Z"
+    },
+    "scale": {
+     "label": "Skala"
+    },
+    "shading": {
+     "label": "Cieniowanie"
+    },
+    "shadow": {
+     "label": "Cień"
+    },
+    "shape": {
+     "label": "Kształt strony",
+     "options": [
+      "Jak obraz",
+      "Własne proporcje"
+     ]
+    },
+    "shine": {
+     "label": "Połysk"
+    },
+    "softness": {
+     "label": "Miękkość cienia"
+    },
+    "spread": {
+     "label": "Na obu stronach"
+    },
+    "thickness": {
+     "label": "Grubość"
+    }
+   },
+   "presets": {
+    "flip-through": "Przekartkuj",
+    "open": "Otwórz"
    }
   },
   "box": {
    "description": "Nakłada warstwę na prostopadłościan o wybranej szerokości, wysokości i głębokości.",
    "name": "Prostopadłościan",
    "params": {
+    "alElev": {
+     "label": "Wysokość"
+    },
+    "alLight": {
+     "label": "Kierunek"
+    },
+    "alZ": {
+     "label": "Pozycja Z"
+    },
+    "alight": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "ambient": {
+     "label": "Światło otoczenia"
+    },
     "depth": {
      "label": "Głębokość"
+    },
+    "faceStyle": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "glossiness": {
+     "label": "Ostrość połysku"
     },
     "height": {
      "label": "Wysokość"
     },
     "light": {
      "label": "Kąt światła"
+    },
+    "lightColor": {
+     "label": "Kolor światła"
+    },
+    "lightHeight": {
+     "label": "Wysokość światła"
+    },
+    "lightStyle": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "lighting": {
+     "label": "Oświetlenie",
+     "options": [
+      "Klasyczne",
+      "Miękkie",
+      "Bezpośrednie"
+     ]
     },
     "perspective": {
      "label": "Perspektywa"
@@ -545,14 +1029,99 @@
     "smoothing": {
      "label": "Wygładzanie"
     },
+    "texAnchor": {
+     "label": "Kotwica tekstury",
+     "options": [
+      "Środek",
+      "Narożnik"
+     ]
+    },
+    "texAngle": {
+     "label": "Kąt tekstury"
+    },
+    "texCrop": {
+     "label": "Kadrowanie tekstury"
+    },
+    "texMirror": {
+     "label": "Odbicie lustrzane"
+    },
+    "texMode": {
+     "label": "Tekstura",
+     "options": [
+      "Dopasowanie",
+      "Kafelki",
+      "Rozciągnięcie"
+     ]
+    },
+    "texOffset": {
+     "label": "Przesunięcie tekstury"
+    },
+    "texRepeatX": {
+     "label": "Powtórzenia X"
+    },
+    "texRepeatY": {
+     "label": "Powtórzenia Y"
+    },
     "width": {
      "label": "Szerokość"
+    },
+    "texTwirl": {
+     "label": "Wir"
+    },
+    "texFit": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "orientA": {
+     "label": "Orientacja α"
+    },
+    "orientB": {
+     "label": "Orientacja β"
+    },
+    "orientG": {
+     "label": "Orientacja γ"
+    }
+   }
+  },
+  "boxblur": {
+   "description": "Rozmywa warstwę, uśredniając równy kwadrat sąsiednich pikseli. Siła ustala zasięg rozmycia; rozmycie gaussowskie jest gładsze.",
+   "name": "Rozmycie pudełkowe",
+   "params": {
+    "iterations": {
+     "label": "Iteracje"
+    },
+    "scale": {
+     "label": "Skala"
+    },
+    "shape": {
+     "label": "Kształt",
+     "options": [
+      "Gładki",
+      "Prostokątny",
+      "Szybki prostokątny"
+     ]
+    },
+    "strength": {
+     "label": "Siła"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
   "brightnesscontrast": {
+   "aliases": [
+    "Jasność i kontrast"
+   ],
    "description": "Dostosowuje jasność i kontrast obrazu.",
-   "name": "Jasność i kontrast",
+   "name": "Jasność / kontrast",
    "params": {
     "brightness": {
      "label": "Jasność"
@@ -569,8 +1138,60 @@
     }
    }
   },
+  "brokenglass": {
+   "description": "Rozbija obraz jak szybę uderzoną w punkcie uderzenia: pęknięcia rozchodzą się od tego miejsca, potem odłamki odrywają się i rozlatują, obracając się w 3D i spadając. Animuj Postęp od 0 do 100%, aby przejść od całej szyby do latających kawałków. Zapisane projekty zachowują styl Klasyczny.",
+   "name": "Stłuczone szkło",
+   "params": {
+    "crackBright": {
+     "label": "Jasność pęknięć"
+    },
+    "crackWidth": {
+     "label": "Szerokość pęknięć"
+    },
+    "cracks": {
+     "label": "Linie pęknięć"
+    },
+    "debris": {
+     "label": "Odłamki"
+    },
+    "edges": {
+     "label": "Podświetlenie krawędzi"
+    },
+    "force": {
+     "label": "Siła"
+    },
+    "gravity": {
+     "label": "Grawitacja"
+    },
+    "impact": {
+     "label": "Punkt uderzenia"
+    },
+    "pieces": {
+     "label": "Fragmenty"
+    },
+    "progress": {
+     "label": "Postęp"
+    },
+    "seed": {
+     "label": "Ziarno losowe"
+    },
+    "spin": {
+     "label": "Wirowanie"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Roztrzaskanie"
+     ]
+    },
+    "tilt": {
+     "label": "Przechył 3D"
+    }
+   }
+  },
   "bulge": {
-   "description": "Wybrzusza warstwę jak soczewka (dodatnia siła) lub ściska ją ku środkowi (ujemna) w obrębie koła o promieniu wyrażonym jako część rozmiaru warstwy.",
+   "description": "Wybrzusza warstwę jak soczewka (dodatnia Siła) lub ściska ją ku Środkowi (ujemna Siła) w obrębie koła o podanym Promieniu, wyrażonym jako część rozmiaru warstwy. Przy ustawieniu Mierz względem: Ekranu Promień jest wyrażony jako część rozmiaru ekranu. Przy ustawieniu Zanikanie: Gładkie soczewka łagodniej przechodzi w resztę warstwy.",
    "name": "Ściśnięcie/wybrzuszenie",
    "params": {
     "amount": {
@@ -579,8 +1200,22 @@
     "center": {
      "label": "Środek"
     },
+    "curve": {
+     "label": "Zanikanie",
+     "options": [
+      "Klasyczne",
+      "Gładkie"
+     ]
+    },
     "radius": {
      "label": "Promień"
+    },
+    "reach": {
+     "label": "Mierz względem",
+     "options": [
+      "Warstwy",
+      "Ekranu"
+     ]
     }
    }
   },
@@ -605,6 +1240,130 @@
     }
    }
   },
+  "bumpmap2": {
+   "description": "Oświetla warstwę ruchomym błyskiem i wyborem sześciu tekstur powierzchni.",
+   "name": "Mapa wypukłości 2",
+   "params": {
+    "ambient": {
+     "label": "Światło otoczenia"
+    },
+    "coloring": {
+     "label": "Kolorowanie",
+     "options": [
+      "Czarny",
+      "Kolor warstwy",
+      "Kolor tekstury"
+     ]
+    },
+    "height": {
+     "label": "Wysokość"
+    },
+    "legacy": {
+     "label": "Starsze współrzędne"
+    },
+    "lightColor": {
+     "label": "Kolor światła"
+    },
+    "lightDepth": {
+     "label": "Głębokość światła"
+    },
+    "lightDirection": {
+     "label": "Kierunek światła"
+    },
+    "lightIntensity": {
+     "label": "Intensywność światła"
+    },
+    "mirror": {
+     "label": "Lustro"
+    },
+    "shadingType": {
+     "label": "Typ cieniowania",
+     "options": [
+      "Rozproszone",
+      "Rozproszone i odbicie"
+     ]
+    },
+    "shine": {
+     "label": "Połysk"
+    },
+    "shineColor": {
+     "label": "Kolor połysku"
+    },
+    "smoothing": {
+     "label": "Wygładzenie"
+    },
+    "spec": {
+     "label": "Odbicie"
+    },
+    "texture": {
+     "label": "Tekstura",
+     "options": [
+      "Brak",
+      "Splot płótna",
+      "Pomarszczona skóra",
+      "Spękana ziemia",
+      "Szorstki tynk",
+      "Deski drewniane",
+      "Stiuk z panelami",
+      "Jasność warstwy"
+     ]
+    },
+    "textureAngle": {
+     "label": "Kąt tekstury"
+    },
+    "textureColor": {
+     "label": "Kolor tekstury"
+    },
+    "textureCrop": {
+     "label": "Kadrowanie tekstury"
+    },
+    "textureScale": {
+     "label": "Skala tekstury"
+    },
+    "textureStretch": {
+     "label": "Rozciągnięcie tekstury"
+    }
+   }
+  },
+  "cartoon": {
+   "description": "Spłaszcza kolory do kilku poziomów i rysuje kontury tam, gdzie obraz gwałtownie się zmienia. Siła określa, ile krawędzi dostaje kontur.",
+   "name": "Kreskówka",
+   "params": {
+    "color": {
+     "label": "Kolor konturu"
+    },
+    "strength": {
+     "label": "Siła"
+    }
+   }
+  },
+  "channelmixer": {
+   "description": "Odbudowuje obraz z kanałów czerwonego, zielonego i niebieskiego: każdy kanał dodaje własny kolor, potem Gamma wygina każdy kanał, a Przesunięcie podnosi lub obniża wszystkie.",
+   "name": "Mikser kanałów",
+   "params": {
+    "blue": {
+     "label": "Niebieski"
+    },
+    "gammaBlue": {
+     "label": "Gamma niebieskiego"
+    },
+    "gammaGreen": {
+     "label": "Gamma zielonego"
+    },
+    "gammaRed": {
+     "label": "Gamma czerwonego"
+    },
+    "green": {
+     "label": "Zielony"
+    },
+    "offset": {
+     "label": "Przesunięcie"
+    },
+    "red": {
+     "label": "Czerwony"
+    }
+   }
+  },
   "channelremap": {
    "description": "Tworzy każdy kanał koloru na podstawie innego kanału warstwy, umożliwiając uzyskanie fałszywych kolorów lub przeniesienie luminancji do kanału alfa.",
    "name": "Mapowanie kanałów (RGB)",
@@ -612,49 +1371,49 @@
     "a": {
      "label": "A",
      "options": [
-      "Czerwony",
-      "Zielony",
-      "Niebieski",
-      "Alfa",
-      "Luminancja",
-      "Zero",
-      "Pełny"
+      "R",
+      "G",
+      "B",
+      "A",
+      "Y",
+      "0",
+      "1"
      ]
     },
     "b": {
      "label": "B",
      "options": [
-      "Czerwony",
-      "Zielony",
-      "Niebieski",
-      "Alfa",
-      "Luminancja",
-      "Zero",
-      "Pełny"
+      "R",
+      "G",
+      "B",
+      "A",
+      "Y",
+      "0",
+      "1"
      ]
     },
     "g": {
      "label": "G",
      "options": [
-      "Czerwony",
-      "Zielony",
-      "Niebieski",
-      "Alfa",
-      "Luminancja",
-      "Zero",
-      "Pełny"
+      "R",
+      "G",
+      "B",
+      "A",
+      "Y",
+      "0",
+      "1"
      ]
     },
     "r": {
      "label": "R",
      "options": [
-      "Czerwony",
-      "Zielony",
-      "Niebieski",
-      "Alfa",
-      "Luminancja",
-      "Zero",
-      "Pełny"
+      "R",
+      "G",
+      "B",
+      "A",
+      "Y",
+      "0",
+      "1"
      ]
     }
    }
@@ -666,49 +1425,49 @@
     "a": {
      "label": "A",
      "options": [
-      "Barwa",
-      "Nasycenie",
-      "Jasność",
-      "Alfa",
-      "Luminancja",
-      "Zero",
-      "Pełna"
+      "H",
+      "S",
+      "V",
+      "A",
+      "Y",
+      "0",
+      "1"
      ]
     },
     "h": {
      "label": "H",
      "options": [
-      "Odcień",
-      "Nasycenie",
-      "Wartość",
-      "Alfa",
-      "Luminancja",
-      "Zero",
-      "Pełny"
+      "H",
+      "S",
+      "V",
+      "A",
+      "Y",
+      "0",
+      "1"
      ]
     },
     "s": {
      "label": "S",
      "options": [
-      "Odcień",
-      "Nasycenie",
-      "Wartość",
-      "Alfa",
-      "Luminancja",
-      "Zero",
-      "Pełny"
+      "H",
+      "S",
+      "V",
+      "A",
+      "Y",
+      "0",
+      "1"
      ]
     },
     "v": {
      "label": "V",
      "options": [
-      "Barwa",
-      "Nasycenie",
-      "Jasność",
-      "Alfa",
-      "Luminancja",
-      "Zero",
-      "Pełna"
+      "H",
+      "S",
+      "V",
+      "A",
+      "Y",
+      "0",
+      "1"
      ]
     }
    }
@@ -720,11 +1479,11 @@
     "angle": {
      "label": "Kąt"
     },
+    "cells": {
+     "label": "Liczba"
+    },
     "color": {
      "label": "Kolor"
-    },
-    "count": {
-     "label": "Liczba"
     },
     "offset": {
      "label": "Przesunięcie"
@@ -753,8 +1512,22 @@
     "key": {
      "label": "Kolor kluczowania"
     },
+    "luma": {
+     "label": "Waga luminancji"
+    },
+    "neutralLuma": {
+     "label": "Neutralna luminancja"
+    },
     "softness": {
      "label": "Miękkość"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy",
+      "Standardowy"
+     ]
     },
     "tolerance": {
      "label": "Tolerancja"
@@ -777,11 +1550,18 @@
       "Liniowe",
       "Promienie"
      ]
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
   "circularripple": {
-   "description": "Tworzy fale rozchodzące się z jednego punktu, jak po kropli wpadającej do wody.",
+   "description": "Tworzy koliste fale rozchodzące się z jednego punktu, jak po kropli wpadającej do wody. Przy ustawieniu Mierz względem: Ekranu Częstotliwość, Siła i Promień są mierzone na ekranie, a nie na warstwie.",
    "name": "Koliste fale",
    "params": {
     "center": {
@@ -799,8 +1579,22 @@
     "radius": {
      "label": "Promień"
     },
+    "reach": {
+     "label": "Mierz względem",
+     "options": [
+      "Warstwy",
+      "Ekranu"
+     ]
+    },
     "strength": {
      "label": "Siła"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
@@ -814,8 +1608,17 @@
     "color2": {
      "label": "Kolor 2"
     },
+    "contrast": {
+     "label": "Kontrast"
+    },
+    "gain": {
+     "label": "Intensywność"
+    },
     "intensity": {
      "label": "Intensywność"
+    },
+    "legacy": {
+     "label": "Starsze współrzędne"
     },
     "octaves": {
      "label": "Oktawy"
@@ -841,6 +1644,13 @@
    "description": "Odtwarza warstwę jak druk w czasopiśmie: kropkami w kolorach cyjan, magenta, żółtym i czarnym na czterech obróconych rastrach.",
    "name": "Raster punktowy CMYK",
    "params": {
+    "alight": {
+     "label": "Układ",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "amount": {
      "label": "Ilość"
     },
@@ -855,11 +1665,117 @@
     },
     "strength": {
      "label": "Siła"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Ostry"
+     ]
+    }
+   }
+  },
+  "codedisintegration": {
+   "description": "Przesuwa po warstwie front rozpadu, dekodując piksele w opadające kolumny cyfrowego kodu ze świecącymi czołami i zanikającymi śladami.",
+   "name": "Rozpad kodu",
+   "params": {
+    "background": {
+     "label": "Tło",
+     "options": [
+      "Przezroczyste",
+      "Ciemne"
+     ]
+    },
+    "bandWidth": {
+     "label": "Szerokość pasma"
+    },
+    "cellSize": {
+     "label": "Rozmiar komórki"
+    },
+    "changeRate": {
+     "label": "Tempo znaków"
+    },
+    "codeColor": {
+     "label": "Kolor kodu"
+    },
+    "direction": {
+     "label": "Kierunek",
+     "options": [
+      "Z góry na dół",
+      "Z dołu do góry",
+      "Od lewej do prawej",
+      "Rozpuszczanie",
+      "Jasność"
+     ]
+    },
+    "fallSpeed": {
+     "label": "Prędkość opadania"
+    },
+    "headGlow": {
+     "label": "Blask czoła"
+    },
+    "keepColor": {
+     "label": "Zachowaj kolor obrazu"
+    },
+    "progress": {
+     "label": "Postęp"
+    },
+    "seed": {
+     "label": "Ziarno"
+    },
+    "trailLength": {
+     "label": "Długość śladu"
+    }
+   }
+  },
+  "collider2d": {
+   "aliases": [
+    "Collider",
+    "Ściana",
+    "Hitbox"
+   ],
+   "description": "Niewidzialna ściana dla Sprite Controller i Fizyki tekstu. Dodaj ją do dowolnej warstwy, dobrze sprawdza się warstwa zerowa, i wybierz kwadrat, trójkąt lub koło z własną szerokością i wysokością; przeciągaj kropki na konturze, aby ustawić rozmiar, albo włącz Dopasuj do warstwy, aby przyjąć kształt warstwy lub nieprzezroczystej części jej obrazu. Porusza się też, obraca i skaluje razem z warstwą. Kontur widać tylko przy zaznaczonej warstwie lub otwartym kontrolerze, a collider nigdy nie zmienia wyglądu warstwy ani eksportu.",
+   "name": "Collider 2D",
+   "params": {
+    "fit": {
+     "label": "Dopasuj do warstwy"
+    },
+    "height": {
+     "label": "Wysokość"
+    },
+    "shape": {
+     "label": "Kształt",
+     "options": [
+      "Kwadrat",
+      "Trójkąt",
+      "Koło"
+     ]
+    },
+    "width": {
+     "label": "Szerokość"
+    }
+   }
+  },
+  "coloradjust": {
+   "description": "Zmienia jasność, kontrast, nasycenie i jaskrawość w jednym kroku; jaskrawość najbardziej wzmacnia bardziej matowe kolory.",
+   "name": "Korekta kolorów",
+   "params": {
+    "brightness": {
+     "label": "Jasność"
+    },
+    "contrast": {
+     "label": "Kontrast"
+    },
+    "saturation": {
+     "label": "Nasycenie"
+    },
+    "vibrance": {
+     "label": "Żywość"
     }
    }
   },
   "colorbalance": {
-   "description": "Zmienia kolory cieni, półtonów i świateł osobno; szary pozostawia dany zakres bez zmian.",
+   "description": "Zmienia kolory cieni, półtonów i świateł osobno; szary pozostawia dany zakres bez zmian. Zachowaj jasność utrzymuje jasność każdego piksela, gdy zmieniają się kolory.",
    "name": "Balans kolorów",
    "params": {
     "amount": {
@@ -871,8 +1787,18 @@
     "midtones": {
      "label": "Półtony"
     },
+    "preserve": {
+     "label": "Zachowaj jasność"
+    },
     "shadows": {
      "label": "Cienie"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
@@ -896,8 +1822,11 @@
    }
   },
   "colorwheels": {
+   "aliases": [
+    "Cienie, gamma, światła"
+   ],
    "description": "Koła kolorów dla cieni, półtonów i świateł pozwalają ustawić barwę, jej siłę i poziom. Przesunięcie zmienia wszystkie tony. Styl Według jasności dostosowuje wpływ każdego koła do jasności piksela.",
-   "name": "Cienie, gamma, światła",
+   "name": "Strojenie kolorów",
    "params": {
     "gainAmount": {
      "label": "Siła barwy świateł"
@@ -939,7 +1868,8 @@
      "label": "Styl",
      "options": [
       "Klasyczny",
-      "Według jasności"
+      "Według jasności",
+      "Standardowy"
      ]
     }
    }
@@ -965,6 +1895,16 @@
     },
     "fill": {
      "label": "Wypełnienie"
+    },
+    "offset": {
+     "label": "Przesunięcie"
+    },
+    "spread": {
+     "label": "Rozprzestrzenienie",
+     "options": [
+      "Rozmycie",
+      "Odległość"
+     ]
     }
    }
   },
@@ -987,8 +1927,18 @@
     "fill": {
      "label": "Wypełnienie"
     },
+    "offset": {
+     "label": "Przesunięcie"
+    },
     "phase": {
      "label": "Faza"
+    },
+    "spread": {
+     "label": "Rozprzestrzenienie",
+     "options": [
+      "Rozmycie",
+      "Odległość"
+     ]
     },
     "width": {
      "label": "Szerokość"
@@ -999,6 +1949,13 @@
    "description": "Rysuje ułożone warstwowo papierowe paski, których wysokość zależy od jasności lub krycia warstwy, tworząc krajobraz z grzbietów.",
    "name": "Paski konturu",
    "params": {
+    "alight": {
+     "label": "Układ",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "angle": {
      "label": "Kąt"
     },
@@ -1039,8 +1996,57 @@
     "phase": {
      "label": "Faza"
     },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Nakładany"
+     ]
+    },
     "thickness": {
      "label": "Grubość"
+    }
+   }
+  },
+  "copies3d": {
+   "description": "Ustawia kopie warstwy w 3D obok siebie, nad sobą i za sobą. Kamera widzi każdą kopię z jej własnej strony.",
+   "name": "Kopie 3D",
+   "params": {
+    "countX": {
+     "label": "Kopie X"
+    },
+    "countY": {
+     "label": "Kopie Y"
+    },
+    "countZ": {
+     "label": "Kopie Z"
+    },
+    "distanceX": {
+     "label": "Odległość X"
+    },
+    "distanceY": {
+     "label": "Odległość Y"
+    },
+    "distanceZ": {
+     "label": "Odległość Z"
+    },
+    "turnX": {
+     "label": "Obrót X"
+    },
+    "turnY": {
+     "label": "Obrót Y"
+    },
+    "turnZ": {
+     "label": "Obrót Z"
+    },
+    "mirrorX": {
+     "label": "Odbicie X"
+    },
+    "mirrorY": {
+     "label": "Odbicie Y"
+    },
+    "mirrorZ": {
+     "label": "Odbicie Z"
     }
    }
   },
@@ -1106,8 +2112,47 @@
    "description": "Umieszcza warstwę na trzech belkach przecinających się pośrodku.",
    "name": "Krzyż trójosiowy",
    "params": {
+    "alElev": {
+     "label": "Wysokość"
+    },
+    "alLight": {
+     "label": "Kierunek"
+    },
+    "alZ": {
+     "label": "Pozycja Z"
+    },
+    "alight": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "ambient": {
+     "label": "Światło otoczenia"
+    },
+    "glossiness": {
+     "label": "Ostrość połysku"
+    },
+    "keep": {
+     "label": "Zachowaj warstwę"
+    },
     "light": {
      "label": "Kąt światła"
+    },
+    "lightColor": {
+     "label": "Kolor światła"
+    },
+    "lightHeight": {
+     "label": "Wysokość światła"
+    },
+    "lighting": {
+     "label": "Oświetlenie",
+     "options": [
+      "Klasyczne",
+      "Miękkie",
+      "Bezpośrednie"
+     ]
     },
     "perspective": {
      "label": "Perspektywa"
@@ -1139,20 +2184,138 @@
     "smoothing": {
      "label": "Wygładzanie"
     },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "texAnchor": {
+     "label": "Kotwica tekstury",
+     "options": [
+      "Środek",
+      "Narożnik"
+     ]
+    },
+    "texAngle": {
+     "label": "Kąt tekstury"
+    },
+    "texCrop": {
+     "label": "Kadrowanie tekstury"
+    },
+    "texMirror": {
+     "label": "Odbicie lustrzane"
+    },
+    "texMode": {
+     "label": "Tekstura",
+     "options": [
+      "Dopasowanie",
+      "Kafelki",
+      "Rozciągnięcie"
+     ]
+    },
+    "texOffset": {
+     "label": "Przesunięcie tekstury"
+    },
+    "texRepeatX": {
+     "label": "Powtórzenia X"
+    },
+    "texRepeatY": {
+     "label": "Powtórzenia Y"
+    },
     "thickness": {
      "label": "Grubość"
+    },
+    "texTwirl": {
+     "label": "Wir"
+    },
+    "texFit": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "orientA": {
+     "label": "Orientacja α"
+    },
+    "orientB": {
+     "label": "Orientacja β"
+    },
+    "orientG": {
+     "label": "Orientacja γ"
     }
    }
   },
   "cube": {
-   "description": "Nakłada warstwę na każdą ścianę obracającego się sześcianu z zaokrąglonymi krawędziami i oświetleniem.",
+   "description": "Nakłada warstwę na każdą ścianę sześcianu, który możesz obracać w 3D, ze światłem i głębią.",
    "name": "Sześcian",
    "params": {
+    "alDepth": {
+     "label": "Głębokość"
+    },
+    "alElev": {
+     "label": "Wysokość"
+    },
+    "alHeight": {
+     "label": "Wysokość"
+    },
+    "alLight": {
+     "label": "Kierunek"
+    },
+    "alShading": {
+     "label": "Cieniowanie",
+     "options": [
+      "Płaski",
+      "Światło punktowe",
+      "Światło kierunkowe"
+     ]
+    },
+    "alZ": {
+     "label": "Pozycja Z"
+    },
+    "alight": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "ambient": {
+     "label": "Światło otoczenia"
+    },
     "edge": {
-     "label": "Rozmiar"
+     "label": "Szerokość"
+    },
+    "glossiness": {
+     "label": "Połysk"
     },
     "light": {
      "label": "Kąt światła"
+    },
+    "lightColor": {
+     "label": "Kolor"
+    },
+    "lightHeight": {
+     "label": "Wysokość światła"
+    },
+    "lighting": {
+     "label": "Oświetlenie",
+     "options": [
+      "Klasyczne",
+      "Miękkie",
+      "Bezpośrednie"
+     ]
+    },
+    "orientA": {
+     "label": "Orientacja α"
+    },
+    "orientB": {
+     "label": "Orientacja β"
+    },
+    "orientG": {
+     "label": "Orientacja γ"
     },
     "perspective": {
      "label": "Perspektywa"
@@ -1173,13 +2336,66 @@
      "label": "Skala"
     },
     "shading": {
-     "label": "Cieniowanie"
+     "label": "Natężenie światła"
     },
     "shine": {
      "label": "Połysk"
     },
     "smoothing": {
      "label": "Wygładzanie"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "texAnchor": {
+     "label": "Kotwica tekstury",
+     "options": [
+      "Środek",
+      "Narożnik"
+     ]
+    },
+    "texAngle": {
+     "label": "Kąt tekstury"
+    },
+    "texCrop": {
+     "label": "Kadrowanie"
+    },
+    "texMirror": {
+     "label": "Odbicie lustrzane"
+    },
+    "texMode": {
+     "label": "Tekstura",
+     "options": [
+      "Dopasowanie",
+      "Kafelki",
+      "Rozciągnięcie"
+     ]
+    },
+    "texOffset": {
+     "label": "Przesunięcie tekstury"
+    },
+    "texRepeatX": {
+     "label": "Powtórzenia X"
+    },
+    "texRepeatY": {
+     "label": "Powtórzenia Y"
+    },
+    "texTwirl": {
+     "label": "Wir"
+    },
+    "texFit": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "rounded": {
+     "label": "Zaokrąglone krawędzie"
     }
    }
   },
@@ -1201,6 +2417,13 @@
       "W dół"
      ]
     },
+    "edgeStyle": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "offset": {
      "label": "Przesunięcie"
     },
@@ -1216,11 +2439,47 @@
    "description": "Nakłada warstwę na powierzchnię walca i jego okrągłe podstawy.",
    "name": "Walec",
    "params": {
+    "alElev": {
+     "label": "Wysokość"
+    },
+    "alLight": {
+     "label": "Kierunek"
+    },
+    "alZ": {
+     "label": "Pozycja Z"
+    },
+    "alight": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "ambient": {
+     "label": "Światło otoczenia"
+    },
+    "glossiness": {
+     "label": "Ostrość połysku"
+    },
     "height": {
      "label": "Wysokość"
     },
     "light": {
      "label": "Kąt światła"
+    },
+    "lightColor": {
+     "label": "Kolor światła"
+    },
+    "lightHeight": {
+     "label": "Wysokość światła"
+    },
+    "lighting": {
+     "label": "Oświetlenie",
+     "options": [
+      "Klasyczne",
+      "Miękkie",
+      "Bezpośrednie"
+     ]
     },
     "perspective": {
      "label": "Perspektywa"
@@ -1251,6 +2510,58 @@
     },
     "smoothing": {
      "label": "Wygładzanie"
+    },
+    "texAnchor": {
+     "label": "Kotwica tekstury",
+     "options": [
+      "Środek",
+      "Narożnik"
+     ]
+    },
+    "texAngle": {
+     "label": "Kąt tekstury"
+    },
+    "texCrop": {
+     "label": "Kadrowanie tekstury"
+    },
+    "texMirror": {
+     "label": "Odbicie lustrzane"
+    },
+    "texMode": {
+     "label": "Tekstura",
+     "options": [
+      "Dopasowanie",
+      "Kafelki",
+      "Rozciągnięcie"
+     ]
+    },
+    "texOffset": {
+     "label": "Przesunięcie tekstury"
+    },
+    "texRepeatX": {
+     "label": "Powtórzenia X"
+    },
+    "texRepeatY": {
+     "label": "Powtórzenia Y"
+    },
+    "texTwirl": {
+     "label": "Wir"
+    },
+    "texFit": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "orientA": {
+     "label": "Orientacja α"
+    },
+    "orientB": {
+     "label": "Orientacja β"
+    },
+    "orientG": {
+     "label": "Orientacja γ"
     }
    }
   },
@@ -1269,6 +2580,13 @@
     },
     "color": {
      "label": "Kolor"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     },
     "threshold": {
      "label": "Próg"
@@ -1309,6 +2627,9 @@
     "blur": {
      "label": "Promień"
     },
+    "exposure": {
+     "label": "Ekspozycja"
+    },
     "falloff": {
      "label": "Zanikanie"
     },
@@ -1320,6 +2641,9 @@
     },
     "intensity": {
      "label": "Intensywność"
+    },
+    "knee": {
+     "label": "Miękkość progu"
     },
     "limit": {
      "label": "Próg"
@@ -1341,6 +2665,16 @@
     },
     "softness": {
      "label": "Miękkość progu"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "threshold": {
+     "label": "Próg"
     },
     "tint": {
      "label": "Kolor zabarwienia"
@@ -1368,8 +2702,29 @@
     }
    }
   },
+  "difference": {
+   "description": "Pokazuje, czym warstwa różni się od tego, co jest za nią, jak tryb mieszania Różnica, ale w tym miejscu listy efektów.",
+   "name": "Różnica",
+   "params": {
+    "amount": {
+     "label": "Ilość"
+    }
+   }
+  },
+  "differencematte": {
+   "description": "Ukrywa części warstwy, które wyglądają jak warstwy za nią, więc zostaje tylko to, co się różni. Próg określa, jak bardzo miejsce musi się różnić, by zostać, a Wtapianie zmiękcza krawędź.",
+   "name": "Maska różnicowa",
+   "params": {
+    "feather": {
+     "label": "Wtapianie"
+    },
+    "threshold": {
+     "label": "Próg"
+    }
+   }
+  },
   "directionalblur": {
-   "description": "Tworzy rozmycie ruchu przez uśrednienie próbek w wybranym kierunku.",
+   "description": "Tworzy rozmycie ruchu, uśredniając próbki pod wybranym Kątem. Przy ustawieniu Rozprzestrzenienie: W obie strony rozmycie rozchodzi się równo do przodu i do tyłu.",
    "name": "Rozmycie kierunkowe",
    "params": {
     "angle": {
@@ -1377,6 +2732,45 @@
     },
     "blurLength": {
      "label": "Długość"
+    },
+    "spread": {
+     "label": "Rozprzestrzenienie",
+     "options": [
+      "W jedną stronę",
+      "W obie strony"
+     ]
+    }
+   }
+  },
+  "directionalecho": {
+   "aliases": [
+    "Smuga",
+    "Echo smugi"
+   ],
+   "description": "Rysuje zanikające kopie warstwy ciągnące się w jedną stronę. Zanikanie określa, jak szybko znikają, a Krok skali powiększa lub zmniejsza każdą kolejną. Kopie są za warstwą albo przed nią.",
+   "name": "Kierunkowe echo",
+   "params": {
+    "angle": {
+     "label": "Kąt"
+    },
+    "count": {
+     "label": "Liczba"
+    },
+    "fade": {
+     "label": "Zanikanie"
+    },
+    "place": {
+     "label": "Kopie",
+     "options": [
+      "Z tyłu",
+      "Z przodu"
+     ]
+    },
+    "scaleStep": {
+     "label": "Krok skali"
+    },
+    "spacing": {
+     "label": "Odległość"
     }
    }
   },
@@ -1409,12 +2803,20 @@
     "offset": {
      "label": "Przesunięcie"
     },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "xchannel": {
      "label": "X",
      "options": [
       "R",
       "G",
-      "B"
+      "B",
+      "Luminancja"
      ]
     },
     "ychannel": {
@@ -1422,7 +2824,8 @@
      "options": [
       "R",
       "G",
-      "B"
+      "B",
+      "Luminancja"
      ]
     }
    }
@@ -1466,6 +2869,9 @@
     "density": {
      "label": "Gęstość"
     },
+    "dotRadius": {
+     "label": "Promień"
+    },
     "feather": {
      "label": "Wtapianie"
     },
@@ -1478,17 +2884,21 @@
     "phase": {
      "label": "Faza"
     },
-    "radius": {
-     "label": "Promień"
-    },
-    "scale": {
-     "label": "Skala"
-    },
     "seed": {
      "label": "Ziarno losowe"
     },
     "slack": {
      "label": "Luz"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "zoom": {
+     "label": "Skala"
     }
    }
   },
@@ -1501,11 +2911,18 @@
     },
     "start": {
      "label": "Początek"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
   "dropshadow": {
-   "description": "Rysuje za warstwą miękki cień jej kształtu, przesunięty za pomocą parametrów Przesunięcie X i Przesunięcie Y.",
+   "description": "Rysuje za warstwą miękki cień jej kształtu, przesunięty za pomocą parametrów Przesunięcie X i Przesunięcie Y. Rozprzestrzenienie powiększa cień, zanim zaniknie.",
    "name": "Rzucony cień",
    "params": {
     "blur": {
@@ -1516,6 +2933,9 @@
     },
     "opacity": {
      "label": "Krycie"
+    },
+    "spread": {
+     "label": "Rozprzestrzenienie"
     },
     "x": {
      "label": "Przesunięcie X"
@@ -1550,27 +2970,54 @@
     "alpha": {
      "label": "Alfa"
     },
-    "composite": {
-     "label": "Kompozycja",
-     "options": [
-      "Pod spodem",
-      "Na wierzchu"
-     ]
-    },
     "count": {
      "label": "Liczba"
     },
+    "mode": {
+     "label": "Kompozycja",
+     "options": [
+      "Na wierzchu",
+      "Pod spodem"
+     ]
+    },
     "seconds": {
      "label": "Sekundy"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
   "edgedetect": {
-   "description": "Tworzy jasne linie w miejscach zmian obrazu, a w pozostałych miejscach ciemne tło.",
-   "name": "Wykrywanie krawędzi",
+   "aliases": [
+    "Wykrywanie krawędzi"
+   ],
+   "description": "Tworzy jasne linie w miejscach zmian obrazu, a w pozostałych miejscach ciemne tło. Tusz rysuje ciemne linie na białym tle; Kolor zachowuje na krawędziach własne kolory obrazu.",
+   "name": "Znajdź krawędzie",
    "params": {
+    "invert": {
+     "label": "Odwróć"
+    },
+    "spacing": {
+     "label": "Wygładzanie"
+    },
     "strength": {
      "label": "Siła"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Tusz",
+      "Kolor"
+     ]
+    },
+    "threshold": {
+     "label": "Próg"
     }
    }
   },
@@ -1596,14 +3043,33 @@
     "gamma": {
      "label": "Gamma"
     },
+    "hardEdges": {
+     "label": "Mieszanie twardych krawędzi"
+    },
     "invert": {
      "label": "Odwróć"
+    },
+    "mask": {
+     "label": "Maskuj do warstwy"
     },
     "own": {
      "label": "Kolor obrazu"
     },
+    "smoothing": {
+     "label": "Wygładzanie"
+    },
     "spread": {
      "label": "Rozprzestrzenienie"
+    },
+    "strength": {
+     "label": "Siła"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     },
     "threshold": {
      "label": "Próg"
@@ -1620,6 +3086,13 @@
    "description": "Rysuje wokół warstwy iskrzący, świecący obrys. Grubość poszerza go w świecący pas, każda wartość Ziarna losowego daje inny wzór, więc animacja tego parametru tworzy iskrzenie w każdej klatce, a Ewolucja wprawia wzór w ruch. Opcjonalnie dodaje linie konturu wewnątrz.",
    "name": "Elektryczne krawędzie",
    "params": {
+    "alight": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "alpha": {
      "label": "Alfa"
     },
@@ -1631,6 +3104,13 @@
     },
     "contourAngle": {
      "label": "Kąt konturów"
+    },
+    "contourStyle": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Cienkie linie"
+     ]
     },
     "contours": {
      "label": "Renderuj kontury"
@@ -1689,11 +3169,47 @@
    "description": "Nakłada warstwę na kulę, którą można ściskać i spłaszczać.",
    "name": "Elipsoida",
    "params": {
+    "alElev": {
+     "label": "Wysokość"
+    },
+    "alLight": {
+     "label": "Kierunek"
+    },
+    "alZ": {
+     "label": "Pozycja Z"
+    },
+    "alight": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "ambient": {
+     "label": "Światło otoczenia"
+    },
     "flattenRatio": {
      "label": "Spłaszczenie"
     },
+    "glossiness": {
+     "label": "Ostrość połysku"
+    },
     "light": {
      "label": "Kąt światła"
+    },
+    "lightColor": {
+     "label": "Kolor światła"
+    },
+    "lightHeight": {
+     "label": "Wysokość światła"
+    },
+    "lighting": {
+     "label": "Oświetlenie",
+     "options": [
+      "Klasyczne",
+      "Miękkie",
+      "Bezpośrednie"
+     ]
     },
     "perspective": {
      "label": "Perspektywa"
@@ -1724,6 +3240,58 @@
     },
     "squeezeRatio": {
      "label": "Ściśnięcie"
+    },
+    "texAnchor": {
+     "label": "Kotwica tekstury",
+     "options": [
+      "Środek",
+      "Narożnik"
+     ]
+    },
+    "texAngle": {
+     "label": "Kąt tekstury"
+    },
+    "texCrop": {
+     "label": "Kadrowanie tekstury"
+    },
+    "texMirror": {
+     "label": "Odbicie lustrzane"
+    },
+    "texMode": {
+     "label": "Tekstura",
+     "options": [
+      "Dopasowanie",
+      "Kafelki",
+      "Rozciągnięcie"
+     ]
+    },
+    "texOffset": {
+     "label": "Przesunięcie tekstury"
+    },
+    "texRepeatX": {
+     "label": "Powtórzenia X"
+    },
+    "texRepeatY": {
+     "label": "Powtórzenia Y"
+    },
+    "texTwirl": {
+     "label": "Wir"
+    },
+    "texFit": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "orientA": {
+     "label": "Orientacja α"
+    },
+    "orientB": {
+     "label": "Orientacja β"
+    },
+    "orientG": {
+     "label": "Orientacja γ"
     }
    }
   },
@@ -1787,6 +3355,13 @@
     "span": {
      "label": "Długość"
     },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "to": {
      "label": "Koniec"
     },
@@ -1799,8 +3374,11 @@
    }
   },
   "exposure": {
+   "aliases": [
+    "Ekspozycja"
+   ],
    "description": "Symuluje ekspozycję fotograficzną za pomocą działek ekspozycji, przesunięcia i korekcji gamma. Rozjaśnij przezroczyste części pozwala częściowo przezroczystym pikselom, na przykład na rozmytej krawędzi, rozjaśnić się powyżej bieli.",
-   "name": "Ekspozycja",
+   "name": "Ekspozycja / gamma",
    "params": {
     "gamma": {
      "label": "Gamma"
@@ -1816,6 +3394,24 @@
     }
    }
   },
+  "facetrack": {
+   "aliases": [
+    "Ruch twarzy"
+   ],
+   "description": "Ruch twarzy dla warstw wideo: wideo przesuwa się i przybliża tak, aby wybrana twarz pozostawała w tym samym miejscu kadru. Stuknij Wybierz twarz, a potem stuknij twarz w podglądzie. Twarz jest śledzona raz przez cały klip, a wynik zostaje zachowany, więc podgląd i eksport korzystają z niego od razu. Powiększenie ustala, jak duża pozostaje twarz (100% to jej rozmiar w chwili wyboru), Położenie – gdzie pozostaje w kadrze, a Wygładzanie sprawia, że ruch jest spokojniejszy.",
+   "name": "Śledzenie twarzy",
+   "params": {
+    "position": {
+     "label": "Położenie"
+    },
+    "smoothing": {
+     "label": "Wygładzanie"
+    },
+    "zoom": {
+     "label": "Powiększenie"
+    }
+   }
+  },
   "fade": {
    "description": "Stopniowo pokazuje warstwę na początku i ukrywa ją na końcu w ustawionym czasie.",
    "name": "Pojawianie i zanikanie",
@@ -1825,21 +3421,38 @@
     },
     "fadeOut": {
      "label": "Zanikanie"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
   "feather": {
-   "description": "Zmiękcza krawędzie kanału alfa warstwy. Do wewnątrz wygasza je w obrębie istniejącego konturu; Rozmyj alfę rozprowadza zmiękczoną krawędź także poza kontur.",
+   "description": "Zmiękcza krawędzie kanału alfa warstwy, wygaszając je od konturu. Więcej iteracji daje gładsze, głębsze przejście. Styl Klasyczny: Do wewnątrz wygasza je w obrębie istniejącego konturu; Rozmyj alfę rozprowadza zmiękczoną krawędź także poza kontur.",
    "name": "Wtapianie",
    "params": {
-    "blur": {
-     "label": "Siła"
+    "iter": {
+     "label": "Iteracje"
     },
     "mode": {
      "label": "Krawędzie",
      "options": [
       "Do wewnątrz",
       "Rozmyj alfę"
+     ]
+    },
+    "strength": {
+     "label": "Siła"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
      ]
     }
    }
@@ -1869,6 +3482,13 @@
     "edgeStrength": {
      "label": "Siła krawędzi"
     },
+    "edgeStyle": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "feather": {
      "label": "Wtapianie"
     },
@@ -1893,6 +3513,13 @@
     "scanStrength": {
      "label": "Siła linii skanowania"
     },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "tint": {
      "label": "Zabarwienie"
     },
@@ -1916,6 +3543,53 @@
     }
    }
   },
+  "fisheye": {
+   "aliases": [
+    "Beczka",
+    "Szeroki kąt"
+   ],
+   "description": "Jeden suwak od ściśnięcia (wartości ujemne) do wybrzuszenia (dodatnie) na całej warstwie. Zoom do wypełnienia pilnuje, by przy ściskaniu brzegi były wypełnione.",
+   "name": "Rybie oko",
+   "params": {
+    "amount": {
+     "label": "Ilość"
+    },
+    "center": {
+     "label": "Środek"
+    },
+    "zoom": {
+     "label": "Zoom do wypełnienia"
+    }
+   }
+  },
+  "flagwave": {
+   "aliases": [
+    "Tkanina",
+    "Powiewająca flaga"
+   ],
+   "description": "Faluje warstwą jak tkaniną na wietrze, z delikatnym światłem i cieniem na fałdach. Kąt ustawia kierunek powiewania flagi, a Przypięta strona trzyma krawędź, na której wisi.",
+   "name": "Falująca flaga",
+   "params": {
+    "amount": {
+     "label": "Ilość"
+    },
+    "angle": {
+     "label": "Kąt"
+    },
+    "pin": {
+     "label": "Przypięta strona"
+    },
+    "shading": {
+     "label": "Cieniowanie"
+    },
+    "speed": {
+     "label": "Prędkość"
+    },
+    "waves": {
+     "label": "Fale"
+    }
+   }
+  },
   "flicker": {
    "description": "Losowo zmienia krycie warstwy, tworząc migotanie.",
    "name": "Migotanie",
@@ -1935,6 +3609,13 @@
       "Miganie",
       "Stały"
      ]
+    },
+    "wave": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
@@ -1942,6 +3623,12 @@
    "description": "Obraca warstwę w 3D jak kartę, której tył może być przezroczysty, pokryty obrazem lub kolorem.",
    "name": "Obrót warstwy",
    "params": {
+    "alZ": {
+     "label": "Pozycja Z"
+    },
+    "ambient": {
+     "label": "Światło otoczenia"
+    },
     "axis": {
      "label": "Oś"
     },
@@ -1956,11 +3643,37 @@
     "backColor": {
      "label": "Kolor tyłu"
     },
+    "depthTravel": {
+     "label": "Przejście głębi"
+    },
+    "glossiness": {
+     "label": "Ostrość połysku"
+    },
     "light": {
      "label": "Kąt światła"
     },
+    "lightColor": {
+     "label": "Kolor światła"
+    },
+    "lightHeight": {
+     "label": "Wysokość światła"
+    },
+    "lighting": {
+     "label": "Oświetlenie",
+     "options": [
+      "Klasyczne",
+      "Miękkie",
+      "Bezpośrednie"
+     ]
+    },
     "perspective": {
      "label": "Perspektywa"
+    },
+    "pivot": {
+     "label": "Punkt obrotu"
+    },
+    "pivotDepth": {
+     "label": "Głębokość punktu obrotu"
     },
     "position": {
      "label": "Pozycja"
@@ -1982,11 +3695,61 @@
     },
     "shine": {
      "label": "Połysk"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "texAnchor": {
+     "label": "Kotwica tekstury",
+     "options": [
+      "Środek",
+      "Narożnik"
+     ]
+    },
+    "texAngle": {
+     "label": "Kąt tekstury"
+    },
+    "texCrop": {
+     "label": "Kadrowanie tekstury"
+    },
+    "texMirror": {
+     "label": "Odbicie lustrzane"
+    },
+    "texMode": {
+     "label": "Tekstura",
+     "options": [
+      "Dopasowanie",
+      "Kafelki",
+      "Rozciągnięcie"
+     ]
+    },
+    "texOffset": {
+     "label": "Przesunięcie tekstury"
+    },
+    "texRepeatX": {
+     "label": "Powtórzenia X"
+    },
+    "texRepeatY": {
+     "label": "Powtórzenia Y"
+    },
+    "texTwirl": {
+     "label": "Wir"
+    },
+    "texFit": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
   "fontweight": {
-   "description": "Ustawia grubość liter, od cienkich do grubych, i pozwala animować ją klatkami kluczowymi. Działa z czcionkami zmiennymi, które zawierają wszystkie grubości w jednym pliku: Raleway, Quicksand, Comfortaa, Lora, Bitter, Orbitron, Playfair Display i Dancing Script na liście czcionek lub zaimportowaną czcionką zmienną. Czcionki o stałej grubości zachowują swój wygląd.",
+   "description": "Ustawia grubość liter, od cienkich do grubych, i pozwala animować ją klatkami kluczowymi. Działa z czcionkami zmiennymi, które zawierają wszystkie grubości w jednym pliku: Roboto, Raleway, Quicksand, Comfortaa, Lora, Bitter, Orbitron, Playfair Display i Dancing Script na liście czcionek lub zaimportowaną czcionką zmienną. Czcionki o stałej grubości zachowują swój wygląd.",
    "name": "Grubość czcionki",
    "params": {
     "weight": {
@@ -1995,6 +3758,9 @@
    }
   },
   "fourcolor": {
+   "aliases": [
+    "Gradient czterokolorowy"
+   ],
    "description": "Łączy na warstwie cztery kolory umieszczone w czterech punktach, których położenie jest mierzone w pikselach od środka warstwy.",
    "name": "Gradient czterokolorowy",
    "params": {
@@ -2030,6 +3796,13 @@
     "corner": {
      "label": "Przesunięcia narożników"
     },
+    "falloff": {
+     "label": "Zanikanie",
+     "options": [
+      "Odległość",
+      "Gładkie"
+     ]
+    },
     "opacity": {
      "label": "Krycie"
     },
@@ -2047,6 +3820,16 @@
     },
     "softness": {
      "label": "Miękkość"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "wideBlend": {
+     "label": "Szerokie mieszanie"
     }
    }
   },
@@ -2075,6 +3858,9 @@
     "offset": {
      "label": "Przesunięcie"
     },
+    "parallax": {
+     "label": "Paralaksa"
+    },
     "scale": {
      "label": "Skala"
     },
@@ -2083,6 +3869,13 @@
     },
     "stretch": {
      "label": "Rozciągnięcie"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
@@ -2107,6 +3900,13 @@
     },
     "scale": {
      "label": "Skala"
+    },
+    "screenSize": {
+     "label": "Rozmiar względem",
+     "options": [
+      "Warstwy",
+      "Ekranu"
+     ]
     },
     "screenSpace": {
      "label": "Przestrzeń ekranu"
@@ -2186,6 +3986,13 @@
     "feather": {
      "label": "Wtapianie"
     },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "threshold1": {
      "label": "Zakres 1"
     },
@@ -2197,8 +4004,20 @@
     }
    }
   },
+  "gaussianblur": {
+   "description": "Gładkie, miękkie rozmycie. Siła ustala jego zasięg.",
+   "name": "Rozmycie gaussowskie",
+   "params": {
+    "scale": {
+     "label": "Skala"
+    },
+    "strength": {
+     "label": "Siła"
+    }
+   }
+  },
   "glass": {
-   "description": "Zmienia kształt warstwy w fazowane szkło, które załamuje warstwy za nim i ma rozświetloną krawędź.",
+   "description": "Zmienia kształt warstwy w fazowane szkło, które załamuje warstwy za nim, z rozświetleniem wzdłuż krawędzi. Przy ustawieniu Światło: Miękkie efekt pokazuje warstwę zgodnie z Wypełnieniem i oświetla szkło Kolorem, najjaśniej wzdłuż wewnętrznej krawędzi fazowania zwróconej ku światłu.",
    "name": "Szkło",
    "params": {
     "angle": {
@@ -2210,11 +4029,29 @@
     "color": {
      "label": "Kolor"
     },
+    "fill": {
+     "label": "Wypełnienie"
+    },
     "highlight": {
      "label": "Rozświetlenie"
     },
+    "light": {
+     "label": "Światło",
+     "options": [
+      "Krawędziowe",
+      "Miękkie"
+     ]
+    },
     "refraction": {
      "label": "Załamanie światła"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy",
+      "Standardowy"
+     ]
     },
     "tint": {
      "label": "Zabarwienie"
@@ -2270,14 +4107,26 @@
    }
   },
   "glowscan": {
-   "description": "Rozmywa i rozświetla tylko fragmenty warstwy o jasności w wybranym zakresie; animuj położenie, aby przesunąć poświatę od cieni do świateł.",
+   "description": "Rysuje świecący kontur tam, gdzie jasność obrazu przekracza próg, jak skan konturów.",
    "name": "Skanowanie poświatą",
    "params": {
+    "alpha": {
+     "label": "Alfa"
+    },
+    "blend": {
+     "label": "Mieszanie"
+    },
     "blur": {
      "label": "Rozmycie"
     },
     "color": {
      "label": "Kolor poświaty"
+    },
+    "feather": {
+     "label": "Wtapianie"
+    },
+    "fill": {
+     "label": "Wypełnienie"
     },
     "intensity": {
      "label": "Intensywność"
@@ -2285,11 +4134,30 @@
     "position": {
      "label": "Położenie"
     },
+    "radius": {
+     "label": "Promień"
+    },
     "show": {
      "label": "Pokaż tylko zakres"
     },
+    "smoothing": {
+     "label": "Wygładzanie"
+    },
     "softness": {
      "label": "Miękkość"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "threshold": {
+     "label": "Próg"
+    },
+    "tint": {
+     "label": "Kolor"
     },
     "width": {
      "label": "Szerokość"
@@ -2326,6 +4194,19 @@
     },
     "scaleBrightness": {
      "label": "Skaluj jasność"
+    },
+    "squeeze": {
+     "label": "Ściśnięcie"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Gradient",
+      "Widmo"
+     ]
+    },
+    "useStopAlpha": {
+     "label": "Użyj alfy stopów"
     }
    }
   },
@@ -2359,6 +4240,13 @@
     "color2": {
      "label": "Kolor 2"
     },
+    "look": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "offset": {
      "label": "Przesunięcie"
     },
@@ -2372,7 +4260,7 @@
      "label": "Kształt",
      "options": [
       "Liniowy",
-      "Promienisty",
+      "Radialny",
       "Odbity",
       "Kątowy"
      ]
@@ -2402,11 +4290,32 @@
     "offset": {
      "label": "Przesunięcie"
     },
+    "origin": {
+     "label": "Punkt początkowy",
+     "options": [
+      "Środek",
+      "Róg warstwy",
+      "Róg ekranu"
+     ]
+    },
     "punch": {
      "label": "Wytnij"
     },
+    "smoothing": {
+     "label": "Wygładzanie"
+    },
+    "spacing": {
+     "label": "Odstęp"
+    },
     "stretch": {
      "label": "Rozciągnięcie"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     },
     "width": {
      "label": "Szerokość"
@@ -2417,6 +4326,13 @@
    "description": "Dynamicznie tworzy wiele kopii warstwy ułożonych w siatkę.",
    "name": "Powtórzenie w siatce",
    "params": {
+    "alight": {
+     "label": "Układ",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "copyDelay": {
      "label": "Opóźnienie na kopię"
     },
@@ -2427,9 +4343,9 @@
      "label": "Wygładzanie",
      "options": [
       "Liniowe",
-      "Zwolnienie na początku",
-      "Zwolnienie na końcu",
-      "Początek i koniec"
+      "Łagodne wejście",
+      "Łagodne wyjście",
+      "Łagodne wejście i wyjście"
      ]
     },
     "fillAmount": {
@@ -2482,6 +4398,13 @@
     },
     "stagger": {
      "label": "Przesunięcie naprzemienne"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
@@ -2501,6 +4424,9 @@
     "grain": {
      "label": "Ziarno"
     },
+    "legacy": {
+     "label": "Starsze współrzędne"
+    },
     "scale": {
      "label": "Rozmiar brudu"
     },
@@ -2510,14 +4436,71 @@
     "strength": {
      "label": "Siła"
     },
+    "t1active": {
+     "label": "Tekstura"
+    },
+    "t1alpha": {
+     "label": "Krycie"
+    },
+    "t1angle": {
+     "label": "Kąt tekstury"
+    },
+    "t1blendMode": {
+     "label": "Tryb mieszania"
+    },
+    "t1burn": {
+     "label": "Przypalone krawędzie"
+    },
+    "t1color": {
+     "label": "Kolor tekstury"
+    },
+    "t1grain": {
+     "label": "Ziarno"
+    },
+    "t1region": {
+     "label": "Krawędzie"
+    },
+    "t1scale": {
+     "label": "Skala tekstury"
+    },
+    "t2active": {
+     "label": "Tekstura"
+    },
+    "t2alpha": {
+     "label": "Krycie"
+    },
+    "t2angle": {
+     "label": "Kąt tekstury"
+    },
+    "t2blendMode": {
+     "label": "Tryb mieszania"
+    },
+    "t2burn": {
+     "label": "Przypalone krawędzie"
+    },
+    "t2color": {
+     "label": "Kolor tekstury"
+    },
+    "t2grain": {
+     "label": "Ziarno"
+    },
+    "t2region": {
+     "label": "Krawędzie"
+    },
+    "t2scale": {
+     "label": "Skala tekstury"
+    },
     "tint": {
      "label": "Zabarwienie"
     }
    }
   },
   "halftone": {
+   "aliases": [
+    "Raster"
+   ],
    "description": "Drukowane punkty, które rosną w ciemnych obszarach obrazu.",
-   "name": "Raster",
+   "name": "Raster punktowy",
    "params": {
     "angle": {
      "label": "Kąt"
@@ -2528,17 +4511,31 @@
     "colored": {
      "label": "Kolorowe punkty"
     },
+    "edgeStyle": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "ink": {
      "label": "Kolor punktów"
     },
     "paper": {
      "label": "Kolor papieru"
     },
+    "phase": {
+     "label": "Faza"
+    },
+    "strength": {
+     "label": "Siła"
+    },
     "style": {
      "label": "Styl",
      "options": [
       "Klasyczny",
-      "Dwukolorowy"
+      "Dwukolorowy",
+      "Standardowy"
      ]
     }
    }
@@ -2559,11 +4556,25 @@
     "color2": {
      "label": "Kolor 2"
     },
+    "edgeStyle": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "phase": {
      "label": "Faza"
     },
     "strength": {
      "label": "Siła"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
@@ -2571,14 +4582,50 @@
    "description": "Wycina warstwę w kształt wypukłego serca.",
    "name": "Serce",
    "params": {
+    "alElev": {
+     "label": "Wysokość"
+    },
+    "alLight": {
+     "label": "Kierunek"
+    },
+    "alZ": {
+     "label": "Pozycja Z"
+    },
+    "alight": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "ambient": {
+     "label": "Światło otoczenia"
+    },
     "depth": {
      "label": "Głębia"
+    },
+    "glossiness": {
+     "label": "Ostrość połysku"
     },
     "heartSize": {
      "label": "Rozmiar"
     },
     "light": {
      "label": "Kąt światła"
+    },
+    "lightColor": {
+     "label": "Kolor światła"
+    },
+    "lightHeight": {
+     "label": "Wysokość światła"
+    },
+    "lighting": {
+     "label": "Oświetlenie",
+     "options": [
+      "Klasyczne",
+      "Miękkie",
+      "Bezpośrednie"
+     ]
     },
     "perspective": {
      "label": "Perspektywa"
@@ -2606,6 +4653,65 @@
     },
     "smoothing": {
      "label": "Wygładzanie"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "texAnchor": {
+     "label": "Kotwica tekstury",
+     "options": [
+      "Środek",
+      "Narożnik"
+     ]
+    },
+    "texAngle": {
+     "label": "Kąt tekstury"
+    },
+    "texCrop": {
+     "label": "Kadrowanie tekstury"
+    },
+    "texMirror": {
+     "label": "Odbicie lustrzane"
+    },
+    "texMode": {
+     "label": "Tekstura",
+     "options": [
+      "Dopasowanie",
+      "Kafelki",
+      "Rozciągnięcie"
+     ]
+    },
+    "texOffset": {
+     "label": "Przesunięcie tekstury"
+    },
+    "texRepeatX": {
+     "label": "Powtórzenia X"
+    },
+    "texRepeatY": {
+     "label": "Powtórzenia Y"
+    },
+    "texTwirl": {
+     "label": "Wir"
+    },
+    "texFit": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "orientA": {
+     "label": "Orientacja α"
+    },
+    "orientB": {
+     "label": "Orientacja β"
+    },
+    "orientG": {
+     "label": "Orientacja γ"
     }
    }
   },
@@ -2616,8 +4722,18 @@
     "angle": {
      "label": "Kąt"
     },
+    "cellSize": {
+     "label": "Rozmiar komórki"
+    },
     "count": {
      "label": "Liczba"
+    },
+    "edgeStyle": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     },
     "offset": {
      "label": "Przesunięcie"
@@ -2630,6 +4746,12 @@
     },
     "seed": {
      "label": "Ziarno losowe"
+    },
+    "twirl": {
+     "label": "Wir"
+    },
+    "warpAngle": {
+     "label": "Kąt zniekształcenia"
     }
    }
   },
@@ -2658,14 +4780,59 @@
    "description": "Powtarza środek warstwy w sześciokątnych kafelkach wypełniających ekran.",
    "name": "Sześciokątne kafelki",
    "params": {
+    "alight": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "angle": {
      "label": "Kąt"
+    },
+    "crop": {
+     "label": "Kadrowanie"
+    },
+    "edgeStyle": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "feather": {
+     "label": "Wtapianie"
+    },
+    "fit": {
+     "label": "Obraz",
+     "options": [
+      "Pełny rozmiar",
+      "W każdym kafelku"
+     ]
+    },
+    "lineWidth": {
+     "label": "Grubość linii"
+    },
+    "mask": {
+     "label": "Maskuj do warstwy"
     },
     "mirror": {
      "label": "Odbicie lustrzane"
     },
+    "offset": {
+     "label": "Przesunięcie"
+    },
     "scale": {
      "label": "Skala"
+    },
+    "screenSpace": {
+     "label": "Przestrzeń ekranu"
+    },
+    "stretch": {
+     "label": "Rozciągnięcie"
+    },
+    "twirl": {
+     "label": "Obrót"
     }
    }
   },
@@ -2673,6 +4840,14 @@
    "description": "Pokrywa warstwę siatką sześciokątów wypełnionych jednym do trzech kolorów, z miękkimi krawędziami i odstępami.",
    "name": "Siatka sześciokątów",
    "params": {
+    "alight": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy",
+      "Obraz"
+     ]
+    },
     "angle": {
      "label": "Kąt"
     },
@@ -2734,11 +4909,47 @@
    "description": "Umieszcza warstwę na przedniej i tylnej ścianie graniastosłupa sześciokątnego.",
    "name": "Graniastosłup sześciokątny",
    "params": {
+    "alElev": {
+     "label": "Wysokość"
+    },
+    "alLight": {
+     "label": "Kierunek"
+    },
+    "alZ": {
+     "label": "Położenie Z"
+    },
+    "alight": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "ambient": {
+     "label": "Światło otoczenia"
+    },
     "depth": {
      "label": "Głębia"
     },
+    "glossiness": {
+     "label": "Ostrość połysku"
+    },
     "light": {
      "label": "Kąt światła"
+    },
+    "lightColor": {
+     "label": "Kolor światła"
+    },
+    "lightHeight": {
+     "label": "Wysokość światła"
+    },
+    "lighting": {
+     "label": "Oświetlenie",
+     "options": [
+      "Klasyczne",
+      "Miękkie",
+      "Bezpośrednie"
+     ]
     },
     "perspective": {
      "label": "Perspektywa"
@@ -2769,10 +4980,65 @@
     },
     "smoothing": {
      "label": "Wygładzanie"
+    },
+    "texAnchor": {
+     "label": "Kotwica tekstury",
+     "options": [
+      "Środek",
+      "Narożnik"
+     ]
+    },
+    "texAngle": {
+     "label": "Kąt tekstury"
+    },
+    "texCrop": {
+     "label": "Kadrowanie tekstury"
+    },
+    "texMirror": {
+     "label": "Odbicie lustrzane"
+    },
+    "texMode": {
+     "label": "Tekstura",
+     "options": [
+      "Dopasowanie",
+      "Kafelki",
+      "Rozciągnięcie"
+     ]
+    },
+    "texOffset": {
+     "label": "Przesunięcie tekstury"
+    },
+    "texRepeatX": {
+     "label": "Powtórzenia X"
+    },
+    "texRepeatY": {
+     "label": "Powtórzenia Y"
+    },
+    "texTwirl": {
+     "label": "Wir"
+    },
+    "texFit": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "orientA": {
+     "label": "Orientacja α"
+    },
+    "orientB": {
+     "label": "Orientacja β"
+    },
+    "orientG": {
+     "label": "Orientacja γ"
     }
    }
   },
   "highlightshadow": {
+   "aliases": [
+    "Światła i cienie"
+   ],
    "description": "Odzyskuje lub wzmacnia jasne światła oraz rozjaśnia lub pogłębia cienie zależnie od jasności każdego piksela.",
    "name": "Światła i cienie",
    "params": {
@@ -2792,11 +5058,33 @@
    }
   },
   "hollowbox": {
-   "description": "Pudełko z otwartą górą i dołem: warstwa pokrywa zewnętrzną stronę, a wnętrze przyjmuje wybrany kolor.",
+   "description": "Puste pudełko z warstwą na każdej ścianie, wewnątrz i na zewnątrz. Ukrywaj ściany, wycinaj w nich otwory lub odsuwaj je na zewnątrz.",
    "name": "Puste pudełko",
    "params": {
+    "alElev": {
+     "label": "Wysokość"
+    },
+    "alLight": {
+     "label": "Kierunek"
+    },
+    "alZ": {
+     "label": "Pozycja Z"
+    },
+    "alight": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "ambient": {
+     "label": "Światło otoczenia"
+    },
     "depth": {
      "label": "Głębia"
+    },
+    "glossiness": {
+     "label": "Ostrość połysku"
     },
     "height": {
      "label": "Wysokość"
@@ -2806,6 +5094,20 @@
     },
     "light": {
      "label": "Kąt światła"
+    },
+    "lightColor": {
+     "label": "Kolor światła"
+    },
+    "lightHeight": {
+     "label": "Wysokość światła"
+    },
+    "lighting": {
+     "label": "Oświetlenie",
+     "options": [
+      "Klasyczne",
+      "Miękkie",
+      "Bezpośrednie"
+     ]
     },
     "perspective": {
      "label": "Perspektywa"
@@ -2834,12 +5136,186 @@
     "smoothing": {
      "label": "Wygładzanie"
     },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "texAnchor": {
+     "label": "Kotwica tekstury",
+     "options": [
+      "Środek",
+      "Narożnik"
+     ]
+    },
+    "texAngle": {
+     "label": "Kąt tekstury"
+    },
+    "texCrop": {
+     "label": "Kadrowanie tekstury"
+    },
+    "texMirror": {
+     "label": "Odbicie lustrzane"
+    },
+    "texMode": {
+     "label": "Tekstura",
+     "options": [
+      "Dopasowanie",
+      "Kafelki",
+      "Rozciągnięcie"
+     ]
+    },
+    "texOffset": {
+     "label": "Przesunięcie tekstury"
+    },
+    "texRepeatX": {
+     "label": "Powtórzenia X"
+    },
+    "texRepeatY": {
+     "label": "Powtórzenia Y"
+    },
     "thickness": {
      "label": "Grubość"
     },
     "width": {
      "label": "Szerokość"
+    },
+    "texTwirl": {
+     "label": "Wir"
+    },
+    "texFit": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "orientA": {
+     "label": "Orientacja α"
+    },
+    "orientB": {
+     "label": "Orientacja β"
+    },
+    "orientG": {
+     "label": "Orientacja γ"
+    },
+    "outset": {
+     "label": "Odsunięcie"
+    },
+    "frontSide": {
+     "label": "Kształt",
+     "options": [
+      "Pełna",
+      "Ukryta",
+      "Kwadratowy otwór",
+      "Okrągły otwór",
+      "Kwadrat",
+      "Koło"
+     ]
+    },
+    "frontAmount": {
+     "label": "Rozmiar"
+    },
+    "frontOutset": {
+     "label": "Odsunięcie"
+    },
+    "topSide": {
+     "label": "Kształt",
+     "options": [
+      "Pełna",
+      "Ukryta",
+      "Kwadratowy otwór",
+      "Okrągły otwór",
+      "Kwadrat",
+      "Koło"
+     ]
+    },
+    "topAmount": {
+     "label": "Rozmiar"
+    },
+    "topOutset": {
+     "label": "Odsunięcie"
+    },
+    "leftSide": {
+     "label": "Kształt",
+     "options": [
+      "Pełna",
+      "Ukryta",
+      "Kwadratowy otwór",
+      "Okrągły otwór",
+      "Kwadrat",
+      "Koło"
+     ]
+    },
+    "leftAmount": {
+     "label": "Rozmiar"
+    },
+    "leftOutset": {
+     "label": "Odsunięcie"
+    },
+    "rightSide": {
+     "label": "Kształt",
+     "options": [
+      "Pełna",
+      "Ukryta",
+      "Kwadratowy otwór",
+      "Okrągły otwór",
+      "Kwadrat",
+      "Koło"
+     ]
+    },
+    "rightAmount": {
+     "label": "Rozmiar"
+    },
+    "rightOutset": {
+     "label": "Odsunięcie"
+    },
+    "backSide": {
+     "label": "Kształt",
+     "options": [
+      "Pełna",
+      "Ukryta",
+      "Kwadratowy otwór",
+      "Okrągły otwór",
+      "Kwadrat",
+      "Koło"
+     ]
+    },
+    "backAmount": {
+     "label": "Rozmiar"
+    },
+    "backOutset": {
+     "label": "Odsunięcie"
+    },
+    "bottomSide": {
+     "label": "Kształt",
+     "options": [
+      "Pełna",
+      "Ukryta",
+      "Kwadratowy otwór",
+      "Okrągły otwór",
+      "Kwadrat",
+      "Koło"
+     ]
+    },
+    "bottomAmount": {
+     "label": "Rozmiar"
+    },
+    "bottomOutset": {
+     "label": "Odsunięcie"
+    },
+    "sideStyle": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
+   },
+   "presets": {
+    "open-box": "Otwarte pudełko"
    }
   },
   "hsl": {
@@ -2964,11 +5440,21 @@
      "label": "Styl",
      "options": [
       "Klasyczny",
-      "Zachowaj jasność"
+      "Zachowaj jasność",
+      "Wideo"
      ]
     },
     "vibrance": {
      "label": "Ożywienie"
+    }
+   }
+  },
+  "hueshift": {
+   "description": "Obraca każdy kolor o ten sam kąt na kole barw i zachowuje jasność.",
+   "name": "Przesunięcie odcienia",
+   "params": {
+    "hue": {
+     "label": "Przesunięcie odcienia"
     }
    }
   },
@@ -2978,15 +5464,44 @@
    "params": {
     "blur": {
      "label": "Siła"
+    },
+    "iterations": {
+     "label": "Iteracje"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
   "innerbulge": {
-   "description": "Wybrzusza lub ściska środek warstwy, nie zmieniając położenia jej krawędzi.",
+   "description": "Wybrzusza lub ściska warstwę w okręgu o rozmiarze Promień wokół punktu Środek, nie zmieniając położenia jej krawędzi. Wtapianie określa, jak daleko od krawędzi warstwa zaczyna się poruszać; Gaussowskie zachowuje równomierne powiększenie środka z krótszym zanikiem.",
    "name": "Wewnętrzne ściśnięcie i wybrzuszenie",
    "params": {
+    "center": {
+     "label": "Środek"
+    },
+    "feather": {
+     "label": "Wtapianie"
+    },
+    "gaussian": {
+     "label": "Gaussowskie"
+    },
+    "radius": {
+     "label": "Promień"
+    },
     "strength": {
      "label": "Siła"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
@@ -2994,14 +5509,38 @@
    "description": "Dodaje poświatę wzdłuż wewnętrznych krawędzi nieprzezroczystych części warstwy.",
    "name": "Poświata wewnętrzna",
    "params": {
+    "blend": {
+     "label": "Mieszanie",
+     "options": [
+      "Ekran",
+      "Normalny"
+     ]
+    },
     "blur": {
      "label": "Rozmiar"
     },
     "color": {
      "label": "Kolor"
     },
+    "corners": {
+     "label": "Narożniki",
+     "options": [
+      "Zaokrąglone",
+      "Ostre"
+     ]
+    },
     "intensity": {
      "label": "Intensywność"
+    },
+    "opacity": {
+     "label": "Krycie"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
@@ -3012,8 +5551,17 @@
     "amount": {
      "label": "Ilość"
     },
+    "blue": {
+     "label": "Niebieski"
+    },
+    "green": {
+     "label": "Zielony"
+    },
     "invert_alpha": {
      "label": "Odwróć alfę"
+    },
+    "red": {
+     "label": "Czerwony"
     }
    }
   },
@@ -3068,6 +5616,20 @@
     "center": {
      "label": "Środek"
     },
+    "direction": {
+     "label": "Kierunek",
+     "options": [
+      "Zgodnie z zegarem",
+      "Przeciwnie do zegara"
+     ]
+    },
+    "edgeStyle": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "mirror": {
      "label": "Odbicie lustrzane"
     },
@@ -3077,9 +5639,16 @@
    }
   },
   "lensblur": {
-   "description": "Obrotowe rozmycie, które pozostawia ostry obszar wokół środka i narasta ku krawędziom.",
+   "description": "Wirujące rozmycie, które pozostawia ostry obszar wokół środka i narasta ku krawędziom. Przy ustawieniu Rozmycie: Zoom obraz jest zamiast tego rozmazywany od środka na zewnątrz, także poza krawędzie warstwy.",
    "name": "Rozmycie obiektywu",
    "params": {
+    "blur": {
+     "label": "Rozmycie",
+     "options": [
+      "Wirowanie",
+      "Zoom"
+     ]
+    },
     "center": {
      "label": "Środek"
     },
@@ -3089,15 +5658,36 @@
     "radius": {
      "label": "Promień"
     },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "sweep": {
      "label": "Kąt"
     }
    }
   },
   "lensflare": {
-   "description": "Jasne światło z poświatą nałożone na obraz.",
-   "name": "Blask światła",
+   "aliases": [
+    "Blask światła"
+   ],
+   "description": "Jasne światło z gwiazdą, poświatą i pierścieniami odbić nałożone na obraz.",
+   "name": "Flara obiektywu",
    "params": {
+    "alpha": {
+     "label": "Alfa"
+    },
+    "blendMode": {
+     "label": "Tryb mieszania",
+     "options": [
+      "Normalny",
+      "Mnożenie",
+      "Ekran"
+     ]
+    },
     "brightness": {
      "label": "Jasność"
     },
@@ -3107,8 +5697,24 @@
     "color": {
      "label": "Kolor"
     },
+    "importProfile": {
+     "label": "Profil importu"
+    },
+    "points": {
+     "label": "Ramiona"
+    },
     "radius": {
      "label": "Promień"
+    },
+    "shine": {
+     "label": "Blask"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
@@ -3149,8 +5755,21 @@
     "intensity": {
      "label": "Intensywność"
     },
+    "mask": {
+     "label": "Maskuj do warstwy"
+    },
     "opacity": {
      "label": "Krycie"
+    },
+    "soften": {
+     "label": "Zmiękczenie"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     },
     "threshold": {
      "label": "Próg"
@@ -3187,10 +5806,129 @@
     }
    }
   },
+  "lightshadow": {
+   "aliases": [
+    "Lampa",
+    "Nowe światło",
+    "Rzucany cień"
+   ],
+   "description": "Dodaje lampę, którą możesz przeciągać po obrazie. Wycinek dostaje miękką poświatę, światło na krawędziach i cień na podłodze lub ścianie, który odwraca się od lampy i wydłuża się, gdy lampa jest nisko.",
+   "name": "Światło i cień",
+   "params": {
+    "behind": {
+     "label": "Za obiektem"
+    },
+    "brightness": {
+     "label": "Jasność"
+    },
+    "color": {
+     "label": "Kolor"
+    },
+    "distance": {
+     "label": "Odległość światła"
+    },
+    "fade": {
+     "label": "Zanik cienia"
+    },
+    "flicker": {
+     "label": "Migotanie",
+     "options": [
+      "Wył.",
+      "Ogień",
+      "Żarówka",
+      "Neon"
+     ]
+    },
+    "flickerAmount": {
+     "label": "Siła migotania"
+    },
+    "flickerSpeed": {
+     "label": "Tempo migotania"
+    },
+    "floor": {
+     "label": "Podłoga",
+     "options": [
+      "Auto",
+      "Ręcznie"
+     ]
+    },
+    "floorAt": {
+     "label": "Pozycja podłogi"
+    },
+    "glow": {
+     "label": "Rozmiar poświaty"
+    },
+    "light": {
+     "label": "Światło"
+    },
+    "opacity": {
+     "label": "Siła cienia"
+    },
+    "seed": {
+     "label": "Ziarno losowości"
+    },
+    "shadow": {
+     "label": "Cień",
+     "options": [
+      "Podłoga",
+      "Ściana",
+      "Brak"
+     ]
+    },
+    "softness": {
+     "label": "Miękkość cienia"
+    },
+    "subject": {
+     "label": "Światło na obiekt"
+    },
+    "tilt": {
+     "label": "Nachylenie podłogi"
+    },
+    "wall": {
+     "label": "Odległość ściany"
+    }
+   },
+   "presets": {
+    "neon": "Neon",
+    "sunset": "Zachód słońca",
+    "warm-lamp": "Ciepła lampa"
+   }
+  },
+  "lightsweep": {
+   "description": "Sweeps a soft band of light across the layer.",
+   "name": "Light Sweep",
+   "params": {
+    "angle": {
+     "label": "Kąt"
+    },
+    "intensity": {
+     "label": "Siła"
+    },
+    "position": {
+     "label": "Pozycja"
+    },
+    "softness": {
+     "label": "Miękkość"
+    },
+    "speed": {
+     "label": "Tempo"
+    },
+    "width": {
+     "label": "Szer."
+    }
+   }
+  },
   "linearrepeat": {
    "description": "Dynamicznie tworzy wiele kopii warstwy ułożonych wzdłuż linii.",
    "name": "Powtórzenie liniowe",
    "params": {
+    "alight": {
+     "label": "Układ",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "copyDelay": {
      "label": "Opóźnienie na kopię"
     },
@@ -3201,9 +5939,9 @@
      "label": "Wygładzanie",
      "options": [
       "Liniowe",
-      "Zwolnienie na początku",
-      "Zwolnienie na końcu",
-      "Początek i koniec"
+      "Łagodne wejście",
+      "Łagodne wyjście",
+      "Łagodne wejście i wyjście"
      ]
     },
     "fillAmount": {
@@ -3253,11 +5991,18 @@
     },
     "seed": {
      "label": "Ziarno losowe"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
   "linearstreaks": {
-   "description": "Tworzy proste smugi, przesuwając kopie warstwy pod wybranym kątem i mieszając je w miejscach nakładania.",
+   "description": "Tworzy proste smugi, przesuwając kopie warstwy pod wybranym Kątem i mieszając je tam, gdzie się nakładają. Gdy Mieszanie jest ustawione na Wył., warstwa pozostaje bez zmian. Przy ustawieniu Kopie: Każdy piksel jedna kopia przypada na każdy piksel Długości zamiast 48 kopii rozłożonych wzdłuż niej.",
    "name": "Liniowe smugi",
    "params": {
     "alpha": {
@@ -3269,12 +6014,20 @@
     "bias": {
      "label": "Odchylenie"
     },
+    "copies": {
+     "label": "Kopie",
+     "options": [
+      "Rozstawione",
+      "Każdy piksel"
+     ]
+    },
     "mode": {
      "label": "Mieszanie",
      "options": [
       "Rozjaśnianie",
       "Średnia",
-      "Przyciemnianie"
+      "Przyciemnianie",
+      "Wył."
      ]
     },
     "reach": {
@@ -3328,8 +6081,14 @@
     "fade": {
      "label": "Zanikanie"
     },
+    "fill": {
+     "label": "Wypełnienie"
+    },
     "reach": {
      "label": "Długość"
+    },
+    "samples": {
+     "label": "Próbki"
     },
     "solidity": {
      "label": "Jednolitość"
@@ -3340,14 +6099,39 @@
    "description": "Usuwa ciemne lub jasne części warstwy.",
    "name": "Kluczowanie jasnością",
    "params": {
+    "alight": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "high": {
+     "label": "Górny próg"
+    },
     "invert": {
      "label": "Odwróć"
     },
     "softness": {
      "label": "Miękkość"
     },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "threshold": {
      "label": "Próg"
+    },
+    "weighting": {
+     "label": "Tryb",
+     "options": [
+      "Klasyczny",
+      "Luma",
+      "RGB"
+     ]
     }
    }
   },
@@ -3357,6 +6141,13 @@
    "params": {
     "color": {
      "label": "Kolor"
+    },
+    "compositing": {
+     "label": "Kompozycja",
+     "options": [
+      "Stempel",
+      "Zabarwienie"
+     ]
     },
     "gamma": {
      "label": "Gamma"
@@ -3369,13 +6160,6 @@
     },
     "low": {
      "label": "Punkt czerni"
-    },
-    "compositing": {
-     "label": "Kompozycja",
-     "options": [
-      "Stempel",
-      "Zabarwienie"
-     ]
     }
    }
   },
@@ -3423,15 +6207,50 @@
     "invert": {
      "label": "Odwróć"
     },
-    "softness": {
-     "label": "Miękkość"
-    },
     "method": {
      "label": "Metoda",
      "options": [
       "Próg",
       "Erozja"
      ]
+    },
+    "softness": {
+     "label": "Miękkość"
+    }
+   }
+  },
+  "metaballs": {
+   "aliases": [
+    "Krople",
+    "Lampa lawa",
+    "Glut"
+   ],
+   "description": "Miękkie krople unoszą się i zlewają ze sobą. Mają dwa kolory z delikatnym światłem albo pokazują w środku samą warstwę. Wszystko poza kroplami jest przezroczyste.",
+   "name": "Metaballe",
+   "params": {
+    "color1": {
+     "label": "Kolor 1"
+    },
+    "color2": {
+     "label": "Kolor 2"
+    },
+    "count": {
+     "label": "Liczba"
+    },
+    "goo": {
+     "label": "Gładkość"
+    },
+    "light": {
+     "label": "Światło"
+    },
+    "radius": {
+     "label": "Rozmiar"
+    },
+    "speed": {
+     "label": "Prędkość"
+    },
+    "useLayer": {
+     "label": "Użyj warstwy jako koloru"
     }
    }
   },
@@ -3445,19 +6264,6 @@
     "angle": {
      "label": "Kąt"
     },
-    "center": {
-     "label": "Środek"
-    },
-    "style": {
-     "label": "Styl",
-     "options": [
-      "Złóż",
-      "Odwróć"
-     ]
-    },
-    "offset": {
-     "label": "Przesunięcie"
-    },
     "blend": {
      "label": "Mieszanie",
      "options": [
@@ -3465,6 +6271,112 @@
       "Mnożenie",
       "Ekran"
      ]
+    },
+    "center": {
+     "label": "Środek"
+    },
+    "cover": {
+     "label": "Kopia",
+     "options": [
+      "Na wierzch",
+      "Zastąp",
+      "Pod spód"
+     ]
+    },
+    "offset": {
+     "label": "Przesunięcie"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Złóż",
+      "Odwróć"
+     ]
+    }
+   }
+  },
+  "monitor3d": {
+   "aliases": [
+    "Komputer",
+    "Ekran",
+    "Telewizor"
+   ],
+   "description": "Pokazuje warstwę w prawdziwych kolorach na ekranie monitora 3D. Obracaj go ręcznie lub klatkami kluczowymi. Działa z obrazami, filmami, tekstem i grupami.",
+   "name": "Monitor 3D",
+   "params": {
+    "border": {
+     "label": "Obramowanie"
+    },
+    "brightness": {
+     "label": "Jasność ramki"
+    },
+    "color": {
+     "label": "Kolor ramki"
+    },
+    "direction": {
+     "label": "Orientacja",
+     "options": [
+      "Auto",
+      "Pionowo",
+      "Poziomo"
+     ]
+    },
+    "fit": {
+     "label": "Obraz",
+     "options": [
+      "Wypełnij",
+      "Dopasuj",
+      "Rozciągnij"
+     ]
+    },
+    "lean": {
+     "label": "Odchylenie"
+    },
+    "light": {
+     "label": "Kąt światła"
+    },
+    "perspective": {
+     "label": "Perspektywa"
+    },
+    "position": {
+     "label": "Pozycja"
+    },
+    "ratio": {
+     "label": "Proporcje"
+    },
+    "reflection": {
+     "label": "Odbicie"
+    },
+    "rotX": {
+     "label": "Obrót X"
+    },
+    "rotY": {
+     "label": "Obrót Y"
+    },
+    "rotZ": {
+     "label": "Obrót Z"
+    },
+    "scale": {
+     "label": "Skala"
+    },
+    "screenColor": {
+     "label": "Kolor ekranu"
+    },
+    "shadow": {
+     "label": "Cień"
+    },
+    "shape": {
+     "label": "Kształt ekranu",
+     "options": [
+      "Jak obraz",
+      "Własne proporcje"
+     ]
+    },
+    "softness": {
+     "label": "Miękkość cienia"
+    },
+    "stand": {
+     "label": "Podstawka"
     }
    }
   },
@@ -3472,6 +6384,16 @@
    "description": "Dzieli warstwę na kwadraty i wypełnia każdy ich średnim kolorem.",
    "name": "Mozaika",
    "params": {
+    "average": {
+     "label": "Średnia",
+     "options": [
+      "Komórka",
+      "Narożnik"
+     ]
+    },
+    "cellSize": {
+     "label": "Rozmiar"
+    },
     "count": {
      "label": "Liczba"
     },
@@ -3508,6 +6430,9 @@
     "inset": {
      "label": "Do wewnątrz/na zewnątrz"
     },
+    "legacyCoordinates": {
+     "label": "Starsze współrzędne"
+    },
     "offset": {
      "label": "Przesunięcie"
     },
@@ -3519,6 +6444,48 @@
     },
     "rotate": {
      "label": "Obracaj automatycznie"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    }
+   }
+  },
+  "newsprint": {
+   "aliases": [
+    "Gazeta",
+    "Stary druk"
+   ],
+   "description": "Drukuje obraz jak w starej gazecie: kropki farby na papierze, większe w ciemnych miejscach. Przełącz na CMYK, aby mieć druk czterokolorowy. Rozlewanie tuszu robi nierówne brzegi, a Ziarno papieru dodaje włókna.",
+   "name": "Druk gazetowy",
+   "params": {
+    "angle": {
+     "label": "Kąt"
+    },
+    "bleed": {
+     "label": "Rozlewanie tuszu"
+    },
+    "cell": {
+     "label": "Rozmiar kropek"
+    },
+    "contrast": {
+     "label": "Kontrast"
+    },
+    "grain": {
+     "label": "Ziarno papieru"
+    },
+    "mode": {
+     "label": "Farba",
+     "options": [
+      "Czarno-biała",
+      "CMYK"
+     ]
+    },
+    "paper": {
+     "label": "Kolor papieru"
     }
    }
   },
@@ -3561,12 +6528,69 @@
     }
    }
   },
+  "objecttrack": {
+   "aliases": [
+    "Ruch obiektu"
+   ],
+   "description": "Ruch obiektu dla warstw wideo: wideo przesuwa się i przybliża tak, aby wybrany obiekt pozostawał w tym samym miejscu kadru. Działa na ludziach, zwierzętach, samochodach, logo oraz postaciach z kreskówek i anime. Stuknij Wybierz obiekt, a potem przeciągnij ramkę wokół obiektu w podglądzie. Obiekt jest śledzony raz przez cały klip, a wynik zostaje zachowany, więc podgląd i eksport korzystają z niego od razu. Powiększenie ustala, jak duży pozostaje obiekt (100% to jego rozmiar w chwili wyboru), Położenie – gdzie pozostaje w kadrze, a Wygładzanie sprawia, że ruch jest spokojniejszy.",
+   "name": "Śledzenie obiektu",
+   "params": {
+    "position": {
+     "label": "Położenie"
+    },
+    "smoothing": {
+     "label": "Wygładzanie"
+    },
+    "zoom": {
+     "label": "Powiększenie"
+    }
+   }
+  },
   "octahedron": {
    "description": "Układa warstwę na ośmiu ścianach ośmiościanu.",
    "name": "Ośmiościan",
    "params": {
+    "alElev": {
+     "label": "Wysokość"
+    },
+    "alHeight": {
+     "label": "Wysokość"
+    },
+    "alLight": {
+     "label": "Kierunek"
+    },
+    "alZ": {
+     "label": "Pozycja Z"
+    },
+    "alight": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "ambient": {
+     "label": "Światło otoczenia"
+    },
+    "glossiness": {
+     "label": "Ostrość połysku"
+    },
     "light": {
      "label": "Kąt światła"
+    },
+    "lightColor": {
+     "label": "Kolor światła"
+    },
+    "lightHeight": {
+     "label": "Wysokość światła"
+    },
+    "lighting": {
+     "label": "Oświetlenie",
+     "options": [
+      "Klasyczne",
+      "Miękkie",
+      "Bezpośrednie"
+     ]
     },
     "perspective": {
      "label": "Perspektywa"
@@ -3594,6 +6618,58 @@
     },
     "shine": {
      "label": "Połysk"
+    },
+    "texAnchor": {
+     "label": "Kotwica tekstury",
+     "options": [
+      "Środek",
+      "Narożnik"
+     ]
+    },
+    "texAngle": {
+     "label": "Kąt tekstury"
+    },
+    "texCrop": {
+     "label": "Kadrowanie tekstury"
+    },
+    "texMirror": {
+     "label": "Odbicie lustrzane"
+    },
+    "texMode": {
+     "label": "Tekstura",
+     "options": [
+      "Dopasowanie",
+      "Kafelki",
+      "Rozciągnięcie"
+     ]
+    },
+    "texOffset": {
+     "label": "Przesunięcie tekstury"
+    },
+    "texRepeatX": {
+     "label": "Powtórzenia X"
+    },
+    "texRepeatY": {
+     "label": "Powtórzenia Y"
+    },
+    "texTwirl": {
+     "label": "Wir"
+    },
+    "texFit": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "orientA": {
+     "label": "Orientacja α"
+    },
+    "orientB": {
+     "label": "Orientacja β"
+    },
+    "orientG": {
+     "label": "Orientacja γ"
     }
    }
   },
@@ -3601,14 +6677,21 @@
    "description": "Przesuwa obraz warstwy i zawija go na krawędziach ramki warstwy.",
    "name": "Przesunięcie",
    "params": {
-    "feather": {
-     "label": "Zmiękczenie"
-    },
     "mask": {
      "label": "Maskuj do warstwy"
     },
     "offset": {
      "label": "Przesunięcie"
+    },
+    "seamFeather": {
+     "label": "Zmiękczenie"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
@@ -3693,13 +6776,13 @@
      "label": "Światło otoczenia"
     },
     "amount": {
-     "label": "Chropowatość"
+     "label": "Ilość"
+    },
+    "bevel": {
+     "label": "Fazowanie"
     },
     "blend": {
      "label": "Mieszanie"
-    },
-    "blur": {
-     "label": "Fazowanie"
     },
     "color": {
      "label": "Kolor"
@@ -3720,7 +6803,7 @@
      "label": "Intensywność"
     },
     "light": {
-     "label": "Kolor światła"
+     "label": "Kolor"
     },
     "refraction": {
      "label": "Załamanie"
@@ -3729,7 +6812,7 @@
      "label": "Próbki wygładzania"
     },
     "scale": {
-     "label": "Skala chropowatości"
+     "label": "Skala"
     },
     "seed": {
      "label": "Ziarno"
@@ -3748,6 +6831,13 @@
     "specularity": {
      "label": "Odbłysk"
     },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "useLuma": {
      "label": "Użyj luminancji warstwy"
     }
@@ -3757,6 +6847,13 @@
    "description": "Porusza warstwą tam i z powrotem wzdłuż kąta, w głąb lub po orbicie.",
    "name": "Oscylacja",
    "params": {
+    "alight": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "angle": {
      "label": "Kąt"
     },
@@ -3777,11 +6874,41 @@
     "phase": {
      "label": "Faza"
     },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "wave": {
      "label": "Fala",
      "options": [
       "Sinusoida",
       "Trójkątna"
+     ]
+    }
+   }
+  },
+  "outline": {
+   "description": "Rysuje jednolity kontur wokół kształtu warstwy od zewnątrz: Kolor ustala jego kolor, a Szerokość grubość w pikselach.",
+   "name": "Kontur",
+   "params": {
+    "color": {
+     "label": "Kolor"
+    },
+    "radius": {
+     "label": "Szerokość"
+    },
+    "rawRadius": {
+     "label": "Surowy promień"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Kontur",
+      "Wypełnienie",
+      "Pasy"
      ]
     }
    }
@@ -3802,17 +6929,44 @@
     "follow": {
      "label": "Podążaj za kształtem"
     },
+    "frontShadow": {
+     "label": "Cień z przodu"
+    },
     "progress": {
      "label": "Postęp"
     },
     "radius": {
      "label": "Promień"
     },
+    "roll": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "rollAlpha": {
+     "label": "Alfa"
+    },
     "shadow": {
      "label": "Cień"
     },
     "shine": {
      "label": "Połysk"
+    },
+    "space": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
@@ -4134,6 +7288,91 @@
     "twinkle": "Migotanie"
    }
   },
+  "phone3d": {
+   "aliases": [
+    "Smartfon",
+    "Komórka",
+    "Makieta"
+   ],
+   "description": "Pokazuje warstwę w prawdziwych kolorach na ekranie telefonu 3D. Obracaj go ręcznie lub klatkami kluczowymi. Działa z obrazami, filmami, tekstem i grupami.",
+   "name": "Telefon 3D",
+   "params": {
+    "border": {
+     "label": "Obramowanie"
+    },
+    "brightness": {
+     "label": "Jasność ramki"
+    },
+    "camera": {
+     "label": "Przednia kamera"
+    },
+    "color": {
+     "label": "Kolor ramki"
+    },
+    "direction": {
+     "label": "Orientacja",
+     "options": [
+      "Auto",
+      "Pionowo",
+      "Poziomo"
+     ]
+    },
+    "fit": {
+     "label": "Obraz",
+     "options": [
+      "Wypełnij",
+      "Dopasuj",
+      "Rozciągnij"
+     ]
+    },
+    "lean": {
+     "label": "Odchylenie"
+    },
+    "light": {
+     "label": "Kąt światła"
+    },
+    "perspective": {
+     "label": "Perspektywa"
+    },
+    "position": {
+     "label": "Pozycja"
+    },
+    "ratio": {
+     "label": "Proporcje"
+    },
+    "reflection": {
+     "label": "Odbicie"
+    },
+    "rotX": {
+     "label": "Obrót X"
+    },
+    "rotY": {
+     "label": "Obrót Y"
+    },
+    "rotZ": {
+     "label": "Obrót Z"
+    },
+    "scale": {
+     "label": "Skala"
+    },
+    "screenColor": {
+     "label": "Kolor ekranu"
+    },
+    "shadow": {
+     "label": "Cień"
+    },
+    "shape": {
+     "label": "Kształt ekranu",
+     "options": [
+      "Jak obraz",
+      "Własne proporcje"
+     ]
+    },
+    "softness": {
+     "label": "Miękkość cienia"
+    }
+   }
+  },
   "pixelate": {
    "description": "Zamienia warstwę w bloki jednego koloru, pobranego ze środka bloku, na siatce wyśrodkowanej na warstwie (lub na kadrze z opcją Przestrzeń ekranu). Rozciągnięcie, Przesunięcie i Kąt kształtują siatkę, a Winieta przyciemnia każdy blok ku krawędziom.",
    "name": "Pikselizacja",
@@ -4144,8 +7383,28 @@
     "blockSize": {
      "label": "Rozmiar"
     },
+    "centerCell": {
+     "label": "Środkowa komórka"
+    },
+    "edgeStyle": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "edges": {
+     "label": "Krawędzie",
+     "options": [
+      "Odbij",
+      "Przezroczyste"
+     ]
+    },
     "offset": {
      "label": "Przesunięcie"
+    },
+    "saturation": {
+     "label": "Nasycenie"
     },
     "screenSpace": {
      "label": "Przestrzeń ekranu"
@@ -4153,8 +7412,81 @@
     "stretch": {
      "label": "Rozciągnięcie"
     },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "threshold": {
+     "label": "Próg"
+    },
     "vignette": {
      "label": "Winieta"
+    }
+   }
+  },
+  "pixelsort": {
+   "description": "Znajduje ciągi pikseli pasujące do maski progowej wzdłuż wierszy, kolumn lub kąta i sortuje każdy odcinek w miejscu według jasności, barwy, nasycenia lub kanału RGB.",
+   "name": "Sortowanie pikseli",
+   "params": {
+    "amount": {
+     "label": "Ilość"
+    },
+    "angle": {
+     "label": "Kąt"
+    },
+    "direction": {
+     "label": "Kierunek",
+     "options": [
+      "Poziomo",
+      "Pionowo",
+      "Kąt"
+     ]
+    },
+    "jitter": {
+     "label": "Drżenie wierszy"
+    },
+    "lower": {
+     "label": "Próg dolny"
+    },
+    "maskMode": {
+     "label": "Tryb maski",
+     "options": [
+      "Wewnątrz",
+      "Na zewnątrz"
+     ]
+    },
+    "maxSpan": {
+     "label": "Maks. odcinek"
+    },
+    "order": {
+     "label": "Kolejność",
+     "options": [
+      "Rosnąco",
+      "Malejąco"
+     ]
+    },
+    "seed": {
+     "label": "Ziarno"
+    },
+    "showMask": {
+     "label": "Pokaż maskę"
+    },
+    "sortBy": {
+     "label": "Sortuj według",
+     "options": [
+      "Jasność",
+      "Barwa",
+      "Nasycenie",
+      "Czerwony",
+      "Zielony",
+      "Niebieski"
+     ]
+    },
+    "upper": {
+     "label": "Próg górny"
     }
    }
   },
@@ -4244,17 +7576,46 @@
    }
   },
   "polar": {
-   "description": "Wygina warstwę wokół jej środka, zamieniając linie proste w okręgi, albo rozwija okręgi w linie proste.",
+   "description": "Wygina warstwę wokół jej środka, zamieniając linie proste w okręgi, albo rozwija okręgi w linie proste. Układ wybiera, która krawędź warstwy schodzi się w środku.",
    "name": "Współrzędne biegunowe",
    "params": {
     "amount": {
      "label": "Interpolacja"
+    },
+    "angle": {
+     "label": "Kąt"
     },
     "direction": {
      "label": "Typ",
      "options": [
       "Prostokątne na biegunowe",
       "Biegunowe na prostokątne"
+     ]
+    },
+    "middle": {
+     "label": "Układ",
+     "options": [
+      "Góra w środku",
+      "Dół w środku"
+     ]
+    },
+    "mirror": {
+     "label": "Odbicie lustrzane"
+    },
+    "radius": {
+     "label": "Promień"
+    },
+    "repeat": {
+     "label": "Powtórzenia"
+    },
+    "scale": {
+     "label": "Skala"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
      ]
     }
    }
@@ -4266,28 +7627,8 @@
     "angle": {
      "label": "Kąt"
     },
-    "angleChannel": {
-     "label": "Kąt z",
-     "options": [
-      "R",
-      "G",
-      "B",
-      "Luminancja",
-      "Alfa"
-     ]
-    },
     "center": {
      "label": "Środek"
-    },
-    "distanceChannel": {
-     "label": "Odległość z",
-     "options": [
-      "R",
-      "G",
-      "B",
-      "Luminancja",
-      "Alfa"
-     ]
     },
     "edges": {
      "label": "Krawędzie",
@@ -4304,8 +7645,71 @@
     "invert": {
      "label": "Odwróć"
     },
+    "phi": {
+     "label": "φ",
+     "options": [
+      "Lum",
+      "R",
+      "G",
+      "B",
+      "Alfa"
+     ]
+    },
     "reach": {
      "label": "Do środka/na zewnątrz"
+    },
+    "rho": {
+     "label": "ρ",
+     "options": [
+      "Lum",
+      "R",
+      "G",
+      "B",
+      "Alfa"
+     ]
+    }
+   }
+  },
+  "popcorn": {
+   "aliases": [
+    "Wyskakiwanie",
+    "Wyskakujące naklejki"
+   ],
+   "description": "Kopie warstwy wyskakują jedna po drugiej w losowych miejscach, każda ze sprężystym wzrostem i lekkim przechyłem, aż obszar się zapełni; potem wszystko zaczyna się od nowa. Nałóż na słowo, naklejkę lub obraz.",
+   "name": "Popcorn",
+   "params": {
+    "area": {
+     "label": "Obszar"
+    },
+    "bounce": {
+     "label": "Odbicie"
+    },
+    "count": {
+     "label": "Liczba"
+    },
+    "hold": {
+     "label": "Pauza przed pętlą"
+    },
+    "interval": {
+     "label": "Czas między skokami"
+    },
+    "loop": {
+     "label": "Pętla"
+    },
+    "popTime": {
+     "label": "Długość skoku"
+    },
+    "seed": {
+     "label": "Ziarno losowości"
+    },
+    "sizeVariance": {
+     "label": "Różne rozmiary"
+    },
+    "spin": {
+     "label": "Obrót przy skoku"
+    },
+    "tilt": {
+     "label": "Przechył"
     }
    }
   },
@@ -4318,6 +7722,13 @@
     },
     "offset": {
      "label": "Przesunięcie"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
@@ -4358,6 +7769,14 @@
     },
     "shrink": {
      "label": "Zmniejszanie"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy",
+      "Standardowy"
+     ]
     },
     "wave": {
      "label": "Fala",
@@ -4416,14 +7835,50 @@
    "description": "Układa warstwę na ścianach piramidy o kwadratowej podstawie.",
    "name": "Piramida",
    "params": {
+    "alElev": {
+     "label": "Wysokość"
+    },
+    "alLight": {
+     "label": "Kierunek"
+    },
+    "alZ": {
+     "label": "Pozycja Z"
+    },
+    "alight": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "ambient": {
+     "label": "Światło otoczenia"
+    },
     "base": {
      "label": "Podstawa"
+    },
+    "glossiness": {
+     "label": "Ostrość połysku"
     },
     "height": {
      "label": "Wysokość"
     },
     "light": {
      "label": "Kąt światła"
+    },
+    "lightColor": {
+     "label": "Kolor światła"
+    },
+    "lightHeight": {
+     "label": "Wysokość światła"
+    },
+    "lighting": {
+     "label": "Oświetlenie",
+     "options": [
+      "Klasyczne",
+      "Miękkie",
+      "Bezpośrednie"
+     ]
     },
     "perspective": {
      "label": "Perspektywa"
@@ -4448,18 +7903,99 @@
     },
     "shine": {
      "label": "Połysk"
+    },
+    "texAnchor": {
+     "label": "Kotwica tekstury",
+     "options": [
+      "Środek",
+      "Narożnik"
+     ]
+    },
+    "texAngle": {
+     "label": "Kąt tekstury"
+    },
+    "texCrop": {
+     "label": "Kadrowanie tekstury"
+    },
+    "texMirror": {
+     "label": "Odbicie lustrzane"
+    },
+    "texMode": {
+     "label": "Tekstura",
+     "options": [
+      "Dopasowanie",
+      "Kafelki",
+      "Rozciągnięcie"
+     ]
+    },
+    "texOffset": {
+     "label": "Przesunięcie tekstury"
+    },
+    "texRepeatX": {
+     "label": "Powtórzenia X"
+    },
+    "texRepeatY": {
+     "label": "Powtórzenia Y"
+    },
+    "texTwirl": {
+     "label": "Wir"
+    },
+    "texFit": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "orientA": {
+     "label": "Orientacja α"
+    },
+    "orientB": {
+     "label": "Orientacja β"
+    },
+    "orientG": {
+     "label": "Orientacja γ"
+    }
+   }
+  },
+  "quickshake": {
+   "aliases": [
+    "Wstrząs kamery",
+    "Z ręki"
+   ],
+   "description": "Trzęsie warstwą jak kamerą trzymaną w ręku, z lekkim obrotem. Brzegi wypełnia lustrzane odbicie obrazu, więc tło nie prześwituje.",
+   "name": "Szybki wstrząs",
+   "params": {
+    "intensity": {
+     "label": "Intensywność"
+    },
+    "speed": {
+     "label": "Prędkość"
     }
    }
   },
   "radialblur": {
-   "description": "Stosuje promieniste rozmycie zoomem, uśredniając próbki wzdłuż promieni od punktu środkowego, z regulowaną siłą.",
+   "aliases": [
+    "Rozmycie promieniste"
+   ],
+   "description": "Stosuje promieniste rozmycie zoomem, uśredniając próbki wzdłuż promieni od punktu środkowego, z regulowaną siłą. Przy włączonej opcji Adaptacyjne smugi wydłużają się wraz z odległością od środka; po wyłączeniu wszystkie mają tę samą długość.",
    "name": "Rozmycie zoomem",
    "params": {
-    "amount": {
-     "label": "Siła"
+    "adaptive": {
+     "label": "Adaptacyjne"
     },
     "center": {
      "label": "Środek"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "zoom": {
+     "label": "Siła"
     }
    }
   },
@@ -4467,6 +8003,13 @@
    "description": "Maluje pełne promienie słoneczne wychodzące z punktu na nieprzezroczystych częściach warstwy.",
    "name": "Promienie radialne",
    "params": {
+    "alight": {
+     "label": "Układ",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "alpha": {
      "label": "Alfa"
     },
@@ -4474,7 +8017,7 @@
      "label": "Kąt"
     },
     "center": {
-     "label": "Środek"
+     "label": "Pozycja"
     },
     "color": {
      "label": "Kolor"
@@ -4491,6 +8034,13 @@
    "description": "Dynamicznie tworzy wiele kopii warstwy ułożonych w okrąg.",
    "name": "Powielanie radialne",
    "params": {
+    "alight": {
+     "label": "Układ",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "angle": {
      "label": "Kąt"
     },
@@ -4504,9 +8054,9 @@
      "label": "Wygładzanie",
      "options": [
       "Liniowe",
-      "Wolny start",
-      "Wolny koniec",
-      "Początek i koniec"
+      "Łagodne wejście",
+      "Łagodne wyjście",
+      "Łagodne wejście i wyjście"
      ]
     },
     "fillAmount": {
@@ -4563,6 +8113,13 @@
     "seed": {
      "label": "Ziarno"
     },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "sweep": {
      "label": "Rozpiętość"
     }
@@ -4581,17 +8138,27 @@
     "fade": {
      "label": "Zanikanie"
     },
+    "fill": {
+     "label": "Wypełnienie"
+    },
     "light": {
      "label": "Światło"
     },
     "reach": {
-     "label": "Długość"
+     "label": "Rozmiar"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
   "radialwipe": {
-   "description": "Ukrywa wycinek warstwy omiatany wokół Środka od Kąta początkowego, jak wskazówka zegara. Postęp to omiatany kąt, Liczba powtarza wycinek wokół okręgu, a Oba omiata w obu kierunkach. Animuj Postęp, aby uzyskać przejście.",
-   "name": "Wycieraczka radialna",
+   "description": "Ukrywa wycinek warstwy omiatany wokół Środka od Kąta początkowego, jak wskazówka zegara. Postęp to omiatany kąt, Liczba powtarza wycinek wokół okręgu, a opcja Oba omiata w obie strony. Animuj Postęp, aby uzyskać przejście. Przy ustawieniu Wycinki: Dokładne zostaje zachowana część ułamkowa Liczby, więc ostatni wycinek jest węższy. Zmiękczenie łagodzi obie krawędzie każdego wycinka.",
+   "name": "Wycieranie radialne",
    "params": {
     "center": {
      "label": "Środek"
@@ -4602,8 +8169,8 @@
     "direction": {
      "label": "Kierunek",
      "options": [
-      "Zgodnie z zegarem",
-      "Przeciwnie do zegara",
+      "CW",
+      "CCW",
       "Oba"
      ]
     },
@@ -4615,6 +8182,16 @@
     },
     "start": {
      "label": "Kąt początkowy"
+    },
+    "symmetricFeather": {
+     "label": "Symetryczne zmiękczenie"
+    },
+    "wedges": {
+     "label": "Wycinki",
+     "options": [
+      "Całe",
+      "Dokładne"
+     ]
     }
    }
   },
@@ -4636,6 +8213,13 @@
     },
     "speed": {
      "label": "Prędkość"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
@@ -4667,14 +8251,43 @@
    "description": "Wypycha obraz warstwy w pełny blok; boki przyjmują kolor wnętrza.",
    "name": "Wytłoczenie rastra",
    "params": {
+    "alElev": {
+     "label": "Wysokość"
+    },
+    "alLight": {
+     "label": "Kierunek"
+    },
+    "alZ": {
+     "label": "Pozycja Z"
+    },
+    "ambient": {
+     "label": "Światło otoczenia"
+    },
     "depth": {
      "label": "Głębia"
+    },
+    "glossiness": {
+     "label": "Ostrość połysku"
     },
     "interior": {
      "label": "Kolor wnętrza"
     },
     "light": {
      "label": "Kąt światła"
+    },
+    "lightColor": {
+     "label": "Kolor światła"
+    },
+    "lightHeight": {
+     "label": "Wysokość światła"
+    },
+    "lighting": {
+     "label": "Oświetlenie",
+     "options": [
+      "Klasyczne",
+      "Miękkie",
+      "Bezpośrednie"
+     ]
     },
     "perspective": {
      "label": "Perspektywa"
@@ -4699,6 +8312,38 @@
     },
     "shine": {
      "label": "Połysk"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "widthRatio": {
+     "label": "Szerokość"
+    },
+    "heightRatio": {
+     "label": "Wysokość"
+    },
+    "fade": {
+     "label": "Zanikanie"
+    },
+    "mixStyle": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "interiorMix": {
+     "label": "Wnętrze"
+    },
+    "fadeColor": {
+     "label": "Kolor zanikania"
+    },
+    "rounded": {
+     "label": "Zaokrąglone krawędzie"
     }
    },
    "shortcuts": {
@@ -4736,6 +8381,13 @@
     },
     "scale": {
      "label": "Skala"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
@@ -4752,8 +8404,18 @@
     "color": {
      "label": "Kolor"
     },
+    "grown": {
+     "label": "Skala"
+    },
     "intensity": {
      "label": "Intensywność"
+    },
+    "look": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     },
     "reach": {
      "label": "Długość"
@@ -4774,14 +8436,24 @@
    }
   },
   "reorient360": {
+   "aliases": [
+    "Zmiana orientacji sfery 360°"
+   ],
    "description": "Obraca warstwę panoramy 360° wewnątrz jej sfery, aby wyrównać horyzont lub zmienić miejsce przodu.",
-   "name": "Zmiana orientacji sfery 360°",
+   "name": "Zmiana orientacji sfery 360º",
    "params": {
     "pitch": {
      "label": "Pochylenie"
     },
     "roll": {
      "label": "Przechył"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     },
     "yaw": {
      "label": "Odchylenie"
@@ -4807,6 +8479,13 @@
     "scale": {
      "label": "Skala"
     },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "time": {
      "label": "Czas"
     }
@@ -4826,9 +8505,9 @@
      "label": "Wygładzanie",
      "options": [
       "Liniowe",
-      "Wolny start",
-      "Wolny koniec",
-      "Początek i koniec"
+      "Łagodne wejście",
+      "Łagodne wyjście",
+      "Łagodne wejście i wyjście"
      ]
     },
     "end": {
@@ -4885,6 +8564,13 @@
     "start": {
      "label": "Początek"
     },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "tangent": {
      "label": "Styczna"
     }
@@ -4894,17 +8580,31 @@
    "description": "Zamienia jeden kolor na inny. Alfa określa siłę zamiany; Zablokuj luminancję zachowuje światło i cień oryginału.",
    "name": "Zamiana koloru",
    "params": {
+    "alight": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "alpha": {
      "label": "Alfa"
     },
     "choke": {
      "label": "Zwężenie"
     },
-    "feather": {
-     "label": "Zmiękczenie"
-    },
     "lockLuminance": {
      "label": "Zablokuj luminancję"
+    },
+    "match": {
+     "label": "Dopasowanie",
+     "options": [
+      "RGB",
+      "Chrominancja"
+     ]
+    },
+    "softness": {
+     "label": "Zmiękczenie"
     },
     "source": {
      "label": "Zamień kolor"
@@ -4912,7 +8612,7 @@
     "target": {
      "label": "Nowy kolor"
     },
-    "threshold": {
+    "tolerance": {
      "label": "Próg"
     }
    }
@@ -4964,7 +8664,7 @@
    }
   },
   "rgbsplit": {
-   "description": "Rozdziela kanały czerwony, zielony i niebieski: kanał środkowy zostaje na miejscu, a pozostałe dwa przesuwają się w przeciwnych kierunkach wzdłuż kąta. Jasny dodaje przesunięte kolory, Ciemny zachowuje je pełne, Maska zostawia tylko miejsca, gdzie nakładają się wszystkie trzy, a Luma sprawia, że obwódki są tak kryjące, jak jasne.",
+   "description": "Rozdziela kanały czerwony, zielony i niebieski: kanał wybrany jako Środek zostaje na miejscu, a pozostałe dwa przesuwają się w przeciwnych kierunkach wzdłuż Kąta. Jasny dodaje przesunięte kolory, Ciemny zachowuje je pełne, Maska zostawia tylko miejsca, gdzie nakładają się wszystkie trzy, a Luma sprawia, że obwódki są tak kryjące, jak są jasne. Średnia sprawia, że każdy punkt jest tak kryjący, jak duża część kanałów go pokrywa.",
    "name": "Rozdzielenie RGB",
    "params": {
     "angle": {
@@ -4978,17 +8678,25 @@
       "B"
      ]
     },
-    "mode": {
+    "split": {
      "label": "Tryb",
      "options": [
       "Jasny",
       "Ciemny",
       "Maska",
-      "Luma"
+      "Luma",
+      "Alfa luma"
      ]
     },
     "strength": {
      "label": "Siła"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
@@ -4996,20 +8704,14 @@
    "description": "Rysuje skręconą wstęgę o zmiennej szerokości na nieprzezroczystych częściach warstwy. Animuj fazę, aby wstęga płynęła, albo wytnij ją z warstwy.",
    "name": "Wstęga",
    "params": {
-    "angle": {
-     "label": "Kąt"
+    "amplitude": {
+     "label": "Wielkość"
     },
     "color": {
      "label": "Kolor"
     },
-    "frequency": {
-     "label": "Częstotliwość"
-    },
-    "magnitude": {
-     "label": "Wielkość"
-    },
-    "offset": {
-     "label": "Przesunięcie"
+    "legacy": {
+     "label": "Starsze współrzędne"
     },
     "phase": {
      "label": "Faza"
@@ -5017,16 +8719,106 @@
     "punch": {
      "label": "Wytnij"
     },
-    "smoothing": {
+    "shift": {
+     "label": "Przesunięcie"
+    },
+    "soften": {
      "label": "Wygładzanie"
+    },
+    "tilt": {
+     "label": "Kąt"
     },
     "tint": {
      "label": "Odcień"
     },
     "tintAmount": {
-     "label": "Intensywność odcienia"
+     "label": "Kolor odcienia"
+    },
+    "waves": {
+     "label": "Częstotliwość"
     },
     "width": {
+     "label": "Szerokość"
+    }
+   }
+  },
+  "ring": {
+   "description": "Owija warstwę wokół pierścienia o płaskich ścianach, jak krótka rura, ze światłem i głębią.",
+   "name": "Pierścień",
+   "params": {
+    "alZ": {
+     "label": "Pozycja Z"
+    },
+    "ambient": {
+     "label": "Światło otoczenia"
+    },
+    "height": {
+     "label": "Długość"
+    },
+    "intensity": {
+     "label": "Intensywność światła"
+    },
+    "lightColor": {
+     "label": "Kolor"
+    },
+    "lightDepth": {
+     "label": "Wysokość"
+    },
+    "lightDir": {
+     "label": "Kierunek"
+    },
+    "orientA": {
+     "label": "Orientacja α"
+    },
+    "orientB": {
+     "label": "Orientacja β"
+    },
+    "orientG": {
+     "label": "Orientacja γ"
+    },
+    "position": {
+     "label": "Pozycja"
+    },
+    "radius": {
+     "label": "Promień"
+    },
+    "rotX": {
+     "label": "Obrót X"
+    },
+    "rotY": {
+     "label": "Obrót Y"
+    },
+    "rotZ": {
+     "label": "Obrót Z"
+    },
+    "scale": {
+     "label": "Skala"
+    },
+    "shine": {
+     "label": "Połysk"
+    },
+    "smoothing": {
+     "label": "Wygładzanie"
+    },
+    "spec": {
+     "label": "Odbłysk"
+    },
+    "texAngle": {
+     "label": "Kąt tekstury"
+    },
+    "texCrop": {
+     "label": "Kadrowanie"
+    },
+    "texMirror": {
+     "label": "Odbicie lustrzane"
+    },
+    "texRepeatX": {
+     "label": "Powtórzenia X"
+    },
+    "texRepeatY": {
+     "label": "Powtórzenia Y"
+    },
+    "thickness": {
      "label": "Szerokość"
     }
    }
@@ -5056,20 +8848,35 @@
     "blur": {
      "label": "Obramowanie"
     },
+    "detail": {
+     "label": "Szczegóły"
+    },
     "evolution": {
      "label": "Ewolucja"
+    },
+    "inside": {
+     "label": "Zachowaj wnętrze"
     },
     "octaves": {
      "label": "Oktawy"
     },
-    "roughness": {
-     "label": "Chropowatość"
-    },
-    "scale": {
-     "label": "Skala"
-    },
     "seed": {
      "label": "Ziarno"
+    },
+    "strength": {
+     "label": "Siła"
+    }
+   }
+  },
+  "saturationvibrance": {
+   "description": "Wzmacnia albo osłabia kolory. Jaskrawość łagodnie podbija matowe kolory i zostawia mocne bez zmian.",
+   "name": "Nasycenie / Jaskrawość",
+   "params": {
+    "saturation": {
+     "label": "Nasycenie"
+    },
+    "vibrance": {
+     "label": "Żywość"
     }
    }
   },
@@ -5355,11 +9162,18 @@
    "description": "Stosuje maskę wyostrzającą na sąsiedztwie 3x3, aby uwydatnić drobne szczegóły.",
    "name": "Wyostrzenie",
    "params": {
-    "amount": {
-     "label": "Siła"
-    },
     "radius": {
      "label": "Promień"
+    },
+    "sharpness": {
+     "label": "Siła"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
@@ -5414,6 +9228,14 @@
     },
     "starSize": {
      "label": "Rozmiar"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Blokowy",
+      "Okrągłe"
+     ]
     }
    }
   },
@@ -5436,11 +9258,29 @@
     "angle": {
      "label": "Kąt światła"
     },
+    "angle_d": {
+     "label": "Kąt rozproszenia"
+    },
+    "angle_s": {
+     "label": "Kąt odbłysku"
+    },
     "blur": {
-     "label": "Rozmiar"
+     "label": "Promień"
+    },
+    "color_d": {
+     "label": "Kolor rozproszenia"
+    },
+    "color_s": {
+     "label": "Kolor odbłysku"
     },
     "depth": {
      "label": "Głębokość"
+    },
+    "elevation_d": {
+     "label": "Wysokość rozproszenia"
+    },
+    "elevation_s": {
+     "label": "Wysokość odbłysku"
     },
     "highlight": {
      "label": "Światło"
@@ -5448,8 +9288,24 @@
     "intensity": {
      "label": "Intensywność"
     },
+    "intensity_d": {
+     "label": "Intensywność rozproszenia"
+    },
+    "intensity_s": {
+     "label": "Intensywność odbłysku"
+    },
     "shadow": {
      "label": "Cień"
+    },
+    "spec": {
+     "label": "Współczynnik odbłysku"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
@@ -5472,9 +9328,6 @@
     "blend": {
      "label": "Mieszanie"
     },
-    "blur": {
-     "label": "Rozmiar"
-    },
     "brightness": {
      "label": "Jasność"
     },
@@ -5484,14 +9337,34 @@
     "contrast": {
      "label": "Kontrast"
     },
+    "diffusion": {
+     "label": "Rozproszenie"
+    },
+    "falloff": {
+     "label": "Zanikanie",
+     "options": [
+      "Równomierne",
+      "Warstwa"
+     ]
+    },
+    "highlightRolloff": {
+     "label": "Wygaszanie świateł"
+    },
     "highlights": {
      "label": "Światła"
     },
     "opacity": {
-     "label": "Krycie"
+     "label": "Alfa"
     },
     "outside": {
      "label": "Poświata zewnętrzna"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
@@ -5542,15 +9415,87 @@
     }
    }
   },
+  "spectralmap": {
+   "description": "Przebarwia obraz według jasności widmem z trzech kolorów. Powtórz przechodzi je więcej razy, Faza je przesuwa, a Ściśnięcie poszerza każde pasmo.",
+   "name": "Mapa spektralna",
+   "params": {
+    "alpha": {
+     "label": "Alfa"
+    },
+    "blueColor": {
+     "label": "Kolor 3"
+    },
+    "greenColor": {
+     "label": "Kolor 2"
+    },
+    "phase": {
+     "label": "Faza"
+    },
+    "redColor": {
+     "label": "Kolor 1"
+    },
+    "repeat": {
+     "label": "Powtórzenia"
+    },
+    "reverse": {
+     "label": "Odwróć"
+    },
+    "saturation": {
+     "label": "Nasycenie"
+    },
+    "scaleBrightness": {
+     "label": "Skaluj jasność"
+    },
+    "squeeze": {
+     "label": "Ściśnięcie"
+    }
+   }
+  },
   "spherize": {
    "description": "Nakłada warstwę na kulę za pomocą rzutu z przodu lub tekstury równokątnej.",
    "name": "Sferyzacja",
    "params": {
+    "alElev": {
+     "label": "Wysokość"
+    },
+    "alLight": {
+     "label": "Kierunek"
+    },
+    "alZ": {
+     "label": "Pozycja Z"
+    },
+    "alight": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "ambient": {
+     "label": "Światło otoczenia"
+    },
     "coverage": {
      "label": "Pokrycie"
     },
+    "glossiness": {
+     "label": "Ostrość połysku"
+    },
     "light": {
      "label": "Kąt światła"
+    },
+    "lightColor": {
+     "label": "Kolor światła"
+    },
+    "lightHeight": {
+     "label": "Wysokość światła"
+    },
+    "lighting": {
+     "label": "Oświetlenie",
+     "options": [
+      "Klasyczne",
+      "Miękkie",
+      "Bezpośrednie"
+     ]
     },
     "perspective": {
      "label": "Perspektywa"
@@ -5585,6 +9530,58 @@
     },
     "shine": {
      "label": "Połysk"
+    },
+    "texAnchor": {
+     "label": "Kotwica tekstury",
+     "options": [
+      "Środek",
+      "Narożnik"
+     ]
+    },
+    "texAngle": {
+     "label": "Kąt tekstury"
+    },
+    "texCrop": {
+     "label": "Kadrowanie tekstury"
+    },
+    "texMirror": {
+     "label": "Odbicie lustrzane"
+    },
+    "texMode": {
+     "label": "Tekstura",
+     "options": [
+      "Dopasowanie",
+      "Kafelki",
+      "Rozciągnięcie"
+     ]
+    },
+    "texOffset": {
+     "label": "Przesunięcie tekstury"
+    },
+    "texRepeatX": {
+     "label": "Powtórzenia X"
+    },
+    "texRepeatY": {
+     "label": "Powtórzenia Y"
+    },
+    "texTwirl": {
+     "label": "Wir"
+    },
+    "texFit": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "orientA": {
+     "label": "Orientacja α"
+    },
+    "orientB": {
+     "label": "Orientacja β"
+    },
+    "orientG": {
+     "label": "Orientacja γ"
     }
    }
   },
@@ -5614,6 +9611,13 @@
    "params": {
     "rpm": {
      "label": "Obr./min"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
@@ -5623,6 +9627,13 @@
    "params": {
     "center": {
      "label": "Środek"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     },
     "sweep": {
      "label": "Kąt"
@@ -5684,8 +9695,11 @@
    }
   },
   "splittone": {
+   "aliases": [
+    "Tonowanie podzielone"
+   ],
    "description": "Barwi cienie w jednym odcieniu, a światła w innym, zachowując czerń, biel i jasność. Poziom cieni zagina krzywą jasności, a Poziom świateł przesuwa miejsce, gdzie zaczyna się kolor świateł. Styl Mapa gradientu nadaje każdemu pikselowi kolor wyłącznie na podstawie jego jasności.",
-   "name": "Tonowanie podzielone",
+   "name": "Gorący kolor",
    "params": {
     "highlightAmount": {
      "label": "Intensywność świateł"
@@ -5727,7 +9741,14 @@
     "feather": {
      "label": "Rozmycie krawędzi"
     },
-    "saturation": {
+    "grey": {
+     "label": "Szarość",
+     "options": [
+      "HD",
+      "SD"
+     ]
+    },
+    "sat": {
      "label": "Nasycenie"
     },
     "threshold": {
@@ -5735,8 +9756,100 @@
     }
    }
   },
+  "spritecontroller": {
+   "aliases": [
+    "Sprite Controller",
+    "Joystick",
+    "Postać z gry"
+   ],
+   "description": "Zamienia warstwę obrazu w postać z gry 2D. Stuknij Otwórz kontroler, aby przypisać jej sprite'y dla stania w miejscu i chodzenia w górę, w dół, w lewo i w prawo, potem naciśnij Nagraj i steruj nią joystickiem (strzałki lub WASD na komputerze, Shift, aby biec). Postać chodzi z własną prędkością w pikselach na sekundę, a trasa zapisuje się jako klatki kluczowe pozycji, więc odtwarza się i eksportuje jak każdy inny ruch. Odpowiedni sprite odtwarza się sam podczas ruchu. Bieg i Sprint dodają większe prędkości, a ściany 2D Collider ją zatrzymują.",
+   "name": "Kontroler sprite’ów 2D",
+   "params": {
+    "directions": {
+     "label": "Kierunki",
+     "options": [
+      "Góra, dół, lewo, prawo",
+      "Lewo i prawo",
+      "Tylko klatki kluczowe"
+     ]
+    },
+    "hitSize": {
+     "label": "Rozmiar trafienia"
+    },
+    "moveFrom": {
+     "label": "Ruch z"
+    },
+    "pixelArt": {
+     "label": "Ostre piksele"
+    },
+    "run": {
+     "label": "Bieg"
+    },
+    "runSpeed": {
+     "label": "Prędkość biegu"
+    },
+    "sprint": {
+     "label": "Sprint"
+    },
+    "sprintSpeed": {
+     "label": "Prędkość sprintu"
+    },
+    "stopped": {
+     "label": "Po zatrzymaniu",
+     "options": [
+      "Ostatni kierunek",
+      "Bezczynność"
+     ]
+    },
+    "walkSpeed": {
+     "label": "Prędkość chodu"
+    }
+   }
+  },
+  "spritecorruption": {
+   "description": "Rozrywa postać lub warstwę na migoczące poziome pasy z rozdzieleniem kanałów RGB, zamienionymi lub odwróconymi blokami, odbitymi pasmami i szumem statycznym w nagłych seriach.",
+   "name": "Uszkodzenie sprite'a",
+   "params": {
+    "blockSize": {
+     "label": "Rozmiar bloku"
+    },
+    "blocks": {
+     "label": "Bloki"
+    },
+    "burst": {
+     "label": "Seria"
+    },
+    "channelSplit": {
+     "label": "Rozdzielenie kanałów"
+    },
+    "density": {
+     "label": "Gęstość"
+    },
+    "offsetMax": {
+     "label": "Przesunięcie maks."
+    },
+    "offsetMin": {
+     "label": "Przesunięcie min."
+    },
+    "pixelSnap": {
+     "label": "Przyciąganie do pikseli"
+    },
+    "rate": {
+     "label": "Tempo"
+    },
+    "seed": {
+     "label": "Ziarno"
+    },
+    "slices": {
+     "label": "Pasy"
+    },
+    "staticAmount": {
+     "label": "Szum"
+    }
+   }
+  },
   "squeeze": {
-   "description": "Ściska środek warstwy do wewnątrz przy dodatniej sile i wybrzusza go na zewnątrz przy ujemnej. Starszy zachowuje kształt ze starszych projektów.",
+   "description": "Ściska środek warstwy do wewnątrz przy dodatniej Sile i wybrzusza go na zewnątrz przy ujemnej. Opcja Starszy zachowuje wygląd starszych projektów. Opcja Klepsydra dodatkowo wypycha na zewnątrz środek górnej i dolnej krawędzi.",
    "name": "Ściśnięcie",
    "params": {
     "amount": {
@@ -5746,7 +9859,23 @@
      "label": "Kształt",
      "options": [
       "Ściśnięcie/wybrzuszenie",
-      "Starszy"
+      "Starszy",
+      "Klepsydra"
+     ]
+    }
+   }
+  },
+  "stabilizer": {
+   "description": "Stabilizuje drżącą warstwę wideo. Wybierz Niska, Średnia lub Wysoka, a ruch kamery w klipie zostanie zmierzony raz i zapisany w projekcie; potem obraz jest przesuwany i obracany przeciw drganiom, z powiększeniem akurat tyle, by ukryć krawędzie. Wyższe poziomy dają stabilniejszy obraz.",
+   "name": "Stabilizator",
+   "params": {
+    "stabilization": {
+     "label": "Stabilizacja",
+     "options": [
+      "Wył.",
+      "Niska",
+      "Średnia",
+      "Wysoka"
      ]
     }
    }
@@ -5781,6 +9910,13 @@
     "color": {
      "label": "Kolor"
     },
+    "edgeStyle": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "points": {
      "label": "Ramiona"
     },
@@ -5814,14 +9950,91 @@
    }
   },
   "starpolyhedron": {
-   "description": "Umieszcza warstwę na gwieździe zbudowanej z dwóch skrzyżowanych piramid.",
+   "description": "Umieszcza warstwę na gwieździe, której ramiona wznoszą się z przodu i z tyłu do grzbietu, ze światłem i głębią.",
    "name": "Gwiazda wielościenna",
    "params": {
+    "alAmbient": {
+     "label": "Światło otoczenia"
+    },
+    "alColor": {
+     "label": "Kolor"
+    },
+    "alCrop": {
+     "label": "Kadrowanie"
+    },
+    "alMirror": {
+     "label": "Odbicie lustrzane"
+    },
+    "alPos": {
+     "label": "Pozycja"
+    },
+    "alRepeatX": {
+     "label": "Powtórzenia X"
+    },
+    "alRepeatY": {
+     "label": "Powtórzenia Y"
+    },
+    "alScale": {
+     "label": "Skala"
+    },
+    "alShine": {
+     "label": "Połysk"
+    },
+    "alTexAngle": {
+     "label": "Kąt tekstury"
+    },
+    "alZ": {
+     "label": "Pozycja Z"
+    },
+    "ambient": {
+     "label": "Światło otoczenia"
+    },
+    "glossiness": {
+     "label": "Ostrość połysku"
+    },
+    "intensity": {
+     "label": "Intensywność światła"
+    },
     "light": {
      "label": "Kąt światła"
     },
+    "lightColor": {
+     "label": "Kolor światła"
+    },
+    "lightDepth": {
+     "label": "Wysokość"
+    },
+    "lightDir": {
+     "label": "Kierunek"
+    },
+    "lightHeight": {
+     "label": "Wysokość światła"
+    },
+    "lighting": {
+     "label": "Oświetlenie",
+     "options": [
+      "Klasyczne",
+      "Miękkie",
+      "Bezpośrednie"
+     ]
+    },
+    "orientA": {
+     "label": "Orientacja α"
+    },
+    "orientB": {
+     "label": "Orientacja β"
+    },
+    "orientG": {
+     "label": "Orientacja γ"
+    },
     "perspective": {
      "label": "Perspektywa"
+    },
+    "pointLength": {
+     "label": "Długość ramion"
+    },
+    "points": {
+     "label": "Ramiona"
     },
     "position": {
      "label": "Pozycja"
@@ -5846,6 +10059,68 @@
     },
     "shine": {
      "label": "Połysk"
+    },
+    "smoothing": {
+     "label": "Wygładzanie"
+    },
+    "spec": {
+     "label": "Odbłysk"
+    },
+    "starDepth": {
+     "label": "Głębia"
+    },
+    "starSize": {
+     "label": "Rozmiar"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "texAnchor": {
+     "label": "Kotwica tekstury",
+     "options": [
+      "Środek",
+      "Narożnik"
+     ]
+    },
+    "texAngle": {
+     "label": "Kąt tekstury"
+    },
+    "texCrop": {
+     "label": "Kadrowanie tekstury"
+    },
+    "texMirror": {
+     "label": "Odbicie lustrzane"
+    },
+    "texMode": {
+     "label": "Tekstura",
+     "options": [
+      "Dopasowanie",
+      "Kafelki",
+      "Rozciągnięcie"
+     ]
+    },
+    "texOffset": {
+     "label": "Przesunięcie tekstury"
+    },
+    "texRepeatX": {
+     "label": "Powtórzenia X"
+    },
+    "texRepeatY": {
+     "label": "Powtórzenia Y"
+    },
+    "texTwirl": {
+     "label": "Wir"
+    },
+    "texFit": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
@@ -5853,14 +10128,50 @@
    "description": "Wycina z warstwy gwiazdę i nadaje jej głębię.",
    "name": "Pryzmat gwiazdy",
    "params": {
+    "alElev": {
+     "label": "Wysokość"
+    },
+    "alLight": {
+     "label": "Kierunek"
+    },
+    "alZ": {
+     "label": "Pozycja Z"
+    },
+    "alight": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "ambient": {
+     "label": "Światło otoczenia"
+    },
     "depth": {
      "label": "Głębokość"
+    },
+    "glossiness": {
+     "label": "Ostrość połysku"
     },
     "inner": {
      "label": "Promień wewnętrzny"
     },
     "light": {
      "label": "Kąt światła"
+    },
+    "lightColor": {
+     "label": "Kolor światła"
+    },
+    "lightHeight": {
+     "label": "Wysokość światła"
+    },
+    "lighting": {
+     "label": "Oświetlenie",
+     "options": [
+      "Klasyczne",
+      "Miękkie",
+      "Bezpośrednie"
+     ]
     },
     "perspective": {
      "label": "Perspektywa"
@@ -5894,12 +10205,81 @@
     },
     "smoothing": {
      "label": "Wygładzanie"
+    },
+    "starStyle": {
+     "label": "Styl",
+     "options": [
+      "Płaski",
+      "Spiczasty"
+     ]
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "texAnchor": {
+     "label": "Kotwica tekstury",
+     "options": [
+      "Środek",
+      "Narożnik"
+     ]
+    },
+    "texAngle": {
+     "label": "Kąt tekstury"
+    },
+    "texCrop": {
+     "label": "Kadrowanie tekstury"
+    },
+    "texMirror": {
+     "label": "Odbicie lustrzane"
+    },
+    "texMode": {
+     "label": "Tekstura",
+     "options": [
+      "Dopasowanie",
+      "Kafelki",
+      "Rozciągnięcie"
+     ]
+    },
+    "texOffset": {
+     "label": "Przesunięcie tekstury"
+    },
+    "texRepeatX": {
+     "label": "Powtórzenia X"
+    },
+    "texRepeatY": {
+     "label": "Powtórzenia Y"
+    },
+    "texTwirl": {
+     "label": "Wir"
+    },
+    "texFit": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "orientA": {
+     "label": "Orientacja α"
+    },
+    "orientB": {
+     "label": "Orientacja β"
+    },
+    "orientG": {
+     "label": "Orientacja γ"
+    },
+    "rounded": {
+     "label": "Zaokrąglone krawędzie"
     }
    }
   },
   "static": {
    "description": "Migotliwy szary szum, jak w telewizorze bez sygnału.",
-   "name": "Zakłócenia",
+   "name": "Szum telewizyjny",
    "params": {
     "amount": {
      "label": "Ilość"
@@ -5909,24 +10289,55 @@
     }
    }
   },
+  "streakstrips": {
+   "description": "Tnie warstwę na równoległe paski i rozciąga w każdym pasku jedną linię obrazu, jak zakłócony skan.",
+   "name": "Rozciągnięte paski",
+   "params": {
+    "alpha": {
+     "label": "Alfa"
+    },
+    "angle": {
+     "label": "Kąt"
+    },
+    "count": {
+     "label": "Liczba"
+    },
+    "maskToLayer": {
+     "label": "Maskuj do warstwy"
+    },
+    "phase": {
+     "label": "Faza"
+    }
+   }
+  },
   "stretch": {
    "description": "Przecina warstwę wzdłuż linii i rozsuwa obie połowy, rozciągając piksele z linii w powstałą szczelinę.",
    "name": "Rozciągnięcie segmentu",
    "params": {
-    "angle": {
+    "cutAngle": {
      "label": "Kąt"
-    },
-    "offset": {
-     "label": "Przesunięcie"
     },
     "relative": {
      "label": "Mierz w rozmiarze warstwy"
     },
+    "shift": {
+     "label": "Przesunięcie"
+    },
+    "soften": {
+     "label": "Gładkość"
+    },
+    "span": {
+     "label": "Rozciągnięcie"
+    },
     "spread": {
      "label": "Rozpiętość"
     },
-    "stretch": {
-     "label": "Rozciągnięcie"
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
@@ -5942,6 +10353,13 @@
     },
     "scale": {
      "label": "Skala"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
@@ -5970,8 +10388,24 @@
     "smoothing": {
      "label": "Wygładzanie"
     },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "width": {
      "label": "Szerokość"
+    }
+   }
+  },
+  "strokecolor": {
+   "description": "Maluje obrysy warstwy jednym kolorem: kontur kształtu lub tekstu i każde pociągnięcie pióra i pędzla w rysunku.",
+   "name": "Kolor obrysu",
+   "params": {
+    "color": {
+     "label": "Kolor"
     }
    }
   },
@@ -5987,6 +10421,13 @@
     },
     "start": {
      "label": "Początek"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
@@ -6000,11 +10441,18 @@
     "angle2": {
      "label": "Kąt 2"
     },
-    "frequency": {
+    "freq": {
      "label": "Częstotliwość"
     },
     "phase": {
      "label": "Faza"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     },
     "wave": {
      "label": "Fala",
@@ -6012,6 +10460,89 @@
       "Sinusoida",
       "Trójkątna"
      ]
+    }
+   }
+  },
+  "tablet3d": {
+   "aliases": [
+    "Makieta"
+   ],
+   "description": "Pokazuje warstwę w prawdziwych kolorach na ekranie tabletu 3D. Obracaj go ręcznie lub klatkami kluczowymi. Działa z obrazami, filmami, tekstem i grupami.",
+   "name": "Tablet 3D",
+   "params": {
+    "border": {
+     "label": "Obramowanie"
+    },
+    "brightness": {
+     "label": "Jasność ramki"
+    },
+    "camera": {
+     "label": "Przednia kamera"
+    },
+    "color": {
+     "label": "Kolor ramki"
+    },
+    "direction": {
+     "label": "Orientacja",
+     "options": [
+      "Auto",
+      "Pionowo",
+      "Poziomo"
+     ]
+    },
+    "fit": {
+     "label": "Obraz",
+     "options": [
+      "Wypełnij",
+      "Dopasuj",
+      "Rozciągnij"
+     ]
+    },
+    "lean": {
+     "label": "Odchylenie"
+    },
+    "light": {
+     "label": "Kąt światła"
+    },
+    "perspective": {
+     "label": "Perspektywa"
+    },
+    "position": {
+     "label": "Pozycja"
+    },
+    "ratio": {
+     "label": "Proporcje"
+    },
+    "reflection": {
+     "label": "Odbicie"
+    },
+    "rotX": {
+     "label": "Obrót X"
+    },
+    "rotY": {
+     "label": "Obrót Y"
+    },
+    "rotZ": {
+     "label": "Obrót Z"
+    },
+    "scale": {
+     "label": "Skala"
+    },
+    "screenColor": {
+     "label": "Kolor ekranu"
+    },
+    "shadow": {
+     "label": "Cień"
+    },
+    "shape": {
+     "label": "Kształt ekranu",
+     "options": [
+      "Jak obraz",
+      "Własne proporcje"
+     ]
+    },
+    "softness": {
+     "label": "Miękkość cienia"
     }
    }
   },
@@ -6065,7 +10596,9 @@
       "Robot",
       "Piszczący",
       "Maszyna do pisania",
-      "Chiptune"
+      "Chiptune",
+      "Szkielet",
+      "Własny dźwięk"
      ]
     },
     "volume": {
@@ -6132,6 +10665,62 @@
     }
    }
   },
+  "textphysics": {
+   "description": "Zrzuca litery pod wpływem grawitacji i rozbija je, gdy uderzą w krawędzie ekranu, podłogę lub inną warstwę. Domyślnie używa krawędzi ekranu; wybierz Podłogę, aby ustawić jej wysokość, lub Warstwę, aby zderzać się z inną warstwą w projekcie.",
+   "name": "Fizyka tekstu",
+   "params": {
+    "bounce": {
+     "label": "Odbicie"
+    },
+    "colliderLayer": {
+     "label": "Warstwa"
+    },
+    "colliderMode": {
+     "label": "Kolizja",
+     "options": [
+      "Podłoga",
+      "Warstwa",
+      "Krawędzie ekranu"
+     ]
+    },
+    "fadeAfterImpact": {
+     "label": "Zanikanie"
+    },
+    "fadeDelay": {
+     "label": "Opóźnienie zanikania"
+    },
+    "fadeDuration": {
+     "label": "Czas zanikania"
+    },
+    "floorY": {
+     "label": "Wysokość podłogi"
+    },
+    "friction": {
+     "label": "Tarcie"
+    },
+    "gravity": {
+     "label": "Grawitacja"
+    },
+    "gravityAngle": {
+     "label": "Kierunek"
+    },
+    "seed": {
+     "label": "Ziarno"
+    },
+    "shatterForce": {
+     "label": "Siła rozrzutu"
+    },
+    "solidUntilImpact": {
+     "label": "Sztywne do uderzenia"
+    },
+    "spin": {
+     "label": "Obrót"
+    },
+    "startTime": {
+     "label": "Czas rozpoczęcia"
+    }
+   }
+  },
   "textprogress": {
    "description": "Pokazuje tekst między początkiem a końcem, po znakach, słowach lub wierszach, z opcjonalnym zanikaniem, przesuwaniem, skalowaniem lub rozmyciem.",
    "name": "Postęp tekstu",
@@ -6174,6 +10763,13 @@
     "start": {
      "label": "Początek"
     },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "unit": {
      "label": "Według",
      "options": [
@@ -6201,7 +10797,7 @@
      "label": "Własne"
     },
     "charset": {
-     "label": "Znaki",
+     "label": "Zestaw znaków",
      "options": [
       "Litery",
       "Wielkie litery",
@@ -6228,7 +10824,7 @@
      "label": "Ewolucja"
     },
     "keepSpaces": {
-     "label": "Zachowaj spacje"
+     "label": "Zachowaj spację"
     },
     "progress": {
      "label": "Odsłonięcie"
@@ -6313,51 +10909,79 @@
     "wobbly": "Chwiejny"
    }
   },
+  "textspacing": {
+   "description": "Zmienia odstęp między literami i między wierszami warstwy tekstowej. Odstęp liter rozsuwa litery, a poniżej 0% je zbliża. Interlinia ustala, jak daleko od siebie są wiersze: 100% to wartość normalna, a 200% ją podwaja. Dodaj klatki kluczowe do jednego z nich, aby animować odstępy.",
+   "name": "Odstępy tekstu",
+   "params": {
+    "letterspacing": {
+     "label": "Odstęp liter"
+    },
+    "linespacing": {
+     "label": "Interlinia"
+    }
+   }
+  },
   "texttransform": {
-   "description": "Przesuwa, skaluje, obraca, zanika i barwi litery, słowa lub wiersze w zakresie. Kotwica określa, czy skalowanie i obrót dotyczą każdego składnika, czy środka warstwy. Przesuwaj zakres za pomocą Przesunięcia, aby zmiana przebiegała przez tekst.",
+   "description": "Przesuwa, skaluje, obraca, zanika i barwi litery, słowa lub wiersze w zakresie. Kotwica określa, czy skalowanie i obrót dotyczą każdego składnika, czy środka warstwy. Przesuwaj zakres za pomocą Fazy, aby zmiana przebiegała przez tekst.",
    "name": "Przekształcenie tekstu",
    "params": {
-    "anchor": {
+    "alpha": {
+     "label": "Krycie"
+    },
+    "anchorTo": {
      "label": "Kotwica",
      "options": [
-      "Składnik",
-      "Warstwa"
+      "Warstwa",
+      "Składnik"
      ]
+    },
+    "curve": {
+     "label": "Kształt",
+     "options": [
+      "Prostokątny",
+      "Gładki",
+      "Trójkątny",
+      "Narastający",
+      "Opadający",
+      "Zaokrąglony"
+     ]
+    },
+    "easeIn": {
+     "label": "Łagodne wejście"
+    },
+    "easeOut": {
+     "label": "Łagodne wyjście"
     },
     "end": {
      "label": "Koniec"
     },
-    "offset": {
-     "label": "Przesunięcie"
+    "fade": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     },
-    "opacity": {
-     "label": "Krycie"
+    "offset": {
+     "label": "Faza"
+    },
+    "overlap": {
+     "label": "Nakładanie"
     },
     "position": {
-     "label": "Pozycja"
+     "label": "Przesunięcie"
     },
     "randomOrder": {
      "label": "Losowa kolejność"
     },
     "rotation": {
-     "label": "Obrót"
+     "label": "Kąt"
     },
-    "scale": {
+    "scaleBy": {
      "label": "Skala"
     },
     "seed": {
      "label": "Ziarno"
-    },
-    "shape": {
-     "label": "Kształt",
-     "options": [
-      "Prostokątny",
-      "Narastający",
-      "Opadający",
-      "Trójkątny",
-      "Zaokrąglony",
-      "Gładki"
-     ]
     },
     "smoothness": {
      "label": "Gładkość"
@@ -6365,15 +10989,33 @@
     "start": {
      "label": "Początek"
     },
+    "stretch": {
+     "label": "Rozciągnięcie"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "tint": {
      "label": "Odcień"
     },
     "unit": {
-     "label": "Według",
+     "label": "Składnik",
      "options": [
       "Znak",
       "Słowo",
-      "Wiersz"
+      "Wiersz",
+      "Kontur"
+     ]
+    },
+    "version": {
+     "label": "Zakres",
+     "options": [
+      "Stary",
+      "Standardowy"
      ]
     }
    },
@@ -6403,14 +11045,14 @@
       "Wypalanie koloru"
      ]
     },
+    "feather": {
+     "label": "Rozmycie krawędzi"
+    },
     "invert": {
      "label": "Odwróć"
     },
     "level": {
      "label": "Próg"
-    },
-    "softness": {
-     "label": "Rozmycie krawędzi"
     }
    }
   },
@@ -6439,6 +11081,20 @@
     "count": {
      "label": "Liczba"
     },
+    "edgeStyle": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "edges": {
+     "label": "Krawędzie",
+     "options": [
+      "Odbij",
+      "Przezroczyste"
+     ]
+    },
     "offset": {
      "label": "Przesunięcie"
     },
@@ -6448,20 +11104,33 @@
     "rotation": {
      "label": "Obrót"
     },
+    "screenSpace": {
+     "label": "Przestrzeń ekranu"
+    },
     "seed": {
      "label": "Ziarno"
     },
     "stretch": {
      "label": "Rozciągnięcie"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
   "tiles": {
-   "description": "Powtarza warstwę, aby wypełnić ekran. Zwiększ Kadrowanie, aby uzyskać mniejsze kafelki, z opcjonalnym odbiciem, przesunięciem rzędów i obrotem. Skala dawna zachowuje starsze projekty.",
-   "name": "Mozaika",
+   "description": "Powtarza warstwę, aby wypełnić ekran. Zwiększ Kadrowanie, aby uzyskać mniejsze kafelki, z opcjonalnym odbiciem, przesunięciem rzędów i obrotem. Opcja Skala dawna zachowuje wygląd starszych projektów. Przy ustawieniu Rozmiar: Wewnątrz kafelków każdy kafelek ma rozmiar warstwy, a obraz w nim jest powiększany i obracany.",
+   "name": "Kafelkowanie",
    "params": {
     "angle": {
      "label": "Kąt"
+    },
+    "growth": {
+     "label": "Wcięcie próbkowania"
     },
     "mirror": {
      "label": "Odbicie"
@@ -6469,11 +11138,15 @@
     "offset": {
      "label": "Przesunięcie"
     },
+    "sampleInset": {
+     "label": "Wcięcie próbkowania"
+    },
     "sizing": {
      "label": "Rozmiar",
      "options": [
       "Kadrowanie",
-      "Skala dawna"
+      "Skala dawna",
+      "Wewnątrz kafelków"
      ]
     },
     "vertical": {
@@ -6494,8 +11167,25 @@
     "count": {
      "label": "Liczba"
     },
+    "edgeStyle": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "edges": {
+     "label": "Krawędzie",
+     "options": [
+      "Odbij",
+      "Przezroczyste"
+     ]
+    },
     "offset": {
      "label": "Przesunięcie"
+    },
+    "screenSpace": {
+     "label": "Przestrzeń ekranu"
     },
     "seed": {
      "label": "Ziarno"
@@ -6505,6 +11195,13 @@
     },
     "stretch": {
      "label": "Rozciągnięcie"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
@@ -6520,7 +11217,8 @@
       "MM:SS",
       "MM:SS.hh",
       "SS.hh",
-      "Klatki"
+      "Klatki",
+      "MM:SS:FF"
      ]
     },
     "offset": {
@@ -6539,11 +11237,57 @@
    }
   },
   "timequant": {
+   "aliases": [
+    "Liczba klatek na sekundę"
+   ],
    "description": "Sprawia, że ta warstwa porusza się z niższą liczbą klatek na sekundę, jak szarpany materiał lub animacja poklatkowa.",
-   "name": "Liczba klatek na sekundę",
+   "name": "Kwantyzacja czasu",
    "params": {
     "fps": {
-     "label": "Klatki/s"
+     "label": "Kroki/s"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    }
+   }
+  },
+  "timeslice": {
+   "aliases": [
+    "Slit scan",
+    "Przesunięcie czasowe"
+   ],
+   "description": "Dzieli kadr na pasy lub pierścienie i pokazuje warstwę w każdym z nich w innym momencie, przez co ruch jest przesunięty i rozmyty między plastrami. Kąt obraca pasy, Przesunięcie klatek przesuwa każdy plaster w czasie, a Wtapianie łączy sąsiednie plastry. Działa z filmami, obrazami, tekstem i kształtami.",
+   "name": "Plastry czasu",
+   "params": {
+    "angle": {
+     "label": "Kąt"
+    },
+    "direction": {
+     "label": "Kierunek",
+     "options": [
+      "Od lewej do prawej",
+      "Od prawej do lewej",
+      "Z góry na dół",
+      "Z dołu do góry",
+      "Od środka na zewnątrz",
+      "Od krawędzi do środka"
+     ]
+    },
+    "feather": {
+     "label": "Wtapianie"
+    },
+    "frames": {
+     "label": "Klatki na plaster"
+    },
+    "offset": {
+     "label": "Przesunięcie klatek"
+    },
+    "slices": {
+     "label": "Plastry"
     }
    }
   },
@@ -6566,8 +11310,44 @@
    "description": "Owija warstwę wokół pierścienia.",
    "name": "Torus",
    "params": {
+    "alElev": {
+     "label": "Wysokość"
+    },
+    "alLight": {
+     "label": "Kierunek"
+    },
+    "alZ": {
+     "label": "Pozycja Z"
+    },
+    "alight": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "ambient": {
+     "label": "Światło otoczenia"
+    },
+    "glossiness": {
+     "label": "Ostrość połysku"
+    },
     "light": {
      "label": "Kąt światła"
+    },
+    "lightColor": {
+     "label": "Kolor światła"
+    },
+    "lightHeight": {
+     "label": "Wysokość światła"
+    },
+    "lighting": {
+     "label": "Oświetlenie",
+     "options": [
+      "Klasyczne",
+      "Miękkie",
+      "Bezpośrednie"
+     ]
     },
     "perspective": {
      "label": "Perspektywa"
@@ -6596,8 +11376,60 @@
     "shine": {
      "label": "Połysk"
     },
+    "texAnchor": {
+     "label": "Kotwica tekstury",
+     "options": [
+      "Środek",
+      "Narożnik"
+     ]
+    },
+    "texAngle": {
+     "label": "Kąt tekstury"
+    },
+    "texCrop": {
+     "label": "Kadrowanie tekstury"
+    },
+    "texMirror": {
+     "label": "Odbicie lustrzane"
+    },
+    "texMode": {
+     "label": "Tekstura",
+     "options": [
+      "Dopasowanie",
+      "Kafelki",
+      "Rozciągnięcie"
+     ]
+    },
+    "texOffset": {
+     "label": "Przesunięcie tekstury"
+    },
+    "texRepeatX": {
+     "label": "Powtórzenia X"
+    },
+    "texRepeatY": {
+     "label": "Powtórzenia Y"
+    },
     "thickness": {
      "label": "Grubość"
+    },
+    "texTwirl": {
+     "label": "Wir"
+    },
+    "texFit": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "orientA": {
+     "label": "Orientacja α"
+    },
+    "orientB": {
+     "label": "Orientacja β"
+    },
+    "orientG": {
+     "label": "Orientacja γ"
     }
    }
   },
@@ -6605,6 +11437,9 @@
    "description": "Wykłada nieskończony tunel warstwą i przelatuje przez niego. Faza przesuwa teksturę wzdłuż jego długości.",
    "name": "Tunel",
    "params": {
+    "depth": {
+     "label": "Głębokość"
+    },
     "fog": {
      "label": "Mgła"
     },
@@ -6635,8 +11470,22 @@
     "speed": {
      "label": "Prędkość"
     },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "twist": {
      "label": "Skręcenie"
+    },
+    "wrapStyle": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
@@ -6644,6 +11493,13 @@
    "description": "Wypełnia nieprzezroczyste części warstwy gładkim szumem fraktalnym, dla chmur, dymu lub mapy jasności.",
    "name": "Turbulencje",
    "params": {
+    "alight": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "alpha": {
      "label": "Alfa"
     },
@@ -6696,6 +11552,13 @@
     },
     "stretch": {
      "label": "Rozciągnięcie"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
@@ -6703,6 +11566,9 @@
    "description": "Przesuwa warstwę gładkim szumem fraktalnym, dla ognia, wody, drgającego powietrza lub nierównych naturalnych krawędzi.",
    "name": "Przemieszczenie turbulentne",
    "params": {
+    "axes": {
+     "label": "Styl"
+    },
     "bias": {
      "label": "Przesunięcie progu"
     },
@@ -6719,6 +11585,9 @@
     "evolution": {
      "label": "Ewolucja"
     },
+    "legacy": {
+     "label": "Starsze współrzędne"
+    },
     "octaves": {
      "label": "Oktawy"
     },
@@ -6731,26 +11600,53 @@
     "scale": {
      "label": "Skala"
     },
+    "screenSpace": {
+     "label": "Przestrzeń ekranu"
+    },
     "seed": {
      "label": "Ziarno"
+    },
+    "singleAxis": {
+     "label": "Jedna oś"
     },
     "strength": {
      "label": "Siła"
     },
     "stretch": {
      "label": "Rozciągnięcie"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
   "twirl": {
-   "description": "Skręca warstwę wokół środka jak wir wodny, najmocniej pośrodku i zanikając na promieniu (ułamku rozmiaru warstwy). Ujemna siła skręca w drugą stronę.",
+   "description": "Skręca warstwę wokół Środka jak wir wodny, najmocniej pośrodku, słabnąc aż do Promienia (wyrażonego jako część rozmiaru warstwy). Ujemna Siła skręca w drugą stronę. Przy ustawieniu Mierz względem: Ekranu Promień jest wyrażony jako część rozmiaru ekranu, a skręt łagodnie wygasa.",
    "name": "Wir",
    "params": {
     "center": {
      "label": "Środek"
     },
+    "edgeStyle": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "radius": {
      "label": "Promień"
+    },
+    "reach": {
+     "label": "Mierz względem",
+     "options": [
+      "Warstwy",
+      "Ekranu"
+     ]
     },
     "strength": {
      "label": "Siła"
@@ -6758,20 +11654,87 @@
    }
   },
   "unsharpmask": {
-   "description": "Wyostrza, dodając z powrotem różnicę między warstwą a jej rozmytą kopią. Siła określa szerokość rozmycia, Ilość ile jest dodawane z powrotem, a Próg powyżej 50% pomija małe różnice.",
+   "description": "Wyostrza, dodając z powrotem różnicę między warstwą a jej rozmytą kopią. Siła określa szerokość rozmycia, Ilość to, ile jest dodawane z powrotem, a Próg powyżej 50% pomija małe różnice. Przy ustawieniu Kolor maski: Czerwony maska jest pokazywana na czerwono tam, gdzie jasność różni się od rozmytej kopii o więcej niż nadwyżka Progu ponad 50%.",
    "name": "Maska wyostrzająca",
    "params": {
     "amount": {
      "label": "Ilość"
     },
-    "radius": {
+    "blurRadius": {
      "label": "Siła"
+    },
+    "maskColor": {
+     "label": "Kolor maski",
+     "options": [
+      "Szary",
+      "Czerwony"
+     ]
     },
     "showMask": {
      "label": "Pokaż maskę"
     },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "threshold": {
      "label": "Próg"
+    }
+   }
+  },
+  "vaporize": {
+   "description": "Wymazuje warstwę od góry do dołu w oddzielnych wierszach i zamienia wymazaną sylwetkę w dryfujące drobinki pikseli lub rozpraszające się poziome smugi, które wypływają poza granice warstwy i zanikają.",
+   "name": "Odparowanie",
+   "params": {
+    "colorMode": {
+     "label": "Tryb koloru",
+     "options": [
+      "Kolor pyłu",
+      "Kolor sprite'a"
+     ]
+    },
+    "density": {
+     "label": "Gęstość"
+    },
+    "driftAngle": {
+     "label": "Kierunek dryfu"
+    },
+    "driftDistance": {
+     "label": "Dystans dryfu"
+    },
+    "dustColor": {
+     "label": "Kolor pyłu"
+    },
+    "edgeSoftness": {
+     "label": "Miękkość krawędzi"
+    },
+    "linesPerStep": {
+     "label": "Linii na krok"
+    },
+    "pixelSize": {
+     "label": "Rozmiar piksela"
+    },
+    "progress": {
+     "label": "Postęp"
+    },
+    "seed": {
+     "label": "Ziarno"
+    },
+    "speckLife": {
+     "label": "Czas życia drobin"
+    },
+    "speckSize": {
+     "label": "Rozmiar drobin"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Pył",
+      "Linie"
+     ]
     }
    }
   },
@@ -6853,17 +11816,46 @@
    }
   },
   "viewer360": {
+   "aliases": [
+    "Podgląd 360°"
+   ],
    "description": "Pokazuje warstwę panoramy 360° przez wirtualną kamerę, którą można obracać i przybliżać.",
-   "name": "Podgląd 360°",
+   "name": "Podgląd 360º",
    "params": {
+    "alight": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "eyeDistance": {
+     "label": "Odległość"
+    },
     "fov": {
      "label": "Pole widzenia"
+    },
+    "frame": {
+     "label": "Proporcje kadru"
+    },
+    "mirror": {
+     "label": "Odbicie lustrzane"
     },
     "pitch": {
      "label": "Pochylenie"
     },
+    "projection": {
+     "label": "Wyjście",
+     "options": [
+      "Widok",
+      "Panorama"
+     ]
+    },
     "roll": {
      "label": "Przechył"
+    },
+    "scale": {
+     "label": "Skala"
     },
     "yaw": {
      "label": "Odchylenie"
@@ -6874,6 +11866,13 @@
    "description": "Przyciemnia warstwę ku krawędziom poza zaokrąglonym kształtem: Rozmiar ustala kształt, Zaokrąglenie jego okrągłość, Rozmycie krawędzi miękkość brzegu, Siła stopień przyciemnienia, a Odcień to, w jakim stopniu przyjmuje kolor. Wytnij sprawia, że krawędzie stają się przezroczyste.",
    "name": "Winieta",
    "params": {
+    "alight": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
     "color": {
      "label": "Kolor"
     },
@@ -6904,10 +11903,96 @@
     }
    }
   },
+  "volumetricclouds": {
+   "description": "Renderuje trójwymiarowe chmury wolumetryczne metodą raymarchingu z kierunkowym światłem słonecznym, rozpraszaniem nieba, ruchem wiatru oraz regulowaną jakością i rozdzielczością dla płynnego odtwarzania w czasie rzeczywistym.",
+   "name": "Chmury wolumetryczne",
+   "params": {
+    "camera": {
+     "label": "Kamera XY"
+    },
+    "cameraTilt": {
+     "label": "Pochylenie kamery"
+    },
+    "cameraYaw": {
+     "label": "Odchylenie kamery"
+    },
+    "cameraZ": {
+     "label": "Głębia kamery"
+    },
+    "coverage": {
+     "label": "Pokrycie"
+    },
+    "density": {
+     "label": "Gęstość"
+    },
+    "evolution": {
+     "label": "Ewolucja"
+    },
+    "height": {
+     "label": "Wysokość chmur"
+    },
+    "lightColor": {
+     "label": "Kolor światła"
+    },
+    "quality": {
+     "label": "Jakość",
+     "options": [
+      "Niska",
+      "Średnia",
+      "Wysoka",
+      "Ultra"
+     ]
+    },
+    "resolution": {
+     "label": "Rozdzielczość",
+     "options": [
+      "Pełna",
+      "Połowa",
+      "Ćwiartka"
+     ]
+    },
+    "scale": {
+     "label": "Skala"
+    },
+    "seed": {
+     "label": "Ziarno"
+    },
+    "shadowColor": {
+     "label": "Kolor cienia"
+    },
+    "sky": {
+     "label": "Pokaż niebo"
+    },
+    "skyHorizon": {
+     "label": "Niebo przy horyzoncie"
+    },
+    "skyTop": {
+     "label": "Niebo u góry"
+    },
+    "sunAngle": {
+     "label": "Kąt słońca"
+    },
+    "sunColor": {
+     "label": "Kolor słońca"
+    },
+    "sunElevation": {
+     "label": "Wysokość słońca"
+    },
+    "thickness": {
+     "label": "Grubość"
+    },
+    "wind": {
+     "label": "Wiatr"
+    }
+   }
+  },
   "voronoicells": {
    "description": "Wypełnia nieprzezroczyste części warstwy wzorem komórek wokół losowo rozmieszczonych punktów.",
    "name": "Komórki Voronoi",
    "params": {
+    "cellScale": {
+     "label": "Skala"
+    },
     "color1": {
      "label": "Kolor 1"
     },
@@ -6923,26 +12008,164 @@
     "phase": {
      "label": "Faza"
     },
-    "scale": {
-     "label": "Skala"
-    },
     "seed": {
      "label": "Ziarno"
     }
    }
   },
+  "vortexblur": {
+   "description": "Rozmywa warstwę wirem wokół Środka, najsilniej pośrodku i zanikając przy Promieniu (części ekranu). Aberracja kolorów rozsuwa kanały czerwony, zielony i niebieski wokół Kanału środkowego.",
+   "name": "Rozmycie wirowe",
+   "params": {
+    "aberration": {
+     "label": "Aberracja kolorów"
+    },
+    "center": {
+     "label": "Środek"
+    },
+    "centerChannel": {
+     "label": "Kanał środkowy",
+     "options": [
+      "Czerwony",
+      "Zielony",
+      "Niebieski"
+     ]
+    },
+    "radius": {
+     "label": "Promień"
+    },
+    "strength": {
+     "label": "Siła"
+    }
+   }
+  },
+  "warmglow": {
+   "description": "Rozmywa warstwę i w każdym kolorze zachowuje ciemniejszą wartość z rozmycia i obrazu, więc cienie łagodnie rozlewają się na jasne części. Maska ogranicza efekt do prostokąta, elipsy lub wielokąta.",
+   "name": "Ciepła poświata",
+   "params": {
+    "blur": {
+     "label": "Poziom"
+    },
+    "feather": {
+     "label": "Wtapianie"
+    },
+    "mask": {
+     "label": "Maska",
+     "options": [
+      "Brak",
+      "Prostokąt",
+      "Elipsa",
+      "Wielokąt"
+     ]
+    },
+    "maskCenter": {
+     "label": "Położenie maski"
+    },
+    "maskHeight": {
+     "label": "Wysokość maski"
+    },
+    "maskWidth": {
+     "label": "Szerokość maski"
+    },
+    "sides": {
+     "label": "Boki"
+    }
+   }
+  },
+  "warpblur": {
+   "description": "Rozmazuje warstwę wzdłuż gładkiego szumu fraktalnego, więc każde miejsce tworzy smugę o innej długości i kierunku. Kierunek wybiera, w którą stronę biegną smugi, Jedna oś ogranicza je tylko do tego kierunku, a Przesunięcie progu pcha wszystkie smugi w tę samą stronę.",
+   "name": "Rozmycie zniekształcające",
+   "params": {
+    "bias": {
+     "label": "Przesunięcie progu"
+    },
+    "direction": {
+     "label": "Kierunek",
+     "options": [
+      "Poziomo",
+      "Pionowo",
+      "Oba",
+      "Promieniście",
+      "Spirala",
+      "Skręcenie"
+     ]
+    },
+    "evolution": {
+     "label": "Ewolucja"
+    },
+    "octaves": {
+     "label": "Oktawy"
+    },
+    "offset": {
+     "label": "Przesunięcie"
+    },
+    "parallax": {
+     "label": "Paralaksa"
+    },
+    "scale": {
+     "label": "Skala"
+    },
+    "screenSpace": {
+     "label": "Przestrzeń ekranu"
+    },
+    "seed": {
+     "label": "Ziarno"
+    },
+    "singleAxis": {
+     "label": "Jedna oś"
+    },
+    "strength": {
+     "label": "Siła"
+    },
+    "stretch": {
+     "label": "Rozciągnięcie"
+    }
+   }
+  },
   "wavewarp": {
-   "description": "Wygina warstwę sinusoidą: Odstęp ustala, ile fal ją przecina, Wielkość jak daleko pchają, Kąt kierunek biegu fal, a Kąt zniekształcenia kierunek, w którym pchają.",
+   "description": "Wygina warstwę sinusoidą: Odstęp ustala, ile fal ją przecina, Wielkość jak daleko pchają, Kąt kierunek biegu fal, a Kąt zniekształcenia kierunek, w którym pchają. Przestrzeń ekranu dopasowuje wielkość fal do ekranu zamiast do warstwy. Wielkość poprzeczna dodaje drugą falę, której rozmiar ustala Odstęp poprzeczny; biegnie ona wzdłuż Kąta zniekształcenia i pcha wzdłuż Kąta. Przy ustawieniu Punkt początkowy: Lewy dolny róg ekranu fale są mierzone od tego rogu według krótszego boku ekranu, a Faza je przesuwa. Tłumienie wygasza fale w stronę punktu Kotwica tłumienia, czyli miejsca w poprzek warstwy od 0 do 1 wzdłuż kierunku Kąt; Odstęp tłumienia rozciąga fale blisko kotwicy powyżej 0 i z dala od niej poniżej 0.",
    "name": "Zniekształcenie falą",
    "params": {
     "angle": {
      "label": "Kąt"
     },
+    "axes": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "crossMagnitude": {
+     "label": "Wielkość poprzeczna"
+    },
+    "crossSpacing": {
+     "label": "Odstęp poprzeczny"
+    },
+    "damping": {
+     "label": "Tłumienie"
+    },
+    "dampingOrigin": {
+     "label": "Kotwica tłumienia"
+    },
+    "dampingSpace": {
+     "label": "Odstęp tłumienia"
+    },
     "magnitude": {
      "label": "Wielkość"
     },
+    "origin": {
+     "label": "Punkt początkowy",
+     "options": [
+      "Róg warstwy",
+      "Lewy dolny róg ekranu"
+     ]
+    },
     "phase": {
      "label": "Faza"
+    },
+    "screenSpace": {
+     "label": "Przestrzeń ekranu"
     },
     "spacing": {
      "label": "Odstęp"
@@ -6950,7 +12173,14 @@
     "speed": {
      "label": "Prędkość"
     },
-    "warpAngle": {
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
+    },
+    "warp": {
      "label": "Kąt zniekształcenia"
     }
    }
@@ -6966,13 +12196,20 @@
      "label": "Koniec"
     },
     "feather": {
-     "label": "Rozmycie krawędzi"
+     "label": "Miękkość"
     },
     "softness": {
-     "label": "Miękkość"
+     "label": "Rozmycie krawędzi"
     },
     "start": {
      "label": "Początek"
+    },
+    "style": {
+     "label": "Styl",
+     "options": [
+      "Klasyczny",
+      "Standardowy"
+     ]
     }
    }
   },
@@ -6987,6 +12224,15 @@
       "Maks",
       "Śr.",
       "Wył."
+     ]
+    },
+    "alight": {
+     "label": "Układ",
+     "options": [
+      "Klasyczny",
+      "Standardowy",
+      "Standardowy",
+      "Standardowy"
      ]
     },
     "alpha": {
@@ -7025,7 +12271,7 @@
       "Wył."
      ]
     },
-    "strength": {
+    "zoom": {
      "label": "Siła"
     }
    }

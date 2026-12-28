@@ -15,9 +15,12 @@ import app.absentmotion.model.Scene
 import app.absentmotion.model.XmlNode
 import app.absentmotion.model.exportFrameMs
 import app.absentmotion.model.layerTracks
+import app.absentmotion.model.loopStart
 import app.absentmotion.model.retimedVideo
 import app.absentmotion.model.trimmedTo
 import app.absentmotion.model.videoTimeUs
+import app.absentmotion.R
+import app.absentmotion.ui.editor.effects.titleParts
 import app.absentmotion.videoLayer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -256,5 +259,78 @@ class ClipSmoothTest {
         val blur = Smoothing(FrameInterpolation.Flow, blur = MotionBlur.Medium)
         assertEquals(1f, smoothPlan(forward, media, 30, blur)!!.blurScale, 0.02f)
         assertEquals(1f, smoothPlan(backward, media, 30, blur)!!.blurScale, 0.02f)
+    }
+
+    @Test fun aLoopThatStartsBeforeTheInPointIsSmoothedWholeAndKeepsLooping() {
+        val looped = videoLayer(0, 6000, inTime = 3000, outTime = 5000, speed = "0.5", uri = "raw.mp4", attrs = mapOf("loop" to "true", "loopIn" to "1000"))
+        val plan = smoothPlan(looped, media, 30, Smoothing(FrameInterpolation.Flow))!!
+        assertEquals(1000, plan.fromMs)
+        assertEquals(4.0, plan.seconds, 1e-9)
+        val baked = smoothScene(looped.mediaFill!!, media, plan).layers.single().mediaFill!!
+        assertEquals(1000 to 5000, baked.inTime to baked.outTime)
+        val smoothed = looped.withSmoothed("smooth.mp4", "raw.mp4", "Flow:Medium:Off", media, looped, smoothFacts(looped, plan, 30))
+        assertEquals(2000 to 4000, smoothed.mediaFill!!.let { it.inTime to it.outTime })
+        assertEquals(0, smoothed.loopStart)
+        assertEquals(1000, smoothed.aiMarks.single().shift)
+        assertEquals("1000", smoothed.aiMarks.single().node["from"])
+        val back = smoothed.withoutAiMark(AiKind.Smooth)
+        assertEquals(listOf("raw.mp4", "3000", "5000", "1000"), listOf(back.mediaFill!!.uri, "${back.mediaFill!!.inTime}", "${back.mediaFill!!.outTime}", back.node["loopIn"]))
+    }
+
+    @Test fun aShortSlowDownInALongClipIsStillSmoothed() {
+        val keys = listOf(60_000 to "1", 60_100 to "0.1", 60_200 to "1").map { (ms, v) -> XmlNode("kf", linkedMapOf("t" to "${ms * 1_000_000L}.000000", "v" to v)) }
+        val long = MediaDeclaration(media.node.with("duration", "120000000"))
+        val layer = videoLayer(0, 121_000, inTime = 0, outTime = 120_000, uri = "raw.mp4").let { it.copy(node = it.node.withChild("speedMap", XmlNode("speedMap", children = keys))) }
+        assertEquals(240, smoothPlan(layer, long, 30, Smoothing(FrameInterpolation.Flow))!!.fps)
+    }
+
+    @Test fun slowmoPlanStretchesDurationHandlesRotationAndRestoresClip() {
+        val opts = SlowmoOptions(speed = 0.25f, fps = 60, model = SlowmoModel.Best, blur = MotionBlur.Low)
+        val plan = slowmoPlan(1920, 1080, 90, 500, 2000, opts, upright = true)!!
+        assertEquals(1080 to 1920, plan.width to plan.height)
+        assertEquals(8.0, plan.outputSeconds, 1e-6)
+        assertEquals(480, plan.frames)
+        assertEquals(90, plan.orientation)
+        val scene = slowmoScene("raw.mp4", media, plan)
+        assertEquals(8000, scene.layers.single().endTime)
+        assertEquals(60, scene.fps)
+        val clip = videoLayer(1000, 3000, inTime = 500, outTime = 2500, speed = "1", uri = "raw.mp4")
+        val slowed = clip.withSlowmo("slow.mp4", "raw.mp4", opts, media, clip, 8000)
+        assertEquals("slow.mp4", slowed.mediaFill!!.uri)
+        assertEquals(1000 to 9000, slowed.startTime to slowed.endTime)
+        assertNull(slowed.node["speed"])
+        val restored = slowed.withoutAiMark(AiKind.Smooth)
+        assertEquals("raw.mp4", restored.mediaFill!!.uri)
+        assertEquals(1000 to 3000, restored.startTime to restored.endTime)
+        assertEquals(500 to 2500, restored.mediaFill!!.inTime to restored.mediaFill!!.outTime)
+        assertEquals("1", restored.node["speed"])
+        assertTrue(AiAction.Smooth.offered)
+        assertTrue("twixtor" in AiAction.Smooth.aliases)
+    }
+
+    @Test fun quickIsTheLastChoiceUsesOurOwnMotionEngineAndHasNothingToDownload() {
+        assertEquals(listOf(SlowmoModel.Fast, SlowmoModel.Best, SlowmoModel.Quick), SlowmoModel.entries.toList())
+        assertEquals(SlowmoModel.Fast, SlowmoOptions().model)
+        val medium = floatArrayOf(4f, 5f, 6f, 1f, 0.15f, 4f)
+        val quick = SlowmoOptions(model = SlowmoModel.Quick, blur = MotionBlur.Low).smoothing
+        assertEquals(Smoothing(FrameInterpolation.Flow, SmoothLevel.Medium, MotionBlur.Low, slow = true), quick)
+        assertEquals(listOf(0f, 0f, 0f, 0f, 0f, 0f, 1f), quick.flowParams(medium).toList())
+        assertEquals(0L, SlowmoModel.Quick.bytes)
+        assertFalse(SlowmoModel.Quick.ai)
+        for (model in listOf(SlowmoModel.Fast, SlowmoModel.Best)) {
+            assertEquals(Smoothing(FrameInterpolation.Ai, model.level, MotionBlur.Low), SlowmoOptions(model = model, blur = MotionBlur.Low).smoothing)
+            assertEquals(model.aiModel.bytes, model.bytes)
+        }
+    }
+
+    @Test fun aQuickSlowMotionIsNamedAsSuchAndComesOffLikeTheOthers() {
+        val clip = videoLayer(1000, 3000, inTime = 500, outTime = 2500, speed = "1", uri = "raw.mp4")
+        fun slowed(model: SlowmoModel, blur: MotionBlur = MotionBlur.Off) = clip.withSlowmo("slow.mp4", "raw.mp4", SlowmoOptions(model = model, blur = blur), media, clip, 8000)
+        val quick = slowed(SlowmoModel.Quick, MotionBlur.High)
+        assertTrue(quick.aiMarks.single().quick)
+        assertEquals(listOf(R.string.smooth_slowmo, R.string.smooth_slowmo_model_quick, R.string.export_motion_blur), quick.aiMarks.single().titleParts())
+        assertFalse(slowed(SlowmoModel.Fast).aiMarks.single().quick)
+        assertEquals(listOf(R.string.smooth_slowmo, R.string.export_interpolation_ai, R.string.export_level_low), slowed(SlowmoModel.Fast).aiMarks.single().titleParts())
+        assertEquals(clip.mediaFill, quick.withoutAiMark(AiKind.Smooth).mediaFill)
     }
 }

@@ -1,6 +1,7 @@
 package app.absentmotion.editor
 
 import app.absentmotion.R
+import app.absentmotion.globalState
 import app.absentmotion.i18n.AppText
 import app.absentmotion.platform.Color
 import app.absentmotion.platform.Matrix
@@ -9,12 +10,15 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.absentmotion.model.BrushLook
+import app.absentmotion.model.BrushPreset
 import app.absentmotion.model.Contour
 import app.absentmotion.model.DrawTool
 import app.absentmotion.model.Handle
 import app.absentmotion.model.Layer
 import app.absentmotion.model.Pt
 import app.absentmotion.model.Scene
+import app.absentmotion.model.StrokeTarget
 import app.absentmotion.model.XmlNode
 import app.absentmotion.model.asPoints
 import app.absentmotion.model.outlineShape
@@ -22,11 +26,20 @@ import app.absentmotion.model.contours
 import app.absentmotion.model.pointsLoseAnimation
 import app.absentmotion.model.formatColor
 import app.absentmotion.model.formatFloats
+import app.absentmotion.model.brushMaskInverted
+import app.absentmotion.model.brushMaskOn
+import app.absentmotion.model.copyLayers
+import app.absentmotion.model.hasBrushMask
+import app.absentmotion.model.maskable
+import app.absentmotion.model.paintable
+import app.absentmotion.model.pinnedPath
+import app.absentmotion.model.withBrushMask
 import app.absentmotion.model.parseSvgPath
 import app.absentmotion.model.strokes
 import app.absentmotion.model.withContours
 import app.absentmotion.model.withHoles
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.tan
 import kotlin.random.Random
@@ -40,23 +53,100 @@ sealed class DrawingMode(val layerId: Long, val created: Boolean) {
 internal fun DrawingMode.screenMatrix(scene: Scene, timeMs: Int): Matrix? =
     seen?.let { Matrix().apply { setValues(it.copyOf(9)) } } ?: scene.worldMatrix(layerId, timeMs)
 
-private object DrawingDefaults {
-    var tool = DrawTool.Pen
-    var width = 10f
-    var color = 0xFFE53935.toInt()
+enum class Pressure { Off, Stylus, Speed }
+
+class BrushSettings(width: Float) {
+    var width by mutableFloatStateOf(width)
+    var hardness by mutableFloatStateOf(1f)
+    var smoothing by mutableFloatStateOf(0f)
 }
 
-class FreehandMode(layerId: Long, created: Boolean) : DrawingMode(layerId, created) {
+internal val BrushWidths = intArrayOf(1, 2, 3, 4, 5, 6, 8, 10, 12, 14, 16, 18, 20, 24, 28, 32, 36, 40, 48, 56, 64, 72, 80, 96, 112, 128, 160, 192, 224, 256, 300)
+
+private object DrawingDefaults {
+    var tool = DrawTool.Pen
+    var color = 0xFFE53935.toInt()
+    val brush = BrushSettings(10f)
+    val eraser = BrushSettings(10f)
+    var penPressure by globalState { mutableStateOf(Pressure.Off) }
+    var brushPressure by globalState { mutableStateOf(Pressure.Stylus) }
+    var wholeStrokes by globalState { mutableStateOf(false) }
+    var preset by globalState { mutableStateOf(BrushPreset.Classic) }
+    var look by globalState { mutableStateOf<BrushLook?>(null) }
+    var smartMask by globalState { mutableStateOf(false) }
+    var custom by globalState { mutableStateOf<app.absentmotion.brushes.CustomBrush?>(null) }
+}
+
+class FreehandMode(layerId: Long, created: Boolean, val target: StrokeTarget = StrokeTarget.Drawing, val returnTo: StrokeTarget? = null) : DrawingMode(layerId, created) {
     var tool by mutableStateOf(DrawingDefaults.tool)
-        private set
-    var width by mutableFloatStateOf(DrawingDefaults.width)
         private set
     var color by mutableIntStateOf(DrawingDefaults.color)
         private set
+    var settingsOpen by mutableStateOf(false)
+    var colourOpen by mutableStateOf(false)
+    var eyedropper by mutableStateOf(false)
+    var layersOpen by mutableStateOf(false)
+    var brushesOpen by mutableStateOf(false)
+
+    val settings: BrushSettings get() = if (tool == DrawTool.Eraser) DrawingDefaults.eraser else DrawingDefaults.brush
+    val width: Float get() = settings.width
+
+    var pressure: Pressure
+        get() = when (tool) { DrawTool.Pen -> DrawingDefaults.penPressure; DrawTool.Brush -> DrawingDefaults.brushPressure; else -> Pressure.Off }
+        set(value) { if (tool == DrawTool.Pen) DrawingDefaults.penPressure = value else if (tool == DrawTool.Brush) DrawingDefaults.brushPressure = value }
+
+    var wholeStrokes: Boolean
+        get() = DrawingDefaults.wholeStrokes
+        set(value) { DrawingDefaults.wholeStrokes = value }
+
+    val preset: BrushPreset get() = DrawingDefaults.preset
+
+    var look: BrushLook?
+        get() = DrawingDefaults.look
+        set(value) { DrawingDefaults.look = value }
+
+    val strokeLook: BrushLook? get() = if (tool == DrawTool.Brush) look else null
+
+    var smart: Boolean
+        get() = target == StrokeTarget.Mask && DrawingDefaults.smartMask
+        set(value) { DrawingDefaults.smartMask = value }
+
+    val smartStroke: Boolean get() = smart && (tool == DrawTool.Brush || tool == DrawTool.Eraser && !wholeStrokes)
+
+    val custom: app.absentmotion.brushes.CustomBrush? get() = DrawingDefaults.custom
+
+    val brushImages: Map<String, String>
+        get() = strokeLook?.takeIf { it.tip != null || it.texture != null }?.let { custom?.images }.orEmpty()
+
+    fun choose(preset: BrushPreset) {
+        DrawingDefaults.smartMask = false
+        DrawingDefaults.custom = null
+        DrawingDefaults.preset = preset
+        DrawingDefaults.look = preset.look
+        DrawingDefaults.brush.hardness = preset.hardness
+    }
+
+    fun choose(brush: app.absentmotion.brushes.CustomBrush) {
+        DrawingDefaults.smartMask = false
+        DrawingDefaults.custom = brush
+        DrawingDefaults.look = brush.look
+        DrawingDefaults.brush.hardness = brush.hardness
+        pick(DrawTool.Brush)
+    }
+
+    val savedTool: DrawTool get() = if (tool == DrawTool.Pen && pressure != Pressure.Off) DrawTool.Brush else tool
 
     fun pick(tool: DrawTool) { this.tool = tool; DrawingDefaults.tool = tool }
-    fun resize(width: Float) { this.width = width; DrawingDefaults.width = width }
+    fun resize(width: Float) { settings.width = width }
     fun recolour(color: Int) { this.color = color; DrawingDefaults.color = color }
+    fun opacity(alpha: Float) = recolour((color and 0xFFFFFF) or ((alpha.coerceIn(0f, 1f) * 255).roundToInt() shl 24))
+
+    fun stepSize(up: Boolean) {
+        val index = BrushWidths.indexOfLast { it <= width }.coerceAtLeast(0)
+        resize(BrushWidths[(index + if (up) 1 else -1).coerceIn(0, BrushWidths.lastIndex)].toFloat())
+    }
+
+    fun stepHardness(up: Boolean) { settings.hardness = ((settings.hardness * 10).roundToInt() + if (up) 1 else -1).coerceIn(0, 10) / 10f }
 
     override val handlesCode: Int get() = -11
 }
@@ -98,12 +188,14 @@ private fun EditorState.newLayer(name: String, tag: String, fill: String, color:
 
 private fun EditorState.enter(layer: Layer, mode: DrawingMode, created: Boolean) {
     if (created) { edit { it.add(layer) }; mode.added = scene }
-    else if (!layer.activeAt(timeMs)) frame = scene.frameAt(layer.startTime)
+    else if (sampleMs !in layer.startTime..layer.endTime) frame = scene.firstShownFrame(layer.startTime)
     selectedId = layer.id
     playing = false
     addOpen = false
+    easingOpen = false
     panel = EditorPanel.Tools
     drawing = mode
+    if (mode is PointMode) keyTarget = KeyTarget(app.absentmotion.model.PathRef, "", "path")
 }
 
 fun EditorState.startFreehand() {
@@ -114,6 +206,58 @@ fun EditorState.startFreehand() {
 fun EditorState.editDrawing() {
     val layer = selected?.takeIf { it.kind == "drawing" } ?: return
     enter(layer, FreehandMode(layer.id, created = false), created = false)
+}
+
+fun EditorState.paintOnLayer() {
+    val layer = selected?.takeIf { it.paintable } ?: return
+    enter(layer, FreehandMode(layer.id, created = false, target = StrokeTarget.Paint), created = false)
+}
+
+fun EditorState.maskBrush() {
+    val layer = selected?.takeIf { it.maskable } ?: return
+    enter(layer, FreehandMode(layer.id, created = false, target = StrokeTarget.Mask), created = false)
+}
+
+internal val Layer.ownTarget: StrokeTarget? get() = when {
+    kind == "drawing" -> StrokeTarget.Drawing
+    paintable -> StrokeTarget.Paint
+    else -> null
+}
+
+fun EditorState.toggleMaskBrush() {
+    val mode = drawing as? FreehandMode ?: return
+    val layer = scene.layer(mode.layerId) ?: return
+    if (mode.target != StrokeTarget.Mask) {
+        if (layer.maskable) drawing = FreehandMode(mode.layerId, mode.created, StrokeTarget.Mask, mode.target).also { it.added = mode.added }
+        return
+    }
+    val back = mode.returnTo ?: layer.ownTarget ?: return leaveDrawing()
+    drawing = FreehandMode(mode.layerId, mode.created, back).also { it.added = mode.added }
+}
+
+fun EditorState.drawOnLayer(id: Long) {
+    val mode = drawing as? FreehandMode ?: return
+    if (id == mode.layerId) return
+    val layer = scene.layer(id) ?: return
+    val target = if (mode.target == StrokeTarget.Mask && layer.maskable) StrokeTarget.Mask else layer.ownTarget ?: StrokeTarget.Mask.takeIf { layer.maskable } ?: return
+    leaveDrawing()
+    selectedId = id
+    when (target) {
+        StrokeTarget.Drawing -> editDrawing()
+        StrokeTarget.Paint -> paintOnLayer()
+        StrokeTarget.Mask -> maskBrush()
+    }
+}
+
+fun EditorState.switchBrushMask(id: Long) = edit { it.update(id) { layer -> layer.withBrushMask(on = !layer.brushMaskOn) } }
+
+fun EditorState.cutBrushMask(id: Long) {
+    val layer = scene.layer(id)?.takeIf { it.hasBrushMask } ?: return
+    val piece = copyLayers(listOf(scene.pinnedPath(layer)), preserveOutsideParents = true, newId = scene.freeLayerIds()).single()
+        .withLabel(AppText.get(R.string.edit_layer_copy_name, layer.label)).withBrushMask(on = true, invert = !layer.brushMaskInverted)
+    edit { it.update(id) { l -> l.withBrushMask(on = true) }.addAbove(piece, id) }
+    if (drawing?.layerId == id) leaveDrawing()
+    selectedId = piece.id
 }
 
 fun EditorState.startVectorDrawing() {
@@ -128,23 +272,33 @@ fun EditorState.editPoints() {
     enter(layer, PointMode(layer.id, created = false, vector = false).apply { if (contours.none { it.knots.isNotEmpty() }) { point = -1; handle = Handle.Add } }, created = false)
 }
 
+internal fun EditorState.dropsOnLeave(mode: DrawingMode): Boolean {
+    val layer = scene.layer(mode.layerId) ?: return false
+    return mode.created && when (mode) {
+        is FreehandMode -> layer.strokes.isNullOrEmpty()
+        is PointMode -> layer.contours?.all { it.knots.isEmpty() } == true
+        is TrackMode, is FaceMode -> false
+    }
+}
+
 fun EditorState.leaveDrawing() {
     val mode = drawing ?: return
     drawing = null
+    easingOpen = false
+    if (mode is PointMode && keyTarget?.ref == app.absentmotion.model.PathRef) keyTarget = null
     endGesture()
-    val layer = scene.layer(mode.layerId)
-    val empty = when (mode) {
-        is FreehandMode -> layer?.strokes.isNullOrEmpty()
-        is PointMode -> layer?.contours?.all { it.knots.isEmpty() } == true
-        is TrackMode -> false
-    }
-    if (mode.created && empty && layer != null) {
+    if (dropsOnLeave(mode)) {
         if (!forgetEdit(mode.added)) edit { it.remove(mode.layerId) }
         if (selectedId == mode.layerId) selectedId = null
     }
     if (mode is TrackMode) {
         mode.job?.cancel()
         mode.apply?.targetId?.takeIf { scene.layer(it) != null }?.let { selectedId = it }
+    }
+    if (mode is FaceMode) {
+        mode.job?.cancel()
+        previewChange = null
+        return
     }
     panel = EditorPanel.Tools
 }
@@ -154,7 +308,7 @@ fun EditorState.convertToPoints(): Boolean {
     val layer = selected ?: return false
     if (layer.kind != "shape" || layer.shape.isEmpty() && layer.outlineShape == null) return false
     val before = scene
-    edit { s -> s.update(id, sampleMs) { it.asPoints() ?: it } }
+    edit { s -> s.update(id, sampleMs, drawn = true) { it.asPoints() ?: it } }
     return scene.node !== before.node
 }
 
@@ -199,13 +353,13 @@ fun Scene.worldMatrix(id: Long, timeMs: Int): Matrix? {
         val parent = l.node["parent"]?.toLongOrNull()?.takeIf { it != l.id }?.let { layerAt(it, timeMs) }
         if (parent == null || depth >= 16) return c
         val p = effective(parent, depth + 1)
-        val vx = (c[0] + c[2] - p[2]) * p[4]
-        val vy = (c[1] + c[3] - p[3]) * p[5]
+        val vx = c[0] * p[4]
+        val vy = c[1] * p[5]
         val a = Math.toRadians(p[6].toDouble())
         val rx = (vx * cos(a) - vy * sin(a)).toFloat()
         val ry = (vx * sin(a) + vy * cos(a)).toFloat()
-        c[0] = p[0] + rx - c[2] + p[2]
-        c[1] = p[1] + ry - c[3] + p[3]
+        c[0] = p[0] + rx
+        c[1] = p[1] + ry
         c[4] *= p[4]; c[5] *= p[5]; c[6] += p[6]
         return c
     }

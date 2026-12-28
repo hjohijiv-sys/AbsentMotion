@@ -22,9 +22,16 @@ class DateHeaderTest {
             val text = header(language.tag)
             assertTrue("${language.tag}: $text", "2026" in text && "20" in text)
             assertTrue("${language.tag}: $text", text.none { Character.isDigit(it) && it !in '0'..'9' })
-            assertNotEquals(language.tag, header("en"), text)
+            if (language != AppLanguage.EnglishUk) assertNotEquals(language.tag, header("en"), text)
         }
         assertTrue(header("ar").contains("أكتوبر") || header("ar").contains("تشرين"))
         assertTrue(header("ru").contains("октября"))
+    }
+
+    @Test fun sortingByNameFollowsTheLanguage() {
+        fun project(title: String) = app.absentmotion.library.ProjectInfo(title, title, 1, 1, 30, 0, 0, 0, null, false)
+        val names = listRows(listOf("Zoo", "Été", "anniversaire").map(::project), true, dateHeader(Locale.FRENCH))
+            .map { (it as ListRow.Card).info.title }
+        assertEquals(listOf("anniversaire", "Été", "Zoo"), names)
     }
 }

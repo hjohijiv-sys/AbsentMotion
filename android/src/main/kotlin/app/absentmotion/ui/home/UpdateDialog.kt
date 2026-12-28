@@ -1,6 +1,13 @@
 package app.absentmotion.ui.home
 
+import android.Manifest
 import android.app.Activity
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,7 +31,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -44,13 +50,24 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.absentmotion.R
+import app.absentmotion.export.NotifyAsk
 import app.absentmotion.export.formatBytes
 import app.absentmotion.platform.LocalContext
 import app.absentmotion.ui.theme.Am
+import app.absentmotion.ui.adaptive.AdaptiveWindow
+import app.absentmotion.ui.adaptive.adaptiveWindowIsWide
+import app.absentmotion.platform.sheetDialogProperties
+
+internal fun updateDownloadHint(canNotify: Boolean) = if (canNotify) R.string.update_background_hint else R.string.update_foreground_hint
 
 @Composable
 internal fun UpdateDialog() {
     val context = LocalContext.current
+    val notify = rememberUpdateNotifyAsk()
+    fun start(release: Release) {
+        val download = { Updates.answer = null; Updater.start(context, release) }
+        if (notify.ready(download)) download()
+    }
     val step = Updater.step
     val prompt = Updater.confirm
     LaunchedEffect(prompt) {
@@ -60,7 +77,7 @@ internal fun UpdateDialog() {
         Updater.confirmShown(context, failed)
     }
     if (step != UpdateStep.Idle) {
-        if (!Updater.hidden) UpdateFlowDialog(step)
+        if (!Updater.hidden) UpdateFlowDialog(step, ::start)
         return
     }
     val shown = Updates.answer ?: return
@@ -78,36 +95,52 @@ internal fun UpdateDialog() {
         android.widget.Toast.makeText(context, context.getString(R.string.update_open_failed), android.widget.Toast.LENGTH_LONG).show()
     }
     UpdateCard(HomeIcons.ArrowDown, stringResource(R.string.update_available, release.version), close) {
-        Detail(stringResource(R.string.update_installed, Updates.installed(context)))
-        release.apk?.let { Detail(stringResource(R.string.update_size, formatBytes(it.size))) }
-        if (available.external) Detail(stringResource(R.string.update_external))
-        if (warnMetered(available, remember(available) { Updater.metered(context) })) Detail(stringResource(R.string.update_metered))
-        Updates.source.label?.let { Detail(it) }
-        Buttons {
-            Secondary(stringResource(R.string.update_changelog)) { open(release.link) }
-            Secondary(stringResource(R.string.update_later), close)
-            if (release.apk != null) Primary(stringResource(R.string.update_download_update)) { close(); Updater.start(context, release) }
-            else if (!available.external) Primary(stringResource(R.string.update_download)) { close(); open(release.link) }
-        }
+        UpdateOfferContent(
+            available, Updates.installed(context), warnMetered(available, remember(available) { Updater.metered(context) }), Updates.source.label,
+            onChangelog = { open(release.link) }, onLater = close, onDownload = {
+                if (release.apk != null) start(release) else { close(); open(release.link) }
+            },
+        )
     }
 }
 
 @Composable
-private fun UpdateFlowDialog(step: UpdateStep) {
+private fun rememberUpdateNotifyAsk(): NotifyAsk {
+    val context = LocalContext.current
+    val launcher = remember { arrayOfNulls<ActivityResultLauncher<String>>(1) }
+    val ask = remember {
+        val prefs = context.getSharedPreferences("update_settings", Context.MODE_PRIVATE)
+        NotifyAsk(Build.VERSION.SDK_INT,
+            { context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED },
+            { prefs.getBoolean("notifyAsked", false) },
+            { prefs.edit().putBoolean("notifyAsked", true).apply() },
+            { launcher[0]?.launch(Manifest.permission.POST_NOTIFICATIONS) },
+        )
+    }
+    launcher[0] = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ask.answered() }
+    return ask
+}
+
+@Composable
+private fun UpdateFlowDialog(step: UpdateStep, start: (Release) -> Unit) {
     val context = LocalContext.current
     val release = step.release ?: return
-    val hide = { Updater.hidden = true }
+    val hide = Updater::hide
     val cancel = { Updater.cancel(context) }
     when (step) {
         is UpdateStep.Downloading -> UpdateCard(HomeIcons.ArrowDown, stringResource(R.string.update_downloading), hide, release.version) {
+            Body(stringResource(updateDownloadHint(UpdateService.canNotify(context))), live = false)
             val fraction = if (step.total > 0) step.done.toFloat() / step.total else 0f
             LinearProgressIndicator(progress = { fraction }, Modifier.fillMaxWidth().padding(top = 18.dp).clip(RoundedCornerShape(4.dp)), color = Am.Accent, trackColor = Am.Navy.copy(alpha = 0.12f))
             Row(Modifier.fillMaxWidth().padding(top = 10.dp).semantics { liveRegion = LiveRegionMode.Polite }) {
                 Text(stringResource(R.string.update_progress, formatBytes(step.done), formatBytes(step.total)), Modifier.weight(1f), color = Am.HomeMid, fontSize = 14.sp)
-                Text("${(fraction * 100).toInt()}%", color = Am.Navy, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                Text("${updatePercent(step.done, step.total)}%", color = Am.Navy, fontSize = 14.sp, fontWeight = FontWeight.Medium)
             }
             if (step.waiting) Body(stringResource(R.string.update_reconnecting), live = true)
-            Buttons { Secondary(stringResource(R.string.cancel), cancel) }
+            Buttons {
+                Secondary(stringResource(R.string.cancel), cancel)
+                Secondary(stringResource(R.string.update_hide), hide)
+            }
         }
         is UpdateStep.Checking -> UpdateCard(app.absentmotion.ui.export.ExportIcons.Lock, stringResource(R.string.update_checking_download), {}, release.version) {
             LinearProgressIndicator(Modifier.fillMaxWidth().padding(top = 18.dp).clip(RoundedCornerShape(4.dp)), color = Am.Accent, trackColor = Am.Navy.copy(alpha = 0.12f))
@@ -133,15 +166,10 @@ private fun UpdateFlowDialog(step: UpdateStep) {
         }
         is UpdateStep.Failed -> UpdateCard(HomeIcons.ArrowDown, stringResource(R.string.update_stopped), cancel, release.version) {
             val failure = step.failure
-            val text = when (failure) {
-                is UpdateFailure.Server -> stringResource(failure.message, failure.code.toString())
-                is UpdateFailure.Storage -> stringResource(failure.message, formatBytes(failure.needed))
-                else -> stringResource(failure.message)
-            }
-            Body(text, live = true)
+            Body(failure.text(context), live = true)
             Buttons {
                 Secondary(stringResource(R.string.update_later), cancel)
-                if (failure.retry) Primary(stringResource(R.string.home_save_failed_retry)) { Updater.start(context, release) }
+                if (failure.retry) Primary(stringResource(R.string.home_save_failed_retry)) { start(release) }
             }
         }
         UpdateStep.Idle -> Unit
@@ -150,6 +178,13 @@ private fun UpdateFlowDialog(step: UpdateStep) {
 
 @Composable
 private fun UpdateCard(icon: ImageVector, title: String, onDismiss: () -> Unit, version: String? = null, content: @Composable () -> Unit) {
+    val wide = adaptiveWindowIsWide()
+    if (wide) {
+        Dialog(onDismiss, sheetDialogProperties()) {
+            AdaptiveWindow(1000.dp, 440.dp, onDismiss = onDismiss) { WideUpdateCard(icon, title, version, content) }
+        }
+        return
+    }
     Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
             Surface(Modifier.widthIn(max = 440.dp).fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = Am.Card, shadowElevation = 6.dp) {
@@ -173,20 +208,17 @@ private fun UpdateCard(icon: ImageVector, title: String, onDismiss: () -> Unit, 
 }
 
 @Composable
-private fun Detail(text: String) = Text(text, Modifier.padding(top = 6.dp), color = Am.HomeMid, fontSize = 14.sp, lineHeight = 20.sp)
-
-@Composable
 private fun Body(text: String, live: Boolean) =
     Text(text, Modifier.padding(top = 10.dp).then(if (live) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier), color = Am.HomeInk, fontSize = 15.sp, lineHeight = 22.sp)
 
 @Composable
 private fun Buttons(content: @Composable () -> Unit) {
-    FlowRow(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End), verticalArrangement = Arrangement.spacedBy(4.dp)) { content() }
+    FlowRow(Modifier.fillMaxWidth().padding(top = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
 }
 
 @Composable
 private fun Secondary(label: String, onClick: () -> Unit) {
-    TextButton(onClick, Modifier.heightIn(min = 48.dp)) { Text(label, color = Am.Navy, fontSize = 15.sp) }
+    DialogPill(label, primary = false, onClick = onClick)
 }
 
 @Composable

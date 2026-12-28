@@ -56,6 +56,22 @@ class AiMarkTest {
         assertEquals("photo.png", cut.withoutAiMark(AiKind.Background).node["fillImage"])
     }
 
+    @Test fun imageEnhanceRestoresTheImageAndRespectsTheStack() {
+        val enhanced = scene.layer(2)!!.copy(node = scene.layer(2)!!.node.with("fillImage", "enhanced.png").with("fillType", "media"))
+            .withAiMark(AiKind.Enhance, "photo.png", "enhanced.png", "upscale2+max", extra = mapOf("attribute" to "fillImage"))
+        val saved = Scene.parse(scene.update(2) { enhanced }.node.toXml()).layer(2)!!
+        assertEquals("photo.png", saved.withoutAiMark(AiKind.Enhance).node["fillImage"])
+        assertEquals(true, saved.aiMarks.single().enhance?.max)
+        val cut = saved.copy(node = saved.node.with("fillImage", "cut.png")).withAiMark(AiKind.Background, "enhanced.png", "cut.png")
+        assertTrue(cut.aiBuried(AiKind.Enhance))
+        assertEquals("photo.png", cut.withoutAiMark(AiKind.Enhance).node["fillImage"])
+        assertNull(AiAction.Enhance.unavailable(saved))
+        val cutOnly = scene.layer(2)!!.copy(node = scene.layer(2)!!.node.with("fillType", "media")).withAiMark(AiKind.Background, "photo.png", "cut.png")
+        assertNull(AiAction.Background.unavailable(cutOnly))
+        val cutThenEnhanced = cutOnly.copy(node = cutOnly.node.with("fillImage", "big.png")).withAiMark(AiKind.Enhance, "cut.png", "big.png", "upscale2", extra = mapOf("attribute" to "fillImage"))
+        assertEquals(txt(R.string.ai_undo_newer_first), AiAction.Background.unavailable(cutThenEnhanced))
+    }
+
     @Test fun mediaChangedAfterwardsIsNotOverwritten() {
         val noise = scene.layer(1)!!.withAiMark(AiKind.Noise, "raw.wav", "clean.wav", "voice")
         val replaced = noise.copy(node = noise.node.with("src", "newer.wav"))
@@ -115,6 +131,12 @@ class AiMarkTest {
         assertEquals(txt(R.string.ai_select_video_layer), AiAction.Smooth.unavailable(null))
     }
 
+    @Test fun aClipWithRemoveObjectCannotBeReversed() {
+        val removed = video().show("filled.mp4").withAiMark(AiKind.Remove, "raw.mp4", "filled.mp4", null)
+        assertEquals(txt(R.string.speed_reverse_remove_object), AiAction.Reverse.unavailable(removed))
+        assertNull(AiAction.Reverse.unavailable(video()))
+    }
+
     @Test fun replacedMediaIsNeitherBuriedNorBroughtBack() {
         val replaced = stacked(true).show("other.mp4")
         assertFalse(replaced.aiBuried(AiKind.Smooth))
@@ -149,6 +171,8 @@ class AiMarkTest {
         assertEquals(Int.MAX_VALUE, video(inTime = 1000).shiftedMedia(-1000).mediaFill!!.outTime)
         val still = scene.layer(2)!!
         assertEquals(still.node, still.shiftedMedia(500).node)
+        val unlooped = clip.copy(node = clip.node.with("loopIn", "1000"))
+        assertEquals("1000", unlooped.shiftedMedia(-4000).node["loopIn"])
     }
 
     @Test fun shiftingMediaTimeMovesTheSpeedKeysWithIt() {

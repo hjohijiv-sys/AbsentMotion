@@ -6,8 +6,9 @@ dir="build/check"
 mkdir -p "$dir"
 find "$dir" -maxdepth 1 -name 'run.*' -mtime +1 -exec rm -rf {} + 2>/dev/null
 status=$(mktemp -d "$dir/run.XXXXXX") || exit 1
-held=""
-trap 'rm -rf "$status"; [ -z "$held" ] || rm -f "$held"' EXIT
+descendants() { for p in $(children "$1"); do echo "$p"; descendants "$p"; done; }
+children() { if command -v pgrep >/dev/null 2>&1; then pgrep -P "$1" 2>/dev/null; else cat /proc/[0-9]*/stat 2>/dev/null | sed -n "s/^\([0-9]*\) .*) . $1 .*/\1/p"; fi; }
+trap 'kill $(descendants $$) 2>/dev/null; rm -rf "$status"' EXIT
 trap 'exit 130' INT TERM
 mode=full
 for arg in "$@"; do
@@ -21,20 +22,16 @@ failed=0
 skipped=""
 fail() { printf 'check.sh: FAILED: %s\n' "$1" >&2; failed=$((failed + 1)); }
 lock() {
+    exec 9>>"$dir/$1.lock"
     waited=""
-    until ln -sn $$ "$dir/$1.lock" 2>/dev/null; do
-        holder=$(readlink "$dir/$1.lock" 2>/dev/null)
-        if kill -0 "$holder" 2>/dev/null && ! { ps -o stat= -p "$holder" 2>/dev/null || sed -n 's/^.*) \(.\).*/\1/p' "/proc/$holder/stat" 2>/dev/null; } | grep -q '^Z'; then
-            [ "$waited" = "$holder" ] || printf 'waiting for another check.sh (process %s) to finish its %s build in this folder\n' "$holder" "$1"
-            waited=$holder
-            sleep 3
-        else
-            rm -f "$dir/$1.lock"
-        fi
+    until python3 -c 'import fcntl; fcntl.flock(9, fcntl.LOCK_EX | fcntl.LOCK_NB)' 2>/dev/null; do
+        [ -n "$waited" ] || printf 'waiting for another check.sh (process %s) to finish its %s build in this folder\n' "$(cat "$dir/$1.lock" 2>/dev/null)" "$1"
+        waited=1
+        sleep 3
     done
-    held="$dir/$1.lock"
+    echo $$ >"$dir/$1.lock"
 }
-unlock() { rm -f "$held"; held=""; }
+unlock() { python3 -c 'import fcntl; fcntl.flock(9, fcntl.LOCK_UN)'; exec 9>&-; }
 excerpt() {
     grep -E "$1" "$2" | sed 's|file://[^ ]*/shared/kotlin/app/absentmotion/||' | head -40 >&2
     sed -n '/What went wrong/,/^\* Try/p' "$2" | grep -v '^\* Try' | head -12 >&2
@@ -54,13 +51,14 @@ native_libs() {
     for library in "$libs"/*.so; do
         case "${library##*/}" in
             libamengine.so)
-                newer=$(find shared/cpp third_party/rnnoise -type f ! -name ai_jni.cpp ! -name whisper_jni.cpp ! -name lame_jni.cpp -newer "$library" 2>/dev/null | head -n 1)
+                newer=$(find shared/cpp third_party/rnnoise -type f ! -name ai_jni.cpp ! -name whisper_jni.cpp ! -name lame_jni.cpp ! -name ffamp_jni.cpp -newer "$library" 2>/dev/null | head -n 1)
                 ;;
             libabsent_ai.so) sources="shared/cpp/ai_jni.cpp shared/cpp/cutout.cpp shared/cpp/cutout.h third_party/rife_warp third_party/ncnn/src third_party/ncnn/glslang" ;;
             libampy.so) sources="shared/cpp/py_bridge.c" ;;
-            libwhisper_jni.so|libwhisper_jni_fast.so) sources="shared/cpp/whisper_jni.cpp third_party/whisper.cpp/src third_party/whisper.cpp/include third_party/whisper.cpp/ggml" ;;
+            libwhisper_jni.so|libwhisper_jni_fast.so|libwhisper_jni_i8.so) sources="shared/cpp/whisper_jni.cpp third_party/whisper.cpp/src third_party/whisper.cpp/include third_party/whisper.cpp/ggml" ;;
             liblame_jni.so) sources="shared/cpp/lame_jni.cpp third_party/lame/include" ;;
             libmp3lame.so) sources="third_party/lame" ;;
+            libamffamp.so) sources="shared/cpp/ffamp_jni.cpp third_party/FFamp/src third_party/FFamp/include" ;;
             *) continue ;;
         esac
         if [ "${library##*/}" != libamengine.so ]; then
@@ -89,13 +87,14 @@ ui-contract|python3 tools/ui_contract_check.py|update the contract or the UI
 remaining-contract|python3 tools/remaining_contract_check.py|update the contract or the code
 tool-regressions|python3 tools/bug_regression_check.py|the tool scripts regressed
 tier|python3 tools/compat/tier_check.py|gate the feature with Tier.has or Tier.choice (shared/kotlin/app/absentmotion/Tier.kt)
-parity|python3 tools/parity_check.py|list the desktop gap in tools/parity.json, or build the feature for the desktop
+parity|python3 tools/parity_check.py|list the gap in tools/parity.json (desktop) or tools/parity_ios.json (iPhone), or build the feature; for a changed screen update the Swift file, then run python3 tools/parity_check.py --accept-ios <path>
 cutout-clean|sh tools/cutout_clean.sh|the cut-out clean-up host test
 textanim|sh tools/textanim.sh|the text animation host tests
 particles|sh tools/particles.sh|the particle host tests
 warp|sh tools/warp.sh|the path and puppet warp host tests
 easing|python3 tools/easing_check.py|the easing curves against their reference samples
-host-engine|if [ -f third_party/skia/out/mac-v2-2-arm64/libskia.a ]; then sh tools/render_bench/build.sh >/dev/null && python3 tools/pieces3d_check.py && python3 tools/crossing_check.py && python3 tools/puppet_check.py && python3 tools/crop_check.py && python3 tools/rays_check.py; else echo 'skipped: the host Skia build (third_party/skia/out/mac-v2-2-arm64) is missing'; fi|the 3D pieces, crossing layers, Puppet Pin, Crop and Rays checks against the host engine"
+tool-wasm|sh tools/tool_wasm.sh|the custom tools WebAssembly interpreter host tests
+host-engine|if [ -f third_party/skia/out/mac-v2-2-arm64/libskia.a ]; then sh tools/render_bench/build.sh >/dev/null && build/render_bench/current/engine_test && python3 tools/pieces3d_check.py && python3 tools/crossing_check.py && python3 tools/puppet_check.py && python3 tools/crop_check.py && python3 tools/rays_check.py; else echo 'skipped: the host Skia build (third_party/skia/out/mac-v2-2-arm64) is missing'; fi|the engine, 3D pieces, crossing layers, Puppet Pin, Crop and Rays checks against the host engine"
 
 printf '== Static checks and host tests (in the background)\n'
 while IFS='|' read -r name command hint; do
@@ -111,6 +110,7 @@ audio=$!
 sh tools/tracker_check.sh --lib >"$status/tracker.log" 2>&1 &
 tracker=$!
 sh tools/pivot.sh --lib >"$status/pivot.log" 2>&1 || { tail -n 15 "$status/pivot.log" >&2; fail "the host engine library for the pivot tests"; }
+sh tools/tool_js.sh --lib >"$status/tool-js.log" 2>&1 || { tail -n 15 "$status/tool-js.log" >&2; fail "the custom tools library for the tool tests"; }
 wait "$audio" || { tail -n 15 "$status/audio-dsp.log" >&2; fail "the audio DSP host tests"; }
 wait "$tracker" || { tail -n 15 "$status/tracker.log" >&2; fail "the motion tracker host tests"; }
 
@@ -121,8 +121,9 @@ if [ "$mode" = quick ]; then
 else
     printf '\n== Android: compile (foss, compat and compat32), unit tests, lint\n'
     tasks=":app:compileFossDebugKotlin :app:compileCompatDebugKotlin :app:compileCompat32DebugKotlin :app:testFossDebugUnitTest :app:testCompatDebugUnitTest"
-    [ -f android/lint-baseline.xml ] && tasks="$tasks :app:lintFossDebug :app:lintCompatDebug"
-    ./gradlew $tasks -q >"$status/gradle.log" 2>&1 || { excerpt '^e: |FAILED|Test.*>|Error:|error:' "$status/gradle.log"; fail "Android compile, unit tests or lint (full output: $dir/gradle.log)"; }
+    lints=""
+    [ -f android/lint-baseline.xml ] && lints=":app:lintFossDebug :app:lintCompatDebug"
+    ( ./gradlew $tasks -q && for lint in $lints; do ./gradlew --stop >/dev/null; ./gradlew $lint -q || exit 1; done ) >"$status/gradle.log" 2>&1 || { excerpt '^e: |FAILED|Test.*>|Error:|error:' "$status/gradle.log"; fail "Android compile, unit tests or lint (full output: $dir/gradle.log)"; }
     unlock
     printf '\n== Native libraries: lowest Android version they need, 16 KB page alignment\n'
     if native_libs fossRelease mergeFossReleaseNativeLibs; then
@@ -165,7 +166,7 @@ while IFS='|' read -r name command hint; do
         if [ -n "${CI:-}" ]; then cat "$status/$name.log" >&2; else tail -n 15 "$status/$name.log" >&2; fi
         static_failed=1
     fi
-    grep -h '^skipped:' "$status/$name.log" 2>/dev/null
+    if grep -h '^skipped:' "$status/$name.log" 2>/dev/null && [ "$mode" = full ] && [ "$name" != publish ]; then skipped="$skipped $name"; fi
 done <<EOF
 $CHECKS
 EOF
@@ -178,7 +179,7 @@ if [ "$failed" -gt 0 ]; then
     exit 1
 fi
 if [ -n "$skipped" ]; then
-    printf '\ncheck.sh: the full check is INCOMPLETE after %ss: the native API floor of%s was not checked, so it is not a release check (./gradlew :app:mergeFossReleaseNativeLibs :app:mergeCompatReleaseNativeLibs, then run it again).\n' "$elapsed" "$skipped" >&2
+    printf '\ncheck.sh: the full check is INCOMPLETE after %ss (skipped:%s), so it is not a release check: build what the skipped: lines above name, then run it again.\n' "$elapsed" "$skipped" >&2
     exit 3
 fi
 printf '\ncheck.sh: all %s checks passed in %ss; the app compiles and the tests pass.\n' "$mode" "$elapsed"

@@ -1,6 +1,7 @@
 package app.absentmotion.ui.editor.panels
 
 import androidx.compose.foundation.selection.toggleable
+import app.absentmotion.ui.adaptive.deskLayout
 import app.absentmotion.ui.editor.deskSp
 import app.absentmotion.ui.editor.deskVerticalScroll
 import app.absentmotion.model.finiteFloat
@@ -44,6 +45,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -100,7 +103,15 @@ private fun AdvancedRow(open: Boolean, onToggle: () -> Unit) {
     }
 }
 
-private class ShapeEdit(val state: EditorState, val layer: Layer, val param: ShapeParam, val label: String) {
+internal fun ShapeParam.capped(layer: Layer): ShapeParam {
+    if (prop != "roundCorners" && prop != "cornerRadius") return this
+    val size = layer.propText("size")?.split(',')?.mapNotNull { it.trim().toFloatOrNull() }?.takeIf { it.size >= 2 } ?: return this
+    val full = minOf(kotlin.math.abs(size[0]), kotlin.math.abs(size[1]))
+    return if (full > 0f) copy(max = maxOf(full, 1f)) else this
+}
+
+internal class ShapeEdit(val state: EditorState, val layer: Layer, raw: ShapeParam, val label: String) {
+    val param = raw.capped(layer)
     val values = numbers(layer, param)
     val isOn = (layer.propText(param.prop) ?: param.default).trim() == "true"
 
@@ -108,6 +119,18 @@ private class ShapeEdit(val state: EditorState, val layer: Layer, val param: Sha
         val v = numbers(l, param)
         v[box] = param.bounded(f(v[box]))
         l.withProp(param.prop, param.kind.type, formatFloats(v))
+    }
+
+    fun held(drag: FloatArray, raw: Float): Float {
+        val kept = param.bounded(raw)
+        if (kept != raw) { drag[0] = kept; drag[1] = 0f }
+        return kept
+    }
+
+    fun atLimit(box: Int, travel: Float): Boolean {
+        val v = live(box)
+        val next = step(param.kind, v, travel, param.decimals)
+        return (param.max?.let { v >= it && next > v } ?: false) || (param.min?.let { v <= it && next < v } ?: false)
     }
 
     fun live(box: Int): Float = (state.selected?.let { numbers(it, param) } ?: values).getOrElse(box) { 0f }
@@ -136,9 +159,9 @@ private class ShapeEdit(val state: EditorState, val layer: Layer, val param: Sha
 
 private val RowTile get() = Am.Button
 private val ValueTileBg get() = Am.Well
-private val AxisLabel get() = Am.Caption
-private val TrackGrey get() = Am.Caption
-private val TickGrey get() = Am.Faint
+internal val AxisLabel get() = Am.Caption
+internal val TrackGrey get() = Am.Caption
+internal val TickGrey get() = Am.Faint
 
 private val RowTop = 16.px
 
@@ -150,15 +173,16 @@ private fun LabelTile(edit: ShapeEdit, active: Boolean, topPad: Dp, onActivate: 
     ) {
         Text(
             edit.label, Modifier.padding(horizontal = 1.dp), color = if (active) Am.Accent else Am.OnDark, fontSize = deskSp(10.5f),
-            lineHeight = 13.sp, maxLines = if (app.absentmotion.platform.PlatformFeatures.desktop) 2 else 1, softWrap = app.absentmotion.platform.PlatformFeatures.desktop, textAlign = TextAlign.Center,
+            lineHeight = 13.sp, maxLines = if (deskLayout) 2 else 1, softWrap = deskLayout, textAlign = TextAlign.Center,
+            autoSize = app.absentmotion.ui.theme.WholeWords(7f / textScale, deskSp(10.5f).value),
         )
     }
 }
 
 @Composable
-private fun ValueTile(text: String, topPad: Dp, onClick: () -> Unit) {
+private fun ValueTile(text: String, topPad: Dp, onSelect: () -> Unit, onType: () -> Unit) {
     Box(
-        Modifier.padding(top = topPad).size(158.px, 127.px).clip(PanelShape).background(ValueTileBg).clickable(onClick = onClick),
+        Modifier.padding(top = topPad).size(158.px, 127.px).clip(PanelShape).background(ValueTileBg).typeOnDoubleTap(onSelect = onSelect, onType = onType),
         contentAlignment = Alignment.CenterEnd,
     ) {
         Text(text, Modifier.padding(end = 26.px), color = Am.OnDark, fontSize = 13.5.sp, maxLines = 1, softWrap = false)
@@ -174,14 +198,15 @@ private fun NumberRow(edit: ShapeEdit, active: Boolean, onActivate: () -> Unit) 
         val drag = remember { floatArrayOf(0f, 0f) }
         RulerSpinner(
             PanelGreen,
-            onDrag = { dx -> drag[1] += dx; edit.change(0) { step(param.kind, drag[0], drag[1], param.decimals) } },
+            onDrag = { dx -> drag[1] += dx; edit.change(0) { edit.held(drag, step(param.kind, drag[0], drag[1], param.decimals)) } },
             onEnd = { edit.state.endGesture() },
+            atLimit = { t -> edit.atLimit(0, t) },
             modifier = Modifier.weight(1f).height(158.px),
             onStart = { onActivate(); drag[0] = edit.live(0); drag[1] = 0f },
             tickSpacing = 5.33.dp,
         )
         Spacer(Modifier.width(3.px))
-        ValueTile(edit.show(edit.values[0]), RowTop) {
+        ValueTile(edit.show(edit.values[0]), RowTop, onActivate) {
             onActivate()
             edit.openKeypad(0)
         }
@@ -199,8 +224,9 @@ private fun PairRow(edit: ShapeEdit, active: Boolean, onActivate: () -> Unit) {
         val drag = remember { floatArrayOf(0f, 0f) }
         RulerSpinner(
             PanelGreen,
-            onDrag = { dx -> drag[1] += dx; edit.change(box) { step(param.kind, drag[0], drag[1], param.decimals) } },
+            onDrag = { dx -> drag[1] += dx; edit.change(box) { edit.held(drag, step(param.kind, drag[0], drag[1], param.decimals)) } },
             onEnd = { edit.state.endGesture() },
+            atLimit = { t -> edit.atLimit(box, t) },
             modifier = Modifier.weight(1f).height(158.px),
             onStart = { onActivate(); drag[0] = edit.live(box); drag[1] = 0f },
             tickSpacing = 5.33.dp,
@@ -216,10 +242,10 @@ private fun PairRow(edit: ShapeEdit, active: Boolean, onActivate: () -> Unit) {
             for (i in 0..1) {
                 val on = box == i
                 Box(
-                    Modifier.fillMaxWidth().height(57.px).clip(PanelShape).background(if (on) PanelDark else Am.PanelInset).clickable {
-                        if (active && on) edit.openKeypad(i)
+                    Modifier.fillMaxWidth().height(57.px).clip(PanelShape).background(if (on) PanelDark else Am.PanelInset).typeOnDoubleTap(onSelect = { box = i; onActivate() }) {
                         box = i
                         onActivate()
+                        edit.openKeypad(i)
                     },
                     contentAlignment = Alignment.CenterEnd,
                 ) {
@@ -253,7 +279,7 @@ private fun CountRow(edit: ShapeEdit, active: Boolean, onActivate: () -> Unit) {
             Modifier.width(483.px).fillMaxHeight(),
         )
         Spacer(Modifier.width(23.px))
-        ValueTile(edit.show(edit.values[0]), top) {
+        ValueTile(edit.show(edit.values[0]), top, onActivate) {
             onActivate()
             edit.openKeypad(0)
         }
@@ -261,54 +287,61 @@ private fun CountRow(edit: ShapeEdit, active: Boolean, onActivate: () -> Unit) {
     }
 }
 
-private const val MIN_COUNT = 3
+internal const val MIN_COUNT = 3
 private const val MAX_COUNT = 32
 private const val FIRST_TICK = 24.5f
 private const val TICK_SPAN = 432.1f
 private const val TRACK_LEFT = 21f
 private const val TRACK_RIGHT = 461f
 
-private val ShapeParam.countMin: Int get() = min?.toInt() ?: MIN_COUNT
-private val ShapeParam.countMax: Int get() = max?.toInt() ?: MAX_COUNT
-private val ShapeParam.typedMax: Int get() = max?.toInt() ?: 360
+internal val ShapeParam.countMin: Int get() = min?.toInt() ?: MIN_COUNT
+internal val ShapeParam.countMax: Int get() = max?.toInt() ?: MAX_COUNT
+internal val ShapeParam.typedMax: Int get() = max?.toInt() ?: 360
 
 @Composable
 private fun CountSlider(value: Int, low: Int, high: Int, onValue: (Int) -> Unit, onEnd: () -> Unit, modifier: Modifier) {
     val set by rememberUpdatedState(onValue)
     val ended by rememberUpdatedState(onEnd)
-    val steps = maxOf(high - low, 1)
-    val gap = TICK_SPAN / steps
     Canvas(
         modifier
-            .pointerInput(low, high) {
-                val u = 1.px.toPx()
-                fun valueAt(x: Float) = low + ((x / u - FIRST_TICK) / gap).roundToInt().coerceIn(0, high - low)
-                detectTapGestures {
-                    set(valueAt(it.x))
-                    ended()
-                }
-            }
-            .pointerInput(low, high) {
-                val u = 1.px.toPx()
-                fun valueAt(x: Float) = low + ((x / u - FIRST_TICK) / gap).roundToInt().coerceIn(0, high - low)
-                detectHorizontalDragGestures(onDragStart = { set(valueAt(it.x)) }, onDragEnd = { ended() }, onDragCancel = { ended() }) { change, _ ->
-                    change.consume()
-                    set(valueAt(change.position.x))
-                }
-            },
-    ) {
-        val u = 1.px.toPx()
-        val knobX = (FIRST_TICK + (value - low) * gap) * u
-        for (i in 0..steps) {
-            val x = (FIRST_TICK + i * gap) * u
-            drawLine(TickGrey, Offset(x, 18 * u), Offset(x, 36 * u), 4 * u)
-            drawLine(TickGrey, Offset(x, 108 * u), Offset(x, 126 * u), 4 * u)
-        }
-        val round = CornerRadius(3.5f * u)
-        drawRoundRect(TrackGrey, Offset(TRACK_LEFT * u, 67.5f * u), Size((TRACK_RIGHT - TRACK_LEFT) * u, 7 * u), round)
-        drawRoundRect(Am.Accent, Offset(TRACK_LEFT * u, 67.5f * u), Size(knobX - TRACK_LEFT * u, 7 * u), round)
-        drawCircle(Am.OnDark, 25 * u, Offset(knobX, 71 * u))
+            .pointerInput(low, high) { countTaps(low, high, { set(it) }) { ended() } }
+            .pointerInput(low, high) { countDrags(low, high, { set(it) }) { ended() } },
+    ) { drawCountSlider(value, low, high) }
+}
+
+private fun PointerInputScope.countAt(x: Float, low: Int, high: Int): Int {
+    val gap = TICK_SPAN / maxOf(high - low, 1)
+    return low + ((x / 1.px.toPx() - FIRST_TICK) / gap).roundToInt().coerceIn(0, high - low)
+}
+
+internal suspend fun PointerInputScope.countTaps(low: Int, high: Int, set: (Int) -> Unit, ended: () -> Unit) {
+    detectTapGestures {
+        set(countAt(it.x, low, high))
+        ended()
     }
+}
+
+internal suspend fun PointerInputScope.countDrags(low: Int, high: Int, set: (Int) -> Unit, ended: () -> Unit) {
+    detectHorizontalDragGestures(onDragStart = { set(countAt(it.x, low, high)) }, onDragEnd = { ended() }, onDragCancel = { ended() }) { change, _ ->
+        change.consume()
+        set(countAt(change.position.x, low, high))
+    }
+}
+
+internal fun DrawScope.drawCountSlider(value: Int, low: Int, high: Int) {
+    val steps = maxOf(high - low, 1)
+    val gap = TICK_SPAN / steps
+    val u = 1.px.toPx()
+    val knobX = (FIRST_TICK + (value - low) * gap) * u
+    for (i in 0..steps) {
+        val x = (FIRST_TICK + i * gap) * u
+        drawLine(TickGrey, Offset(x, 18 * u), Offset(x, 36 * u), 4 * u)
+        drawLine(TickGrey, Offset(x, 108 * u), Offset(x, 126 * u), 4 * u)
+    }
+    val round = CornerRadius(3.5f * u)
+    drawRoundRect(TrackGrey, Offset(TRACK_LEFT * u, 67.5f * u), Size((TRACK_RIGHT - TRACK_LEFT) * u, 7 * u), round)
+    drawRoundRect(Am.Accent, Offset(TRACK_LEFT * u, 67.5f * u), Size(knobX - TRACK_LEFT * u, 7 * u), round)
+    drawCircle(Am.OnDark, 25 * u, Offset(knobX, 71 * u))
 }
 
 @Composable
@@ -334,7 +367,7 @@ internal fun step(kind: Kind, base: Float, travel: Float, decimals: Int): Float 
     else -> RulerMath.value(base, travel, 0.5f * 10f.pow(-decimals))
 }
 
-private fun numbers(layer: Layer, param: ShapeParam): FloatArray {
+internal fun numbers(layer: Layer, param: ShapeParam): FloatArray {
     if (param.kind == Kind.Toggle) return FloatArray(0)
     val need = if (param.kind == Kind.Size || param.kind == Kind.Point) 2 else 1
     fun parse(text: String): FloatArray = text.split(',').map { it.trim().finiteFloat() ?: return FloatArray(0) }.toFloatArray()
