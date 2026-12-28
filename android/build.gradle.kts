@@ -211,6 +211,46 @@ val packLanguagesCompat = tasks.register<PackLanguages>("packLanguagesCompat") {
     output.set(layout.buildDirectory.dir("generated/amAssetsCompat"))
 }
 
+abstract class PortMcp : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val source: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @TaskAction
+    fun port() {
+        val to = output.get().asFile
+        to.deleteRecursively()
+        to.mkdirs()
+        fun String.swap(old: String, new: String): String {
+            check(contains(old)) { "The desktop MCP source changed, cannot find: $old" }
+            return replace(old, new)
+        }
+        fun port(name: String, change: (String) -> String) = to.resolve(name).writeText(change(source.get().asFile.resolve(name).readText().replace("\r\n", "\n")))
+        port("McpServer.kt") {
+            it.swap("import org.json.JSONParserConfiguration\n", "")
+                .swap(""", JSONParserConfiguration().withStrictMode(true)""", "")
+                .swap("options.toList()", "List(options.length()) { i -> options.get(i) }")
+        }
+        port("McpProjects.kt") {
+            it.swap("object McpSwitch", "object McpSwitch").substringBefore("object McpSwitch") + "class McpProjects" + it.swap("class McpProjects", "class McpProjects").substringAfter("class McpProjects")
+        }
+        port("McpTools.kt") {
+            it.swap("import app.absentmotion.desk.DeskFiles\n", "")
+                .swap("DeskFiles.videoExtensions", """setOf("mp4", "m4v", "mov", "mkv", "webm", "3gp")""")
+                .swap("DeskFiles.soundExtensions", """setOf("mp3", "m4a", "aac", "wav", "ogg", "opus", "flac")""")
+                .swap("?.toFile()?.absolutePath", "?.toString()")
+        }
+    }
+}
+
+val portMcp = tasks.register<PortMcp>("portMcp") {
+    source.set(rootProject.layout.projectDirectory.dir("pc/src/main/kotlin/app/absentmotion/pc/mcp"))
+    output.set(layout.buildDirectory.dir("generated/mcp"))
+}
+
 abstract class StartProfile : DefaultTask() {
     @get:InputFiles @get:PathSensitive(PathSensitivity.NONE) abstract val compiled: ConfigurableFileCollection
     @get:OutputDirectory abstract val output: DirectoryProperty
@@ -226,6 +266,8 @@ androidComponents {
     onVariants { variant ->
         val pack = if (variant.flavorName?.startsWith("compat") == true) packLanguagesCompat else packLanguages
         variant.sources.assets?.addGeneratedSourceDirectory(pack, PackLanguages::output)
+        variant.sources.kotlin?.addGeneratedSourceDirectory(portMcp, PortMcp::output)
+        variant.sources.manifests.addStaticManifestFile("src/mcp/AndroidManifest.xml")
         if (variant.buildType == "release") {
             val name = variant.name.replaceFirstChar(Char::uppercase)
             val start = tasks.register<StartProfile>("start${name}Profile") { compiled.from(provider { tasks.named("compile${name}ArtProfile") }) }
