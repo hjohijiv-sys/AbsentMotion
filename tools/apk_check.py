@@ -10,6 +10,8 @@ import zipfile
 
 from sdk import sdk_root
 
+EXPECTED_APPLICATION_ID = "com.collective.mot"
+
 UPDATE_SOURCE = Path(__file__).resolve().parent.parent / "shared/kotlin/app/absentmotion/ui/home/UpdateSource.kt"
 
 
@@ -143,7 +145,7 @@ def check(path, build_tools, unsigned, max_api, signer=None):
     badging = run(build_tools / "aapt2", "dump", "badging", path)
     package = re.search(r"^package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'", badging, re.M)
     minimum = re.search(r"^(?:sdkVersion|minSdkVersion):'(\d+)'", badging, re.M)
-    if not package or not minimum or package[1] != "app.absentmotion":
+    if not package or not minimum or package[1] != EXPECTED_APPLICATION_ID:
         raise ValueError("missing or unexpected package/version/minimum Android metadata")
     api = int(minimum[1])
     if api not in (26, 33) or api > max_api:
